@@ -199,12 +199,19 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   `mise.lock` in sync – including `hk`: a custom regex manager (`.github/renovate.json`) rewrites the `hk@X.Y.Z` package
   imports in `hk.pkl` with the same depName/datasource/currentValue as the mise manager's hk dep, so both land in one
   branch and one PR bumps all three files. Manual bumps use `mise run bump-hk <version>`; the CI check catches partial
-  desyncs (`mise install --locked` errors on a mise.toml/mise.lock disagreement). The `npm:renovate` pin carries two
-  aube-policy exemptions (mise.toml): `trust_policy_excludes` for `@yarnpkg/libzip` (3.2.2 lost npm provenance vs 3.2.1
-  – its release branch lacked `npmPublishProvenance: true`, yarnpkg/berry#7182; aube otherwise blocks the tool tree) and
-  `allow_builds` for `re2` (renovate's optional regex accelerator; its install script downloads a prebuilt native binary
-  that aube's default-deny lifecycle policy would skip, leaving the module absent and renovate logging a verbose
-  RegExp-fallback stack trace on every gate run).
+  desyncs (`mise install --locked` errors on a mise.toml/mise.lock disagreement). The one exception is the
+  `entire-agent-goose` pin: Renovate's go datasource resolves `go:`-backend deps by package path against the Go module
+  proxy, which serves nothing for a main-package path inside an untagged module, so the pin drifts silently. Two tasks
+  own it instead: `mise run bump-entire-agent-goose` (latest upstream commit touching `agents/entire-agent-goose` →
+  pseudo-version from the UTC commit time + 12-char SHA → rewrite the pin, `mise lock` – validated via `go list` first,
+  since `mise lock` does not verify go: pseudo-versions) and `mise run validate:entire-agent-goose-pin` (drift alarm;
+  main pushes and the daily cron, like apk-pins). If upstream ever tags the module, both tasks refuse and the pin
+  switches to real semver under Renovate's go datasource. The `npm:renovate` pin carries two aube-policy exemptions
+  (mise.toml): `trust_policy_excludes` for `@yarnpkg/libzip` (3.2.2 lost npm provenance vs 3.2.1 – its release branch
+  lacked `npmPublishProvenance: true`, yarnpkg/berry#7182; aube otherwise blocks the tool tree) and `allow_builds` for
+  `re2` (renovate's optional regex accelerator; its install script downloads a prebuilt native binary that aube's
+  default-deny lifecycle policy would skip, leaving the module absent and renovate logging a verbose RegExp-fallback
+  stack trace on every gate run).
 
 ## bashio shebang note
 

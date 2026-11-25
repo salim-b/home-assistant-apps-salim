@@ -103,3 +103,11 @@ jobs:
         # alarm; the PR gate's pin arbiter is the PR's own build (root KNOWLEDGE.md §"apk package version policy").
         if: github.event_name != 'pull_request'
         run: mise run validate:apk-pins
+      - name: 🧭 Check the entire-agent-goose pin drift
+        # Upstream's commit state is world-state, not PR state: a new upstream commit must not
+        # redden open PRs (the bump task resolves drift). Main pushes and the daily cron carry the
+        # alarm, mirroring the apk-pins step above.
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: mise run validate:entire-agent-goose-pin

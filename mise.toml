@@ -93,7 +93,8 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # Toolchain for the go:-backend build below (mise builds go: tools with the project's go pin).
   go = { version = "1.26", lazy = true }
   # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version.
-  # Renovate can't bump it (package-path dep of an untagged module) – bump manually, then `mise lock`.
+  # Renovate can't bump it (package-path dep of an untagged module) – bump via `mise run bump-entire-agent-goose`,
+  # drift alarms via `mise run validate:entire-agent-goose-pin` (main pushes and the daily cron).
   "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
     version = "v0.0.0-20260912195008-9b268b339e17",
     lazy = true,
