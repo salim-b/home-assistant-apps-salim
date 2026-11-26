@@ -21,9 +21,9 @@ eag_gh_api() { # eag_gh_api <path>: GET https://api.github.com/$1 on stdout
   curl "${curl_args[@]}" "https://api.github.com/$1"
 }
 
-# Latest commit on the default branch touching the agent path – go's pseudo-version semantics for a nested
-# module (agents/entire-agent-goose/go.mod): the version derives from the latest commit modifying the module
-# subtree, not the repo HEAD.
+# Latest commit on the default branch touching the module subtree: the pin tracks it so the pseudo-version
+# identifies the latest module content change. (go derives a pseudo-version from the queried commit itself,
+# even one that doesn't touch the subtree – verified via go list – so a non-path pin would be non-canonical.)
 eag_resolve_commit() { # eag_resolve_commit [sha]: latest path commit, or the given commit (any SHA prefix);
   #                      sets eag_sha (full 40-char) + eag_time (committer date, ISO-8601 Z)
   local json
@@ -40,23 +40,25 @@ eag_resolve_commit() { # eag_resolve_commit [sha]: latest path commit, or the gi
 }
 
 # Pseudo-version for a commit: v0.0.0-<committer time, UTC compact>-<12-char SHA> – the canonical form while the
-# module has no tags (eag_upstream_has_tags guards the base; post-tag commits would take the latest tag as base).
+# module has no tags (eag_module_has_tags guards the base; post-tag commits would take the latest tag as base).
 eag_pseudo_version() { # eag_pseudo_version <sha> <committer-time>: print the pseudo-version
   local ts
   ts=$(date -u -d "$2" +%Y%m%d%H%M%S)
   echo "v0.0.0-$ts-${1:0:12}"
 }
 
-# Whether upstream has tags: with any tag, go resolves the module to real semver and Renovate's go datasource
-# takes over (its go-import fallback reaches the repo's tags) – the pseudo-version tasks refuse from then on.
-eag_upstream_has_tags() { # eag_upstream_has_tags: exit 0 when the upstream repo has any tag
-  local tags
-  tags=$(eag_gh_api "repos/$EAG_REPO/tags?per_page=1") || return 1
-  [ "$(jq 'length' <<<"$tags")" -gt 0 ]
+# Whether the module has version tags: go versions a nested module only from tags named <module-path>/vX.Y.Z
+# (repo-level tags don't version it) – with any such tag, go resolves the module to real semver and Renovate's
+# go datasource takes over; the pseudo-version tasks refuse from then on.
+eag_module_has_tags() { # eag_module_has_tags: exit 0 when the upstream repo has tags at the module path
+  local refs
+  refs=$(eag_gh_api "repos/$EAG_REPO/git/matching-refs/tags/$EAG_PATH/v") || return 1
+  [ "$(jq 'length' <<<"$refs")" -gt 0 ]
 }
 
-# The pinned pseudo-version from mise.toml – the v0.0.0- shape is unique to this entry.
-eag_current_pin() { # eag_current_pin: print the pinned version, e.g. v0.0.0-20260912195008-9b268b339e17
+# The pinned pseudo-version from mise.toml – the v0.0.0- shape is unique to this entry. Yields empty when the
+# pin is absent or no longer pseudo-version-shaped (never fails: the tasks report an empty result).
+eag_current_pin() { # eag_current_pin: print the pinned version (empty when absent), e.g. v0.0.0-20260912195008-9b268b339e17
   rg -A1 'entire-agent-goose/cmd/entire-agent-goose" = \{' mise.toml \
-    | rg -o 'v0\.0\.0-[0-9]{14}-[0-9a-f]{12}'
+    | rg -o 'v0\.0\.0-[0-9]{14}-[0-9a-f]{12}' || true
 }
