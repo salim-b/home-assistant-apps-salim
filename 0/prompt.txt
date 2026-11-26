@@ -1,0 +1,9 @@
+/compact
+
+---
+
+Now please review commit `1b185045dc0af18e7f227e68512639b2c04be46e` for logical consistency, possible bugs, correctness and elegance; do code simplifications where sensible; ensure our docs authoring rules are fully respected (within reason).
+
+---
+
+Please continue.

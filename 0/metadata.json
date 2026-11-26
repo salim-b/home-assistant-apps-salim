@@ -1,0 +1,69 @@
+{
+  "cli_version": "dev",
+  "checkpoint_id": "01M8AJJY8284TEA5PZWSWXT04M",
+  "session_id": "20261125_6",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-26T00:02:55.191483278Z",
+  "branch": "agent-entire-agent-goose-pin-bump",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".mise/tasks/bump-entire-agent-goose.sh",
+    ".mise/tasks/lib/entire-agent-goose.sh",
+    ".mise/tasks/validate/entire-agent-goose-pin.sh"
+  ],
+  "agent": "Goose",
+  "model": "z-ai/glm-5.3-flash",
+  "turn_id": "4b3d775a3f55",
+  "checkpoint_transcript_start": 164,
+  "transcript_lines_at_start": 164,
+  "compact_transcript_start": 58,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 88
+  },
+  "redaction": {
+    "replacements": 8,
+    "layers": {
+      "betterleaks": 2,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 8,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-goose-compact-2026-11-25T22:49:38Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "ab6d7c6b8216",
+      "timestamp": "2026-11-25T22:49:38Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 2
+  }
+}
