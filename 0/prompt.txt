@@ -1,0 +1,1 @@
+Small task: I'd like our auto-generated apk pin bump CHANGELOG entries to be slightly tweaked to format the version numbers as code (wrapped in Markdown backticks). Can you do the necessary changes?
