@@ -1,0 +1,5 @@
+Follow-up question: Does your updated regex also match a single-quoted version besides a double-quoted one?
+
+---
+
+Please review the regex pattern one more time to catch possible bugs and see whether it could be simplified.
