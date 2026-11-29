@@ -124,7 +124,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   "npm:renovate" = {
     version = "44.258.2",
     trust_policy_excludes = [ "@yarnpkg/libzip@3.2.2" ],
-    allow_builds = [ "re2" ]
+    allow_builds = [ "re2" ],
   }
 
 [vars]
