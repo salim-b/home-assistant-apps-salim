@@ -1,0 +1,5 @@
+Please also wrap the `pkg` name in backticks and also update the existing CHANGELOG entries to the new formatting. Amend to your previous commit.
+
+---
+
+Please also add the the relevant upstream release notes to our v0.3.7 CHANGELOG entry. In a new commit.
