@@ -1,0 +1,13 @@
+I've merged the changes into `main` and pushed them. Renovate ran again but didn't (yet) rebase PR #48. Is that expected? When will it be rebased?
+
+---
+
+I've manually requested a Renovate rerun and it rebased the PR. But Renovate
+
+```
+Failed to compile matchString for bumpVersions(app config version bump for apk pin updates): config-validation
+```
+
+cf. https://github.com/salim-b/home-assistant-apps-salim/pull/48#issuecomment-7256399924
+
+Please investigate.
