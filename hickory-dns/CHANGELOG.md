@@ -4,7 +4,7 @@
 
 ## 0.3.7
 
-- Updated the bundled hickory-dns from 0.26.3-r0 to 0.26.4-r0.
+- Updated the bundled `hickory-dns` from `0.26.3-r0` to `0.26.4-r0`.
 
 ## 0.3.6
 
@@ -37,7 +37,7 @@
 
 ## 0.3.1
 
-- Updated the bundled hickory-dns from 0.26.1-r0 to 0.26.3-r0 ([upstream release
+- Updated the bundled `hickory-dns` from `0.26.1-r0` to `0.26.3-r0` ([upstream release
   notes](https://github.com/hickory-dns/hickory-dns/releases/tag/v0.26.3)).
 
 ## 0.3.0
