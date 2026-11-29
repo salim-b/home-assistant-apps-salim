@@ -2,6 +2,10 @@
 
 # Changelog
 
+## 0.3.7
+
+- Updated the bundled hickory-dns from 0.26.3-r0 to 0.26.4-r0.
+
 ## 0.3.6
 
 - Internals: no behavior change – dash punctuation in comments, log messages and option field descriptions is normalized
