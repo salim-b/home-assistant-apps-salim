@@ -320,7 +320,7 @@ without a version bump; existing installs keep the old digest until the next ver
   package's interface (hd-idle's arg generator relies on hd-idle's CLI semantics; nfs-server's scripts rely on
   exportfs's export-table/fsid semantics, the rpc.nfsd CLI and nfsdcld's client-tracking store format): every package
   change becomes a deliberate app release (pin plus `config.yaml` version plus changelog). The release automation
-  (Renovate apk datasource, pkgrel-only automerge, post-merge changelog job) keeps the release cost of pinning near zero
+  (Renovate apk datasource, patch-class automerge, post-merge changelog job) keeps the release cost of pinning near zero
   even for frequently-rebuilt packages.
 - **Float** when the package's interface is not encoded in the app's runtime logic (a generic tool the app runs but
   never inspects): chasing pkgrel rebuilds would add version-bump churn without user value.
@@ -349,14 +349,14 @@ patch-bumps the app's `config.yaml` in the same PR (matchString anchored at line
 Renovate compiles matchStrings without the `m` flag, so a plain `^` would bind to file offset 0; only the FIRST match
 per file is bumped; each pin update applies its own bumpVersions pass, so two drifted pins in one app patch-bump that
 app's version twice – bumpVersions is experimental, verify on the first grouped PR). Grouping is per update type
-(`apk-pkgrel` / `apk-pkgver` branch slugs): split packages built from one APKBUILD share pkgver and pkgrel and drift
+(`apk-patch` / `apk-pkgver` branch slugs): split packages built from one APKBUILD share pkgver and pkgrel and drift
 together, so per-package PRs would leave the sibling pin stale in each PR's own tree – its build's `apk add` cannot
 resolve the stale pin and the automerge deadlocks against the sibling PR – while one grouped PR per upstream event
 carries every drifted pin and stays self-consistent (all updates sharing a `groupName` go into one branch/PR; Renovate
 docs, configuration-options: groupName/rebaseWhen, verified 2026-11-12). Residual edge: independent packages pinned in
 one Dockerfile can drift with different update types – the two group branches then both touch that Dockerfile and the
-automerging pkgrel PR stays red until the pkgver PR merges (its build needs the newer sibling pin); the pkgrel group
-then automerges once the pkgver PR lands and the branch conflicts with base (`rebaseWhen: conflicted` – repo-level, no
+automerging patch PR stays red until the pkgver PR merges (its build needs the newer sibling pin); the patch group then
+automerges once the pkgver PR lands and the branch conflicts with base (`rebaseWhen: conflicted` – repo-level, no
 behind-base rebasing), so the delay is bounded by the pkgver review. The version-guard workflow still passes on the
 Renovate PR as opened. `postUpgradeTasks` need `allowedPostUpgradeCommands` – a self-hosted-only option – so the
 changelog entry is filled post-merge by the CI changelog job instead. The rule's registryUrls branch value must be
@@ -364,17 +364,20 @@ updated together with the Dockerfile's `BUILD_FROM` default on a base-image bump
 branch dynamically and remains the config-independent net. Floating apk packages are skipped (`unspecified-version`), as
 intended.
 
-**Release automation**, chained apk rules in `.github/renovate.json`: pkgrel-only bumps (`1.22-r7` → `1.22-r8`,
-classified `patch`) **automerge once CI is green** (rebase strategy – linear history); pkgver bumps get the
-`needs-review` label and stay manual (CLI semantics may change). Merges ride GitHub's native auto-merge, gated on branch
-protection's required checks (platformAutomerge; see §"CI: Branch protection and platform-native automerge") – the
-required `Build gate` context re-gates the multi-arch build at platform level. Post-merge, the apk-bump workflow's
-changelog job (a merged `renovate[bot]` PR labeled `apk_pin`) inserts the templated `## <version>` section via the
-shared `changelog:apk-bump` mise task – idempotent, a pre-written section is never touched. The same workflow's nudge
-job (daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run` input) comments `@renovate rebase` (capped at 3 per PR)
-once ALL of the app's arch indexes serve the new pin: an early bump PR legitimately stays red until the lagging arch's
-index catches up, and re-running failed check runs can still count as red in Renovate's automerge evaluation. Missed
-image publishes self-heal via the publish-reconcile workflow (daily 03:15 UTC): GHCR version-tag probes for every app
+**Release automation**, chained apk rules in `.github/renovate.json`: apk updates are unscheduled – the repo's only
+Renovate fast lane, PRs open on the next run at any time of week – and are classified by the apk versioning, which
+treats the FIRST version segment as semver: patch = pkgrel-only rebuilds (`1.22-r7` → `1.22-r8`, CLI unchanged) and
+upstream patch releases (`0.26.3-r0` → `0.26.4-r0`, third pkgver segment) – patch-class bumps **automerge once CI is
+green** (rebase strategy – linear history); first/second-segment pkgver bumps (`0.27.x`, `1.x`) get the `needs-review`
+label and stay manual (CLI semantics may change). Merges ride GitHub's native auto-merge, gated on branch protection's
+required checks (platformAutomerge; see §"CI: Branch protection and platform-native automerge") – the required
+`Build gate` context re-gates the multi-arch build at platform level. Post-merge, the apk-bump workflow's changelog job
+(a merged `renovate[bot]` PR labeled `apk_pin`) inserts the templated `## <version>` section via the shared
+`changelog:apk-bump` mise task – idempotent, a pre-written section is never touched. The same workflow's nudge job
+(daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run` input) comments `@renovate rebase` (capped at 3 per PR) once
+ALL of the app's arch indexes serve the new pin: an early bump PR legitimately stays red until the lagging arch's index
+catches up, and re-running failed check runs can still count as red in Renovate's automerge evaluation. Missed image
+publishes self-heal via the publish-reconcile workflow (daily 03:15 UTC): GHCR version-tag probes for every app
 (per-arch tags plus the multi-arch manifest, via the shared `.github/scripts/probe-ghcr-tag.sh`; not-found-class errors
 mean a missing tag, other failures are retried with backoff then fail red) dispatch `build-app.yaml`
 (`workflow_dispatch`-able; publish=true, ref=main) on a genuine miss – idempotent, a healthy registry is a green no-op.
@@ -569,14 +572,16 @@ per bump, no merge bubbles; GitHub replays the branch's single commit onto the t
 attached to the unchanged head, so a batch opens in one window and drains in parallel – the apk-bump nudge's explicit
 `@renovate rebase` comments still force rebase when the Alpine index race requires fresh runs.
 
-Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich, all managers incl. apk). The
-hosted app's runs are irregular and `updateNotScheduled` (default `true`) suppresses branch/PR creation outside the
-window, so a missed run pushes a whole week's bumps out by a week. Batch intent: PRs open Sunday evening, required
-checks run in parallel, everything eligible is merged before Monday 8am. `automergeSchedule` stays unset ("at any
-time"): a batch whose CI finishes after 8am should still land instead of waiting a week. When changing this setup, apply
-the protection rule (and "Allow auto-merge") *before* flipping `platformAutomerge` on: with the config live first,
-GitHub merges auto-merge-enabled PRs while the required contexts don't exist yet, and heads that predate a newly
-required context can never report it – they must be merged or rebased before the rule applies.
+Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich) on every manager's rules EXCEPT
+apk – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class ones automerge, on the next Renovate run
+at any time of week). The hosted app's runs are irregular and `updateNotScheduled` (default `true`) suppresses branch/PR
+creation outside the window, so a missed run pushes a whole week's other bumps out by a week. Batch intent: non-apk PRs
+open Sunday evening, required checks run in parallel, everything eligible is merged before Monday 8am; apk PRs bypass
+the batch entirely. `automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should still
+land instead of waiting a week. When changing this setup, apply the protection rule (and "Allow auto-merge") *before*
+flipping `platformAutomerge` on: with the config live first, GitHub merges auto-merge-enabled PRs while the required
+contexts don't exist yet, and heads that predate a newly required context can never report it – they must be merged or
+rebased before the rule applies.
 
 ## CI: AI supply-chain review of action bumps
 
