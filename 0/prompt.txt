@@ -1,0 +1,15 @@
+Currently, our `mise run test:live` task replaces a possibly installed registry version of an app with the local-store version. This is required to test the actual dev code and hence fine. But it leaves it up to the user to restore the registry-version of the app.
+
+I'd like the `mise run test:live` to fully restore device-state as it was before running the test. Please reason about the best and most elegant way forward and the necessary changes to achieve this and then report back to me before starting implementation.
+
+---
+
+Ok, proposal looks good overall. Feedback:
+
+- If a local version was installed before running `mise run test:live hickory-dns`, do not restore it; instead leave the newly installed local version and just restore the app options from before `test:live`.
+- Do not snapshot and restore `/local_apps/<app>`; not worth it.
+- Re-use /enhance existing mise tasks wherever sensible. E.g. we could add an optional `[version]` arg to our `deploy:registry` task, so any published app version can be installed via it (if the underlying `ha apps install` allows for this, which I'm unsure about), and leverage it to re-install a possibly installed registry app version when restoring previous state after `test:live`. Use our `apply-options` task to restore previous app options. Etc.
+- If `ha apps install` only allows to install the store's latest version and a registry-version was installed before `test:live`, just install the latest registry version (exact version restoral not possible) plus restore previous app options. Document all user-relevant behaviour/caveats clearly in the task help.
+- Restoring previous app install attributes (`boot`/`auto_start`/`watchdog`)  would be favorable if possible.
+
+Please update the plan accordingly and implement. You can inspect/test on my HAOS device (192.168.1.11), just be careful.
