@@ -230,8 +230,8 @@ always served.
 ## apk package pins and CA trust
 
 `hickory-dns` + `hickory-dns-utils` are pinned with full `pkgver-pkgrel` (the generated config encodes the binary's
-interface – named.toml schema + CLI; repository-root KNOWLEDGE.md §"apk package version policy"). Pin 0.26.3-r0 (v0.26.2
-fixed ~38 GHSA advisories). The aports APKBUILD compiles with
+interface – named.toml schema + CLI; repository-root KNOWLEDGE.md §"apk package version policy"). Pin 0.26.4-r0
+(previous big GHSA sweep: v0.26.2 fixed ~38 advisories). The aports APKBUILD compiles with
 `tls-aws-lc-rs,https-aws-lc-rs,quic-aws-lc-rs,dnssec-aws-lc-rs,rustls-platform-verifier` (+ blocklist, recursor,
 resolver for the bin) – DoH3 is absent (§"Deferred feature ground truth (upstream gaps)"). `rustls-platform-verifier`
 reads the system trust store: `ca-certificates-bundle` is installed explicitly (floating; certificate data package).

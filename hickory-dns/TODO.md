@@ -5,6 +5,10 @@ procedures in the skill `hickory-dns-runtime`.
 
 ## Tasks
 
+- **Device re-verification after the 0.26.4-r0 pin bump (app 0.3.7)**: the latest device-verified stamp in
+  `KNOWLEDGE.md` (2026-11-14, daemon 0.26.3) predates the bump – re-run `mise run test:live hickory-dns` on the device
+  (procedure: skill `hickory-dns-runtime`) and refresh the stamp.
+
 - **Upstream DNSSEC validator false-Bogus on real-world response shapes**: with `dnssec` enabled the daemon SERVFAILs
   names that resolve fine everywhere else – two live repros, both reproduced with the pinned 0.26.1 apk against
   Cloudflare and Quad9 DoT upstreams and verified identical on a v0.26.3 source build: `public-dns.info` (unsigned
@@ -93,4 +97,4 @@ procedures in the skill `hickory-dns-runtime`.
   the bootstrap ordering (the app's own on-device build hits the same DNS bug until the device's DNS path is fixed; see
   the deploy:local pre-flight item in the root `TODO.md`).
 
-  *Spontaneous question: could the issue actually be a regression from the bundled hickory-dns 0.26.3 bump?*
+  *When investigating: rule out a regression from the bundled daemon bump (the device now runs 0.26.4-r0).*

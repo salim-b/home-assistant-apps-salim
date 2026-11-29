@@ -8,7 +8,7 @@ description: Markdown formatting conventions for this repository – panache own
 
 ## Formatting ownership
 
-- panache (`panache.toml`) owns ALL formatting: `mise run fmt` reflows prose to the 120-char width. Never hand-wrap
+- panache (`.panache.toml`) owns ALL formatting: `mise run fmt` reflows prose to the 120-char width. Never hand-wrap
   prose – write naturally and let `fmt` shape it.
 - The lint gate runs `panache format --check` and `panache lint` over tracked `.md` files – the lint adds semantic
   checks (references, heading hierarchy, …).

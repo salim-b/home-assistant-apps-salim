@@ -72,8 +72,8 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   `**/*.md`/`**/*.markdown`), installed via the aqua registry (`aqua:jolars/panache`), so a builtin would let repos drop
   the custom step the same way the rumdl/ryl builtins do. Design point to settle in the PR: hk passes explicit file
   paths, and panache bypasses its own config excludes for explicit paths (observed here – hence the `mdExcludes` for
-  `AI_POLICY.md` and `**/LICENSE.md` in `hk.pkl`); decide whether the builtin filters such files itself, documents the
-  interaction, or waits for panache to honor excludes on explicit paths.
+  `AI_POLICY.md` and `.entire/agent-guide.md` in `hk.pkl`); decide whether the builtin filters such files itself,
+  documents the interaction, or waits for panache to honor excludes on explicit paths.
 
 - Upstream: file an hk PR against [jdx/hk](https://github.com/jdx/hk) adding a `dockerfmt` builtin
   (`pkl/builtins/dockerfmt.pkl`): [dockerfmt](https://github.com/reteps/dockerfmt) is the Dockerfile formatter this repo

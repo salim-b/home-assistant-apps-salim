@@ -2,8 +2,8 @@
 
 Non-obvious facts and gotchas that apply to **Home Assistant apps in general** – supervisor behaviors, AppArmor, the HA
 base image, HAOS specifics – for human developers and agents alike. Procedures (how to do things step by step) live in
-the skills under `.agents/skills/` (index in `AGENTS.md`); app-specific facts in `<app>/KNOWLEDGE.md`; open work items
-in `TODO.md`.
+the skills under `.agents/skills/` (see AGENTS.md §"Skills"); app-specific facts in `<app>/KNOWLEDGE.md`; open work
+items in `TODO.md`.
 
 Facts about version-sensitive components (supervisor, AppArmor, HAOS kernels) cite their source (URL plus ref) and must
 be re-verified before relying on them for new work (skill `ha-app-workflow`). Supervisor facts below were verified at
@@ -97,7 +97,7 @@ installing such apps outright (`UnsupportedReason.APPARMOR`).
   visible to the app on a real device. Plain Docker containers get a tmpfs `/dev` with bare device nodes instead – no
   `/dev/disk` (the lab mirrors it; skill `ha-app-lab-testing`). What actually gates access are Docker
   `DeviceCgroupRules`, computed per app from the sources below.
-- **Device-typed option fields** (`device` schema type, optionally `device(subsystem=<udev-subsystem>` – values from
+- **Device-typed option fields** (`device` schema type, optionally `device(subsystem=<udev-subsystem>)` – values from
   `hardware/const.py` `UdevSubsystem`, e.g. `block`, `usb`, `tty`) grant the cgroup rules (`c`/`b <major>:<minor> rwm`).
   `AppOptions._collect_device_paths` **recurses into list-of-objects schemas**, so `disks[].device` fields of a list
   option grant access per entry. The UI renders them as a dropdown of `(device.by_id or device.path)` values; the option
@@ -349,12 +349,12 @@ bumps the app's `config.yaml` in the same PR (bumpType templated
 `{{#if isMajor}}major{{else}}{{#if isMinor}}minor{{else}}patch{{/if}}{{/if}}`, so the app's semver mirrors the apk
 update scale). **matchString gotcha** (learned on the first real apk PR #48, 2026-11-29): the matchString must fit the
 `config.yaml` version spelling actually in the repo – unquoted `version: X.Y.Z` in all three apps – and a no-match skip
-is silent (debug-level log only): the first matchString required quoted versions, never matched, the PR shipped without
-the version bump and failed `version-guard` instead. Two more gotchas on the way to the working matchString: it must be
-**RE2-compatible** – Renovate's `regEx()` compiles patterns with RE2 whenever the module is available (the hosted app
-ships it), so lookarounds and backreferences are rejected at compile time with a `config-validation` artifact error
-("Invalid regular expression (re2)") instead of a silent skip – and it must not use a `$`/`^` anchor without remembering
-that matchStrings compile without the `m` flag (they bind to file offset 0/end). The working matchString
+is silent (debug-level log only): an early quoted-only matchString no-matched these spellings and shipped PR #48 without
+the version bump, failing `version-guard`. Two further requirements on the matchString: it must be **RE2-compatible** –
+Renovate's `regEx()` compiles patterns with RE2 whenever the module is available (the hosted app ships it), so
+lookarounds and backreferences are rejected at compile time with a `config-validation` artifact error ("Invalid regular
+expression (re2)") instead of a silent skip – and it must not use a `$`/`^` anchor without remembering that the
+matchString compiles without the `m` flag (it binds to file offset 0/end). The working matchString
 (`(?:^|\n)version:[ \t]*["']?(?<version>[^ \t"'\n#][^"'\n#]*?)["']?[ \t]*(?:#.*)?(?:\r?\n|$)`) is line-local (`[ \t]*`
 not `\s*`, which would cross newlines and swallow the next line into the capture), quote-optional (either style), lazy
 so trailing spaces stay out of the capture, and consumes the remainder of the line as the match tail (RE2 forbids the
@@ -493,6 +493,10 @@ longrun can start BEFORE `legacy-cont-init` (the compat oneshot running `/etc/co
 as a daemon crash-looping until s6-supervise's restart loop finally started it after its cont-init-generated inputs
 existed. Empty dependency *directories* are equally broken in a subtler way: git does not track them, so they silently
 vanish from the image.
+
+**s6-rc is not reentrant from inside a service**: a run script cannot drive an s6-rc down/up cycle (deadlock) – services
+that must restart the underlying daemon do so directly, without s6-rc (the nfs-server kernel-nfsd cycle: skill
+`nfs-server-runtime`).
 
 **Boot-completion oracle**: `legacy-services successfully started` (from
 `s6-rc: info: service legacy-services successfully started`) is s6-rc's completion line for the compat oneshot that

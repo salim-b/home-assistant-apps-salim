@@ -70,17 +70,14 @@ On a detected change (`nfsd-watch/run`), in exactly this order:
 3. `nfsd-apply` – rebind mirrors, rewrite `/etc/exports` + `/etc/nfsd.args`, record the new baseline and app IP.
 4. `/etc/s6-overlay/scripts/nfsd-start` – re-export and restart the kernel server.
 
-Mirror nesting rules (a share path can sit inside another share's mirror): **umounts run deepest-first** (unmounting a
-parent mirror with a child still mounted inside fails with `EBUSY`) and **binds shallowest-first** (a child bind made
-before its parent's fresh bind ends up shadowed beneath it); mirror paths are deduplicated (several shares may share one
-path across networks).
+Mirror nesting rules (a share path can sit inside another share's mirror): ordering and dedup rationale – §"Automatic
+mirror refresh (nfsd-watch)".
 
-The cycle drives the kernel server directly instead of restarting the s6-rc oneshot – s6-rc is not reentrant from inside
-a service (a down/up cycle would deadlock). The restart-pending marker (`/var/lib/nfs/nfsd-restart-pending`) is set
-*before* the teardown, so a failed apply still retries the start on the next tick: the kernel server never stays down
-across ticks. A failed check keeps the current configuration. Every cycle restarts the server exactly like an app
-restart – clients reclaim state during the grace period via the shipped tracker (§"Grace period", §"NFSv4 client state
-recovery (nfsdcld + per-netns rpc_pipefs)").
+The cycle drives the kernel server directly instead of restarting the s6-rc oneshot (why: repository-root `KNOWLEDGE.md`
+§"s6-overlay: user bundles live OUTSIDE s6-rc.d"); the restart-pending marker and the failure semantics are facts of
+§"Automatic mirror refresh (nfsd-watch)". Every cycle restarts the server exactly like an app restart – clients reclaim
+state during the grace period via the shipped tracker (§"Grace period", §"NFSv4 client state recovery (nfsdcld +
+per-netns rpc_pipefs)").
 
 ## Debugging playbook
 
@@ -109,7 +106,7 @@ recovery (nfsdcld + per-netns rpc_pipefs)").
   jq pass (`[.path, .network, .options]` TSV – keep that contract and the whitespace/backslash invariants), and for
   server-level options the `/etc/nfsd.args` line. Options are user data: new keys need absent-key handling (root
   `KNOWLEDGE.md` §"Supervisor: option schema quirks"). Per-share export options just join the `options` field – mind the
-  last-line-wins duplicate rule (§"Export-cache and fsid semantics").
+  first-line-wins duplicate rule (§"Export-cache and fsid semantics").
 - **Changing detection** (state-file format, `--check`): keep it a stateless replay over one mountinfo snapshot – the
   mount ID is the only signal that catches a re-mount at the same path (dev:ino cannot); clean ticks must stay
   log-silent. Facts: §"Automatic mirror refresh (nfsd-watch)".
