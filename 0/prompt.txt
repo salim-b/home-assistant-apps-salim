@@ -1,0 +1,25 @@
+```
+# once everything looks right, drop the filter-branch backup:
+git update-ref -d refs/original/refs/heads/main
+```
+
+Can you please explain me the last step?
+
+---
+
+The entire.com interface still [lists sessions](https://entire.com/gh/salim-b/home-assistant-apps-salim/sessions) that are supposed to be deleted:
+- https://entire.com/gh/salim-b/home-assistant-apps-salim/session/20261117_2
+- https://entire.com/gh/salim-b/home-assistant-apps-salim/session/20261117_3
+- https://entire.com/gh/salim-b/home-assistant-apps-salim/session/20261124_12
+- https://entire.com/gh/salim-b/home-assistant-apps-salim/session/20261124_13
+- https://entire.com/gh/salim-b/home-assistant-apps-salim/session/20261124_14
+
+How can I get rid of them for good?
+
+---
+
+Leave the three sessions 17_4/23_1/23_2 hidden, that's fine.
+
+Please add a concise and clean summary of our learnings about the `entire` session linking, checkpoint deletion and the associated caveats to the root `KNOWLEDGE.md`.
+
+Then a follow-up question: IIUC, your `entire repo mirror resync` made the deleted sessions vanish from the API results (`/api/v1/repos/{repo_id}/sessions`). But the web interface still [lists](https://entire.com/gh/salim-b/home-assistant-apps-salim/sessions) the deleted sessions. Is there some residual data left we need to clean up / resync?
