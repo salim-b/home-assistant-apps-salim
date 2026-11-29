@@ -5,27 +5,84 @@
 # .agents/skills/ha-app-device-testing. Defines:
 #   - live_prepare()       create the share directories the test options reference (the app
 #                          validates that they exist), hand writable ones to the squashed uid
+#   - live_cleanup()       undo live_prepare's device mutations (test-created dirs removed,
+#                          chowned pre-existing dirs' ownership restored) – runs from the
+#                          harness's EXIT trap
 #   - live_runtime_check() the NFS client roundtrips: per-share mount / write+read+delete (rw) or
 #                          EROFS assertion (ro) / pseudo-root browse
 
 # shellcheck disable=SC2029  # remote/docker commands intentionally embed client-side values
 # shellcheck disable=SC2034  # LIVE_* are the harness contract variables
 
+LIVE_NFS_CREATED_DIRS="" # path components live_prepare created (removed deepest-first by live_cleanup)
+LIVE_NFS_CHOWN_BACK=""   # pre-existing dirs live_prepare chowned, as "path=uid:gid" (restored by live_cleanup)
+
 live_prepare() {
   # The app creates missing dirs with its configured defaults but never modifies existing ones – pre-made
-  # root-owned dirs would break the rw roundtrip (default_uid 1000). (-n: keep the loop's stdin away from ssh)
+  # root-owned dirs would break the rw roundtrip (default_uid 1000). Every mkdir component is recorded
+  # (LIVE_NFS_CREATED_DIRS) so live_cleanup removes exactly what the test added, and a pre-existing dir's
+  # owner is recorded (LIVE_NFS_CHOWN_BACK) so the chown is undone. (-n: keep the loop's stdin away from ssh)
+  local spath sopts acc comp pre_owner
+  local -a comps
   while IFS=$'\t' read -r spath sopts; do
     [ "$spath" != "" ] || continue
+    acc=""
+    IFS=/ read -ra comps <<<"$spath"
+    for comp in "${comps[@]}"; do
+      [ "$comp" != "" ] || continue
+      acc="$acc/$comp"
+      if ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "test -d '$acc'" 2>/dev/null; then
+        continue
+      fi
+      LIVE_NFS_CREATED_DIRS+=" $acc"
+      ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "mkdir '$acc'"
+    done
     case ",$sopts," in
       *,rw,*)
-        ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" \
-          "mkdir -p '$spath' && chown 1000:1000 '$spath'"
-        ;;
-      *)
-        ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "mkdir -p '$spath'"
+        pre_owner=$(ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "stat -c %u:%g '$spath'" 2>/dev/null) || pre_owner=""
+        if [ "$pre_owner" != "" ] && [ "$pre_owner" != "1000:1000" ]; then
+          LIVE_NFS_CHOWN_BACK+=" $spath=$pre_owner"
+        fi
+        ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "chown 1000:1000 '$spath'"
         ;;
     esac
   done < <(yq -r '.shares[] | [.path, .options] | @tsv' "$LIVE_TEST_OPTIONS_FILE")
+  if [ "$LIVE_NFS_CREATED_DIRS" != "" ]; then
+    echo "-- created test share dirs:${LIVE_NFS_CREATED_DIRS// /, }"
+  fi
+  return 0
+}
+
+live_cleanup() { # undo live_prepare: restore pre-existing dirs' ownership and remove the created ones –
+  # only those the app's original options do NOT reference (the app re-creates referenced dirs itself at
+  # its next start, so removing them would deviate from the pre-test state); empty rmdir only, never rm -rf
+  local entry spath owner d i
+  local -a dirs
+  for entry in "${LIVE_NFS_CHOWN_BACK[@]}"; do
+    spath="${entry%%=*}"
+    owner="${entry#*=}"
+    echo "   restoring the ownership of $spath ($owner)"
+    ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "chown '$owner' '$spath'" \
+      || echo "   WARNING: could not restore the ownership of $spath" >&2
+  done
+  [ "$LIVE_NFS_CREATED_DIRS" != "" ] || return 0
+  if [ "${LIVE_ORIGINAL_OPTIONS:-}" = "" ]; then
+    echo "   WARNING: the app's original options are unknown – leaving the created share dirs in place:" >&2
+    echo "            ${LIVE_NFS_CREATED_DIRS# }" >&2
+    return 0
+  fi
+  read -ra dirs <<<"$LIVE_NFS_CREATED_DIRS"
+  for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do # reverse recording order: deepest first
+    d="${dirs[$i]}"
+    if jq -e --arg p "$d" 'any(.shares[]?; .path == $p)' <<<"$LIVE_ORIGINAL_OPTIONS" >/dev/null 2>&1; then
+      echo "   keeping $d (the app's original options reference it)"
+      continue
+    fi
+    echo "   removing the test-created dir $d"
+    ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "rmdir '$d'" 2>/dev/null \
+      || echo "   WARNING: could not remove $d (not empty?) – left in place" >&2
+  done
+  return 0
 }
 
 live_runtime_check() {

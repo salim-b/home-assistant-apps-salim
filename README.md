@@ -88,7 +88,12 @@ ssh root@homeassistant.local 'ha apps logs --follow local_nfs-server'
 `mise run test:live` deploys the app to a real HAOS device as a local app (like `deploy:local`, forwarding `--replace`)
 and then runs an end-to-end test against it – for the `nfs-server` app, this includes an NFS client roundtrip against
 the running app. With `--test-options`, the repo's test options are applied for the run only, with the device app's own
-options backed up and restored automatically:
+options backed up and restored automatically. When the run ends, the device's pre-test state is restored automatically:
+a replaced repository-installed copy is reinstalled from the app registry with its original options and install
+attributes (the store's *latest* version – the supervisor cannot install specific versions), a local copy is kept at the
+deployed dev version with its original configuration, and an app that was not installed before is removed completely.
+Pass `--keep` to skip that restore and keep the dev version deployed (revert later with
+`mise run deploy:restore <app> <host>`):
 
 ```sh
 # plain: tests the device app's currently configured shares

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 #MISE description="Deploy an app to a HAOS device and run live checks against it (app hook provides the checks)"
-#MISE depends="deploy:local {{ usage.app }} {{ usage.host }}{% if usage.replace %} --replace{% endif %}"
+#MISE depends="deploy:local {{ usage.app }} {{ usage.host }} --restorable{% if usage.replace %} --replace{% endif %}"
 #USAGE arg "<app>" help="App to test (repo subfolder name)" {
 #USAGE   complete run="git ls-files | grep -E '^[^/]+/config.yaml$' | cut -d/ -f1"
 #USAGE }
 #USAGE arg "<host>" help="SSH target of the Home Assistant OS device (bare host defaults to `root`), e.g. `root@homeassistant.local` or just `homeassistant.local`"
 #USAGE flag "--replace" help="Forwarded to the `deploy` task: uninstall an existing repository-installed copy first"
 #USAGE flag "--test-options" help="Apply the app's test options (`.mise/tasks/test/live/<app>.yaml`) to the device app for the run (backup kept, restored on exit)"
+#USAGE flag "--keep" help="Keep the deployed dev version after the run – skip the automatic device-state restore (the pre-test snapshot is kept for a later `deploy:restore`). The test options are still reverted."
 # shellcheck disable=SC2029  # remote/docker commands intentionally embed client-side values
 
 set -euo pipefail
@@ -15,8 +16,29 @@ app="${usage_app:?}"
 
 # shellcheck source=.mise/tasks/lib/ssh-ha.sh
 source "$MISE_PROJECT_ROOT/.mise/tasks/lib/ssh-ha.sh"
+# shellcheck source=.mise/tasks/lib/ha-snapshot.sh
+source "$MISE_PROJECT_ROOT/.mise/tasks/lib/ha-snapshot.sh"
 ha_connect "${usage_host:?}"
 
+# --- restore target: the pre-deploy snapshot the restorable deploy wrote ----------------------
+snapshot_file=$(snapshot_find "$app") || exit 1
+# When the snapshot says the app had no local install, the state restore removes the test install at
+# exit – restoring its (fresh-install) options into it first would be pointless churn.
+skip_local_options_restore=0
+if [ "$snapshot_file" != "" ] && [ "${usage_keep:-false}" != "true" ] \
+  && [ "$(jq -r '.local_install.existed // false' "$snapshot_file")" != "true" ]; then
+  skip_local_options_restore=1
+fi
+# The options the local install had before the run (the snapshot, the device-side backup as fallback) –
+# hooks' live_cleanup implementations consult them to tell app configuration from test residue.
+LIVE_ORIGINAL_OPTIONS=""
+if [ "$snapshot_file" != "" ]; then
+  LIVE_ORIGINAL_OPTIONS=$(jq -c '.local_install.options // {}' "$snapshot_file")
+elif [ "${usage_test_options:-false}" = "true" ]; then
+  LIVE_ORIGINAL_OPTIONS=$(ssh "${SSH_OPTS[@]}" "$host" \
+    "cat '/local_apps/$app/.test-options-original.json' 2>/dev/null") || LIVE_ORIGINAL_OPTIONS=""
+fi
+export LIVE_ORIGINAL_OPTIONS
 # --------------------------------------------------------------------------
 # Generic live-test harness; per-app checks live in .mise/tasks/test/live/<app>.sh – hook contract
 # (live_prepare/live_runtime_check, LIVE_* contract vars): .agents/skills/ha-app-device-testing.
@@ -77,52 +99,14 @@ if [ -f "$hook" ]; then
   source "$hook" # sets live_prepare/live_runtime_check (optional)
 fi
 
-# --- apply test options (--test-options) -----------------------------------
-if [ "${usage_test_options:-false}" = "true" ]; then
-  [ -f "$LIVE_TEST_OPTIONS_FILE" ] || {
-    echo "ERROR: no test options file '$LIVE_TEST_OPTIONS_FILE'" >&2
-    exit 1
-  }
-  echo "-- applying test options ($LIVE_TEST_OPTIONS_FILE) to the app options"
-
-  current=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
-    | jq -c '.data.options // empty')
-  [ "$current" != "" ] || {
-    echo "ERROR: could not read the app's current options on $host" >&2
-    exit 1
-  }
-
-  # Backup next to the app folder (the next deploy wipes it with the folder). Keep a pre-existing
-  # backup: re-running --test-options must not save the already-active test options as "original".
-  backup="/local_apps/$app/.test-options-original.json"
-  if ! ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'"; then
-    printf '%s' "$current" | ssh "${SSH_OPTS[@]}" "$host" "cat > '$backup'"
-  fi
-
-  if [ "$(declare -f live_prepare)" != "" ]; then live_prepare; fi
-
-  # POST body: {"options": {...}} (SCHEMA_OPTIONS wrapper); top-level keys override, missing keys
-  # kept (objects merge, arrays e.g. shares are replaced)
-  merged=$(jq -c -s '{options: (.[0] * .[1])}' <(printf '%s' "$current") \
-    <(yq -o json '.' "$LIVE_TEST_OPTIONS_FILE"))
-  result=$(printf '%s' "$merged" | ssh "${SSH_OPTS[@]}" "$host" \
-    "curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
-      -X POST --data-binary @- http://supervisor/addons/$local_slug/options")
-  if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
-    echo "ERROR: the supervisor rejected the test options: $result" >&2
-    exit 1
-  fi
-
-  ssh "${SSH_OPTS[@]}" "$host" "ha apps restart $local_slug"
-  echo "-- test options active; original options saved on the device at $backup"
-  echo "   (restored automatically when this task exits)"
-fi
-
-# Runs on every exit path: leaving test options active is the worst failure mode. Define+trap BEFORE
-# the checks – a failing check aborts under set -e and a later trap would never fire (device-verified).
+# Runs on EVERY exit path (registered before the checks – a failing check aborts under set -e and a later
+# trap would never fire): undo the hook's live_prepare device mutations, restore the test install's
+# options, then converge the device onto the pre-deploy snapshot (leaving test options or a replaced
+# registry install behind is the worst failure mode – device-verified).
 restore_options() {
   local suspicious test_keys tkey
   [ "${usage_test_options:-false}" = "true" ] || return 0
+  [ "${backup:-}" != "" ] || return 0 # the test options were never applied (the run died before that)
   if ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'" 2>/dev/null; then
     echo "-- restoring original app options"
     if restore_result=$(ssh "${SSH_OPTS[@]}" "$host" \
@@ -168,7 +152,85 @@ restore_options() {
     echo "        restore your options via the app options UI"
   fi
 }
-trap restore_options EXIT
+
+run_exit_restore() { # the single EXIT trap: hook cleanup -> options restore -> device-state converge
+  if [ "$(declare -f live_cleanup)" != "" ] && [ "${PREPARE_RAN:-0}" = "1" ]; then
+    echo "-- running the app hook's live_cleanup"
+    live_cleanup || echo "WARNING: live_cleanup failed – see its output above" >&2
+  fi
+  if [ "${skip_local_options_restore:-0}" = "1" ]; then
+    echo "-- skipping the local options restore: the state restore removes the test install anyway"
+  else
+    restore_options
+  fi
+  if [ "${usage_keep:-false}" = "true" ]; then
+    if [ "$snapshot_file" != "" ] && [ "$(jq -r '.status' "$snapshot_file")" != "kept" ]; then
+      keep_tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-keep-XXXXXX.json")
+      jq '.status = "kept"' "$snapshot_file" >"$keep_tmp" && mv "$keep_tmp" "$snapshot_file"
+      echo "-- --keep: the deployed dev version stays; restore the pre-test state later with:"
+      echo "   mise run deploy:restore $app ${usage_host:?}"
+    fi
+    return 0
+  fi
+  [ "$snapshot_file" != "" ] || return 0
+  echo "-- restoring the pre-test device state (snapshot: $snapshot_file)"
+  if snapshot_restore "$snapshot_file"; then
+    rm -f "$snapshot_file"
+    echo "-- device state restored (previous app copy, its options and install attributes)"
+  else
+    echo "WARNING: the device-state restore did not fully converge – the snapshot stays at" >&2
+    echo "         $snapshot_file – retry with: mise run deploy:restore $app ${usage_host:?}" >&2
+  fi
+}
+trap run_exit_restore EXIT
+
+# --- apply test options (--test-options) -----------------------------------
+if [ "${usage_test_options:-false}" = "true" ]; then
+  [ -f "$LIVE_TEST_OPTIONS_FILE" ] || {
+    echo "ERROR: no test options file '$LIVE_TEST_OPTIONS_FILE'" >&2
+    exit 1
+  }
+  echo "-- applying test options ($LIVE_TEST_OPTIONS_FILE) to the app options"
+
+  current=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
+    | jq -c '.data.options // empty')
+  [ "$current" != "" ] || {
+    echo "ERROR: could not read the app's current options on $host" >&2
+    exit 1
+  }
+
+  # Backup next to the app folder (the next deploy wipes it with the folder). Keep a pre-existing
+  # backup: re-running --test-options must not save the already-active test options as "original".
+  backup="/local_apps/$app/.test-options-original.json"
+  if ! ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'"; then
+    printf '%s' "$current" | ssh "${SSH_OPTS[@]}" "$host" "cat > '$backup'"
+  fi
+
+  if [ "$(declare -f live_prepare)" != "" ]; then
+    live_prepare
+    PREPARE_RAN=1
+  fi
+
+  # POST body: {"options": {...}} (SCHEMA_OPTIONS wrapper); top-level keys override, missing keys
+  # kept (objects merge, arrays e.g. shares are replaced)
+  merged=$(jq -c -s '{options: (.[0] * .[1])}' <(printf '%s' "$current") \
+    <(yq -o json '.' "$LIVE_TEST_OPTIONS_FILE"))
+  result=$(printf '%s' "$merged" | ssh "${SSH_OPTS[@]}" "$host" \
+    "curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
+      -X POST --data-binary @- http://supervisor/addons/$local_slug/options")
+  if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
+    echo "ERROR: the supervisor rejected the test options: $result" >&2
+    exit 1
+  fi
+
+  ssh "${SSH_OPTS[@]}" "$host" "ha apps restart $local_slug"
+  echo "-- test options active; original options saved on the device at $backup"
+  if [ "${skip_local_options_restore:-0}" = "1" ]; then
+    echo "   (the state restore at exit removes this test install – the backup is dropped with it)"
+  else
+    echo "   (restored automatically when this task exits)"
+  fi
+fi
 
 wait_started
 
