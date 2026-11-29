@@ -199,6 +199,29 @@ POSTs the supervisor REST API (`POST /addons/<slug>/start`, whose response the s
 the started state) with `curl --max-time $APP_START_TIMEOUT` (300 s) instead. Version-sensitive: re-verify against
 home-assistant/cli before relying.
 
+## Supervisor: app install/update is latest-version only
+
+Neither `ha apps install` nor `ha apps update` accepts a version – the supervisor always installs/updates to the store's
+latest version (the CLI's own `ha apps update --help` states "It is currently not possible to upgrade/downgrade to a
+specific version"; source: `supervisor/api/store.py` `apps_app_install` → `sys_apps.install(app.slug)` with no version
+argument, ref `2026.11.0`, checked 2026-11-29). Consequence: after a `--replace`-based test run, an exact-version
+restoral of the replaced registry install is impossible – the restore (`deploy:restore`) reinstalls the store's latest
+and re-applies the snapshotted options/attributes instead (facts: §"Supervisor: install attributes via the REST API";
+task semantics: skill `ha-app-device-testing`). Version-sensitive: re-verify against home-assistant/supervisor before
+relying.
+
+## Supervisor: install attributes via the REST API
+
+An uninstall resets an app's install attributes; they are readable from `ha apps info` (`boot`, `watchdog`,
+`auto_update`, `protected`, `network` port mappings) and writable over the supervisor REST API:
+`POST /addons/<slug>/options` accepts – besides `options` – `boot` (`auto`/`manual`; rejected for apps whose
+`boot_config` is `manual_only`), `watchdog`, `auto_update`, `network`, `audio_input`/`audio_output` and `ingress_panel`,
+while `POST /addons/<slug>/security` accepts `protected` (source: `supervisor/api/apps.py` `options`/`security` handlers
+with `SCHEMA_OPTIONS`/`SCHEMA_SECURITY` in `supervisor/api/const.py`, ref `2026.11.0`, checked 2026-11-29). The
+deploy-state snapshot/restore (`.mise/tasks/lib/ha-snapshot.sh`) uses these to re-apply
+boot/watchdog/auto-update/protected/port settings across a replace. Version-sensitive: re-verify against
+home-assistant/supervisor before relying.
+
 ## Supervisor: DNS resolution chain (CoreDNS)
 
 The HAOS host and containers resolve through the CoreDNS plugin, whose forward priority is: manual `servers` (the DNS

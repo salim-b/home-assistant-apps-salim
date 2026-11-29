@@ -11,3 +11,7 @@ hd-idle/.drives.md
 
 # Build freshness stamps (mise run build; per-app mtime reference, see .mise/tasks/build.sh)
 .mise/build-stamps/
+
+# Device-state snapshots of restorable deploys (deploy:local --restorable / test:live; consumed by
+# deploy:restore, see .mise/tasks/lib/ha-snapshot.sh)
+.mise/state/

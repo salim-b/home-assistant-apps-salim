@@ -5,6 +5,7 @@
 #USAGE }
 #USAGE arg "<host>" help="SSH target of the Home Assistant OS device, e.g. `root@homeassistant.local` or just `homeassistant.local` (bare host defaults to `root`)"
 #USAGE flag "--replace" help="Uninstall an existing repository-installed copy of the app before deploying"
+#USAGE flag "--restorable" help="Record the device's pre-deploy state in a snapshot file (.mise/state/) so a failing deploy converges the device back and a following `test:live` run can restore the previous device state after its checks (this is how test:live invokes the deploy). Restore manually with `deploy:restore`."
 #USAGE flag "--config <mode>" help="""
 #USAGE   Fate of the previous app installation's options:
 #USAGE   - `migrate`: carry the repository-installed copy's options over to the local install (filtered to the target's schema); only effective with `--replace`
@@ -30,11 +31,63 @@ esac
 
 # shellcheck source=.mise/tasks/lib/ssh-ha.sh
 source "$MISE_PROJECT_ROOT/.mise/tasks/lib/ssh-ha.sh"
+# shellcheck source=.mise/tasks/lib/ha-snapshot.sh
+source "$MISE_PROJECT_ROOT/.mise/tasks/lib/ha-snapshot.sh"
 ha_connect "${usage_host:?}"
 slug=$(ha_app_slug "$app")
 version=$(yq -r '.version' "$app/config.yaml")
 local_slug="local_${slug}"
 wait_supervisor
+
+SNAPSHOT_FILE=""   # this deploy's pre-deploy snapshot ('' when not restorable or a kept one is the target)
+SNAPSHOT_TARGET="" # a deliberately kept (--keep) snapshot from an earlier run, still the restore target
+
+deploy_exit_restore() { # failure self-heal: converge the device back onto the pre-deploy snapshot (on
+  # success the snapshot stays – the following test:live run consumes it)
+  [ "${DEPLOY_OK:-}" = "true" ] && return 0
+  [ "${SNAPSHOT_FILE:-}" != "" ] || return 0
+  echo "WARNING: the deploy failed after mutating the device – restoring the pre-deploy state" >&2
+  if snapshot_restore "$SNAPSHOT_FILE"; then
+    rm -f "$SNAPSHOT_FILE"
+    echo "-- pre-deploy device state restored"
+  else
+    echo "WARNING: the restore did not fully converge – the snapshot stays at $SNAPSHOT_FILE" >&2
+    echo "         retry with: mise run deploy:restore $app ${usage_host:?}" >&2
+  fi
+}
+
+snapshot_ensure() { # write the pre-deploy snapshot once, right before the first device mutation
+  [ "${usage_restorable:-false}" = "true" ] || return 0
+  [ "${SNAPSHOT_FILE:-}" != "" ] && return 0
+  [ "${SNAPSHOT_TARGET:-}" != "" ] && return 0 # a kept snapshot remains the restore target
+  SNAPSHOT_FILE=$(snapshot_capture "$app" "$store_apps") || exit 1
+  echo "-- pre-deploy device state recorded: $SNAPSHOT_FILE"
+  echo "   (test:live restores it on exit; manually: mise run deploy:restore $app ${usage_host:?})"
+}
+
+# An un-converged pending snapshot from an earlier run must be resolved first (the device may still
+# deviate from it – ignoring it would record the deviation as the new "original" state); a deliberately
+# kept one stays the restore target and this deploy records nothing new.
+if [ "${usage_restorable:-false}" = "true" ]; then
+  trap deploy_exit_restore EXIT
+  stale=$(snapshot_find "$app") || exit 1
+  if [ "$stale" != "" ]; then
+    case "$(jq -r '.status // "pending"' "$stale")" in
+      kept)
+        SNAPSHOT_TARGET="$stale"
+        echo "-- note: a kept device-state snapshot exists ($stale) – it stays the restore target;"
+        echo "        this deploy records no new snapshot (restore: mise run deploy:restore $app ${usage_host:?})"
+        ;;
+      *)
+        echo "ERROR: an un-restored device-state snapshot exists: $stale" >&2
+        echo "       (an earlier test:live/deploy run ended without restoring the device state)" >&2
+        echo "       Converge the device to it first:  mise run deploy:restore $app ${usage_host:?}" >&2
+        echo "       – or, if the device is already in the desired state, delete the file." >&2
+        exit 1
+        ;;
+    esac
+  fi
+fi
 
 echo "== deploying $app v$version to $host (store slug: $local_slug) =="
 
@@ -80,11 +133,16 @@ if [ "$repo_installs" != "" ] && [ "$repo_installs" != "[]" ]; then
         2) echo "-- (could not determine the device's DNS servers – skipping the DNS-outage check)" ;;
       esac
     fi
+    snapshot_ensure # before the first device mutation (the uninstall below)
     for repo_slug in "${repo_slugs[@]}"; do
       # Options die with the uninstall – back them up first (--config migrate additionally carries them over).
       repo_opts=$(ha_app_options "$repo_slug")
       if [ "$repo_opts" != "" ] && [ "$repo_opts" != "{}" ]; then
-        echo "-- options of $repo_slug backed up locally: $(ha_backup_options "$app" "$repo_opts")"
+        if [ "${usage_restorable:-false}" = "true" ]; then
+          echo "-- options of $repo_slug recorded in the pre-deploy snapshot"
+        else
+          echo "-- options of $repo_slug backed up locally: $(ha_backup_options "$app" "$repo_opts")"
+        fi
         [ "$CONFIG_MODE" = "migrate" ] && MIGRATE_OPTIONS="$repo_opts"
       fi
       ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps uninstall $repo_slug"
@@ -97,6 +155,7 @@ if [ "$repo_installs" != "" ] && [ "$repo_installs" != "[]" ]; then
 fi
 
 echo "-- copying app folder to /local_apps (removing existing copy first)"
+snapshot_ensure # restorable deploys without a replaced registry copy: still record the pre-deploy state
 ssh "${SSH_OPTS[@]}" "$host" 'mkdir -p /local_apps'
 ssh "${SSH_OPTS[@]}" "$host" "rm -rf /local_apps/$app"
 scp -r "${SSH_OPTS[@]}" "$app" "$host:/local_apps/"
@@ -184,4 +243,5 @@ state=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/de
 
 echo "-- $action $local_slug v$version (state: $state)"
 
+DEPLOY_OK=true
 echo "deploy:local OK"

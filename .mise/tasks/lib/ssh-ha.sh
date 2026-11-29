@@ -136,6 +136,21 @@ sup_expect_ok() { # sup_expect_ok <api-path> <what>: sup_get + require result=="
   printf '%s\n' "$out"
 }
 
+sup_post() { # sup_post <api-path> <json-body>: supervisor REST POST with a JSON body; fails (with the response
+  # echoed) when the request itself fails or the supervisor rejects the body
+  local result
+  result=$(printf '%s' "$2" | ssh "${SSH_OPTS[@]}" "$host" \
+    "curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
+      -X POST --data-binary @- http://supervisor/$1") || {
+    echo "ERROR: the POST to /$1 failed (curl/ssh error)" >&2
+    return 1
+  }
+  if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
+    printf 'supervisor rejected the POST to /%s: %s\n' "$1" "${result:-<no output>}" >&2
+    return 1
+  fi
+}
+
 # The device resolves through the CoreDNS forward chain: manual servers, then the host's DHCP-learned DNS
 # servers ("locals"), then the DoT fallback (root KNOWLEDGE.md §"Supervisor: DNS resolution chain (CoreDNS)").
 # When the device's own IP is among them, whatever app serves :53 on the device sits in the device's own

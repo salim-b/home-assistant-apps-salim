@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Switch a HAOS device to the app's latest registry/store version and tear down any locally installed copy"
+#MISE description="Switch a HAOS device to the app's latest registry/store version and tear down any locally installed copy (the supervisor cannot install specific versions – always the store's latest)"
 #USAGE arg "<app>" help="App to switch to the registry version (repo subfolder name)" {
 #USAGE   complete run="git ls-files | grep -E '^[^/]+/config.yaml$' | cut -d/ -f1"
 #USAGE }
@@ -12,6 +12,7 @@
 #USAGE """ {
 #USAGE   choices "migrate" "reset"
 #USAGE }
+#USAGE flag "--leave-stopped" help="Do not start the app after installing – leave it in whatever state the install leaves (stopped). For scripted flows that apply options and control the start themselves (deploy:restore)."
 # shellcheck disable=SC2029  # remote commands intentionally embed client-side values
 
 set -euo pipefail
@@ -234,6 +235,11 @@ else
 fi
 
 # --- ensure running ----------------------------------------------------------
-state=$(ha_ensure_running "$store_slug")
+if [ "${usage_leave_stopped:-false}" = "true" ]; then
+  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $store_slug --raw-json" | jq -r '.data.state // empty')
+  echo "-- --leave-stopped: not starting the app (state: $state)"
+else
+  state=$(ha_ensure_running "$store_slug")
+fi
 final_version=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $store_slug --raw-json" | jq -r '.data.version')
 echo "== $app now runs the registry version $final_version (state: $state) =="
