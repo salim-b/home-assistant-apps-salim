@@ -165,10 +165,10 @@ Empirical findings from WD USB bridges (My Book 1110/1230/25EE, Elements 107C/25
 25A3 findings from the production device; matrix entries are per-bridge firmware behavior.
 
 - **`hdparm -C` is not a safe probe** for these drives: it races the spin-down window (NOT READY sense data, ASC/ASCQ 04 01)
-  and then **wakes the drive** – CHECK POWER MODE is forwarded to the drive: truthful, but spin-up inducing. Use
-  **`smartctl -H -n standby`** (exit code 2, "Device is in STANDBY/SLEEP mode", no media access), with polling retries
-  (desktop IO on mounted drives may wake a drive between the STOP command and the probe); that is what the lab hook
-  does.
+  and then **wakes the drive** – CHECK POWER MODE is forwarded to the drive: truthful, but spin-up inducing.
+  **`smartctl -H -n standby`** is the safe probe (exit code 2, "Device is in STANDBY/SLEEP mode", no media access; poll
+  with retries – desktop IO on mounted drives may wake a drive between the STOP command and the probe), which the lab
+  hook relies on (procedure: skill `hd-idle-runtime`).
 - **Bridges lie about the power state**: the firmware answers SCSI power-condition queries (the sense data behind
   `smartctl -H -n standby`; hd-idle's own state view is equally blind) from its **own** model without consulting the
   drive. A host-invisibly self-woken drive still reports STANDBY/SLEEP to every passive host-side probe, with frozen

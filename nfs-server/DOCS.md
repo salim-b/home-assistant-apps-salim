@@ -50,10 +50,8 @@ directory), so clients that are connected across an app (re)start keep their sta
 delegations: they reclaim it from the tracker's records during the grace period that follows the restart, instead of
 losing it. Held locks surviving an app update/restart are the visible effect.
 
-The grace period only runs when there is client state to reclaim: after a boot with no recorded clients the server skips
-it entirely, and it ends early once all recorded clients have reclaimed. The `grace_time` option (if set) overrides the
-default, which matches the `lease_time` option (keep it at or above `lease_time` so idle clients – whose state-manager
-renewals fire at ~lease/3 intervals – can still recover).
+Idle clients renew their state at ~`lease/3` intervals, which is why `grace_time` relates to `lease_time` – the option's
+field description in the configuration dialog has the details.
 
 ## Automatic drive remount handling
 
@@ -82,7 +80,7 @@ exports an empty directory for it until the path reappears.
 - **Read-only by default**: Exports without `rw` in their options are read-only. For shares that only need to be read
   (e.g. media), omit `rw`.
 - **User identity mapping**: By default, requests from user ID `0` (root) are squashed to the anonymous user defined via
-  `anonuid` and `anongid` (default `65534`) – see the option descriptions in the configuration dialog.
+  `anonuid` and `anongid` – see the option descriptions in the configuration dialog.
 
 ## Requirements
 

@@ -8,16 +8,15 @@ restarts the app, which re-validates the configuration and regenerates the hd-id
 
 ### Drive list semantics
 
-Every **listed** drive is managed with the settings configured on its own entry (**Idle time**, **Command type**,
-**Power condition** – all required); an idle time of `0` never spins it down, and unlisted drives – including anything
-that appears on the system later – are never touched. Only listed drives receive device access on Home Assistant OS,
-which also keeps the system disk out of reach.
+Every **listed** drive is managed with the settings configured on its own entry (**Idle time (seconds)**, **Command
+type**, **Power condition** – all required); an idle time of `0` never spins it down, and unlisted drives – including
+anything that appears on the system later – are never touched. Only listed drives receive device access on Home
+Assistant OS, which also keeps the system disk out of reach.
 
 ### Selecting drives
 
-Pick each drive from the dropdown and select the **disk itself**, never a partition – see the **Drives** field
-description in the options UI for the details. The by-id paths survive re-plugging and reboots even when the kernel name
-changes.
+Select the **disk itself**, never a partition – the **Drives** field description in the options UI has the details. The
+by-id paths survive re-plugging and reboots even when the kernel name changes.
 
 On startup the app logs an inventory of all detected `sd*` disks and the generated hd-idle command line (one `-a` entry
 per managed drive), so log lines like `sda spindown` can be attributed. Each inventory line shows the drive model, its
@@ -36,9 +35,8 @@ file managers:
 
 Drives – and some USB bridges – run their own power management that can conflict with hd-idle, so the app disables it by
 default (the drive-PM treatment; every managed drive gets it unless it opts out). The per-drive **Keep drive power
-management** switch opts individual drives out – switch it on for drives that must keep their own power management; its
-field description in the options UI has the why and the details. A drive or bridge that does not support one of the
-treatment's commands logs a one-time failure in the app log – harmless.
+management** switch opts individual drives out – its field description in the options UI has the why and the details. A
+drive or bridge that does not support one of the treatment's commands logs a one-time failure in the app log – harmless.
 
 ### Command types
 
@@ -68,8 +66,8 @@ automatically with the updated configuration (within about half a minute); no ma
 ## Activity log and debugging
 
 Spin-down/spin-up events always appear in the app log. **Debug mode** adds a per-monitoring-cycle state dump for every
-disk (useful when drives refuse to spin down); **Activity log** writes per-drive run/standby records to
-`/data/hd-idle.log` – both field descriptions in the options UI have the details.
+disk (useful when drives refuse to spin down); **Activity log** persists a per-drive activity record – both field
+descriptions in the options UI have the details.
 
 ## Limitations
 
@@ -81,8 +79,8 @@ disk (useful when drives refuse to spin down); **Activity log** writes per-drive
   tools generally.
 - **Spin-up wear**: frequent spin-down/spin-up cycles stress the spindle motor and bearings; keep idle times at 3–5
   minutes minimum (hd-idle's default is 10).
-- **Ignore spin-down detection** is a global hd-idle setting and cannot be set per drive (upstream limitation), and can
-  cause extra wear on some bridges (see its description in the options UI).
+- **Ignore spin-down detection** is a global hd-idle setting and cannot be set per drive (upstream limitation) – the
+  wear caveat is in its field description in the options UI.
 
 ## Security notes
 

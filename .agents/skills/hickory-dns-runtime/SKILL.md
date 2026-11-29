@@ -64,7 +64,7 @@ facts: `hickory-dns/KNOWLEDGE.md` §"Generator regression sandbox"). Recreate pe
   log on debug).
 - The `resolve` CLI tests the system-resolver path the generator uses for hostname upstreams:
   `docker exec -it addon_<slug> resolve --system -t A <name>`.
-- Debug mode maps to the daemon's `--debug` flag (§"Config-file and data layout"); `-q`/`-d`/`-p` and `RUST_LOG` are
+- Debug mode maps to the daemon's `--debug` flag (§"Config-file and data layout"); the other flags and `RUST_LOG` are
   available for manual `docker exec` sessions.
 - The named.toml + zone files in `/data`/`/etc/hickory-dns/` are plain files – inspect the generated config directly
   when a `--validate` failure is unclear.

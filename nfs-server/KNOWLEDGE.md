@@ -132,9 +132,9 @@ already installs; the daemon needs no capability grants – it prunes its own ca
   before the configured grace on its own – yet the observed grace end always followed the reclaim promptly; most
   plausible: reclaim events plus immediate laundromat kicks ending the grace once nobody is still reclaiming
   (`clients_still_reclaiming`). Only re-verify if this ever looks wrong.
-- App wiring: cont-init mounts rpc_pipefs non-fatally (failure = degraded mode, the old short-grace behavior) and
-  creates `/data/nfsdcld`; the `nfsd` oneshot depends on the `cld` longrun. AppArmor grants: §"AppArmor profile –
-  app-specific grants".
+- App wiring: cont-init mounts rpc_pipefs non-fatally (failure = degraded mode: no cross-restart client recovery, short
+  grace) and creates `/data/nfsdcld`; the `nfsd` oneshot depends on the `cld` longrun. AppArmor grants: §"AppArmor
+  profile – app-specific grants".
 - Mode 3 (legacy dir), should it ever matter: default dir hardcoded `/var/lib/nfs/v4recovery` (`user_recovery_dirname`),
   relocatable via `/proc/fs/nfsd/nfsv4recoverydir` before server start; inert for this containerized server (source:
   `fs/nfsd/nfs4recover.c`).
