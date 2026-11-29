@@ -47,9 +47,9 @@
   `8.e.f.ip6.arpa`) never leave the device. Public resolvers answer private-namespace queries with synthesized,
   proof-less NXDOMAINs, which DNSSEC validation must reject as Bogus – the source of the "response does not contain NSEC
   or NSEC3 records" warnings and the SERVFAILs for LAN reverse lookups.
-- Static entries now also answer the matching PTR lookup: an entry for `nas.lan` -> `192.168.1.10` serves reverse
-  lookups of `192.168.1.10` with `nas.lan` from its own reverse zone. Entries sharing one address share one reverse zone
-  with one PTR per name.
+- Static entries now also answer the matching PTR lookup: an entry for `nas.lan` → `192.168.1.10` serves reverse lookups
+  of `192.168.1.10` with `nas.lan` from its own reverse zone. Entries sharing one address share one reverse zone with
+  one PTR per name.
 - Internals: the app's scripts were reformatted and quoting-hardened by the repository's full shell gate – no functional
   changes.
 
