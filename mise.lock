@@ -3,50 +3,50 @@
 lockfile_version = 3
 
 [[tools."aqua:jolars/panache"]]
-version = "3.19.0"
+version = "3.20.0"
 backend = "aqua:jolars/panache"
-specifiers = ["3.19.0"]
+specifiers = ["3.20.0"]
 
 [tools."aqua:jolars/panache"."platforms.linux-arm64"]
-checksum = "sha256:02ccfcc2ed274353b5d1ccd25217d8cdfe3d3130ba44eccefad55fd72a545e1b"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759422066"
+checksum = "sha256:274785203d8f51a0a61f1dbcb1c206a0fa2829db930a080e045f7e94f57c71cb"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794927416"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-arm64-musl"]
-checksum = "sha256:5b4cbf913ce6aec98ef09ce7a48f2281b2c7a27a1d2acd5bb2d25e42dfc35539"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759419768"
+checksum = "sha256:4d8cd018a2b4f01521706ff6e35fefc6ea56468dcb567ec4694ba2808efcf202"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794926590"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-x64"]
-checksum = "sha256:787a7a19cf582fa2b546015b5bc70c37342b2cbfc262a419980b1ca8eb56277b"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759421889"
+checksum = "sha256:27169068dcb21e88b850629bb8d4014ad3fc848b2f6bc88cdd098f7d4390b4db"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794929786"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-x64-musl"]
-checksum = "sha256:8e3278e6dba7ffd4a059b051aa0173372857912fde55d3a33dd19e1129556225"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759420490"
+checksum = "sha256:9bcfa7d0a49306193405f8d686280555aee81c79748fca5ab488edef4ad7a4fa"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794926437"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.macos-arm64"]
-checksum = "sha256:ce43ecdeb5c197ff5c56132289acd97c4c41b39ab0b0a3dbe6a93bd2d3cbf25e"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759438695"
+checksum = "sha256:cf7ddcac2ad1a7f7c98be1cc29951b6799abfa26283f984f213bd28ee392e396"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794954302"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.macos-x64"]
-checksum = "sha256:0931443adab72d1fb40ab8938541ce43a77b26794e90541da85dd93ad013b185"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759451481"
+checksum = "sha256:1469e5e76b8414a4dc0941bc836e7aceec8cc65d3bbc65491074d4bc62fd3841"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794937048"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.windows-x64"]
-checksum = "sha256:6ea6e4fc01ed48b5f1c5c5bf7684c9ff3fced07f687e09234fa4e7c801aa0689"
-url = "https://github.com/jolars/panache/releases/download/v3.19.0/panache-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/759421684"
+checksum = "sha256:823ccee268020ac053b838e37d09e8a4881e89b619f3e8f96be1a8001c9a5046"
+url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794937351"
 provenance = "github-attestations"
 
 [[tools."aqua:owenlamont/ryl"]]
