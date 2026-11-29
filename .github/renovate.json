@@ -16,6 +16,8 @@
   "prHourlyLimit": 0,
   "prConcurrentLimit": 50,
   "rebaseWhen": "conflicted",
+  "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "flexible",
   "labels": [
     "dependencies"
   ],
@@ -51,7 +53,7 @@
   ],
   "packageRules": [
     {
-      "description": "Alpine apk pins in app Dockerfiles (e.g. hd-idle=1.22-r8): read the apk datasource's versions from the Alpine binary repositories and bump the app's config.yaml version in the same PR (experimental bumpVersions feature; generic for all apps; the bumpType template mirrors the apk update scale – patch/minor/major; the matchString must fit config.yaml's UNQUOTED version spelling, it skips silently otherwise – see repository-root KNOWLEDGE.md apk package version policy). Renovate cannot infer the branch from the base-image ARG default – without registryUrls it silently skips these pins (skipReason unknown-registry) – so the branch is pinned here; update it together with the Dockerfile BUILD_FROM default on a base-image bump (the validate:apk-pins drift check derives the branch dynamically and cross-checks the pins either way). The changelog entry for the bumped version is filled post-merge by the apk-bump workflow (CI; the hosted Renovate app cannot run post-upgrade tasks). Timing: apk updates are unscheduled – the repo's only fast lane, opened on the next Renovate run at any time of week – while all other managers batch in the weekly Sunday 8pm–Monday 8am strip (Europe/Zurich). Merge behavior and grouping are decided per update type by the chained apk rules below – see the repository-root KNOWLEDGE.md apk package version policy.",
+      "description": "Alpine apk pins in app Dockerfiles (e.g. hd-idle=1.22-r8): read the apk datasource's versions from the Alpine binary repositories and bump the app's config.yaml version in the same PR (experimental bumpVersions feature; generic for all apps; the bumpType template mirrors the apk update scale – patch/minor/major; the matchString must fit config.yaml's UNQUOTED version spelling, it skips silently otherwise – see repository-root KNOWLEDGE.md apk package version policy). Renovate cannot infer the branch from the base-image ARG default – without registryUrls it silently skips these pins (skipReason unknown-registry) – so the branch is pinned here; update it together with the Dockerfile BUILD_FROM default on a base-image bump (the validate:apk-pins drift check derives the branch dynamically and cross-checks the pins either way). The changelog entry for the bumped version is filled post-merge by the apk-bump workflow (CI; the hosted Renovate app cannot run post-upgrade tasks). Timing: apk updates are unscheduled – the repo's only fast lane, opened on the next Renovate run at any time of week – while all other managers batch in the weekly Sunday 8pm–Monday 8am strip (Europe/Zurich). They are exempt from the repo-wide 3-day minimum release age too: the dockerfile-manager rule below overrides it to `0 days`, since the fast lane would otherwise wait out the floor (see repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). Merge behavior and grouping are decided per update type by the chained apk rules below – see the repository-root KNOWLEDGE.md apk package version policy.",
       "matchDatasources": [
         "apk"
       ],
@@ -102,6 +104,13 @@
       "addLabels": [
         "needs-review"
       ]
+    },
+    {
+      "description": "Dockerfile-manager updates – base-image ARG defaults plus the apk pins the apk rules above handle – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor would hold base-image bumps pending forever and no PR would ever open; the apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image bumps keep human review (no automerge rule matches them).",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "minimumReleaseAge": "0 days"
     },
     {
       "description": "GitHub Actions: weekly",

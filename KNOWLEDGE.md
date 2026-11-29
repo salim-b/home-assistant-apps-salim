@@ -599,12 +599,40 @@ Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zu
 apk – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class ones automerge, on the next Renovate run
 at any time of week). The hosted app's runs are irregular and `updateNotScheduled` (default `true`) suppresses branch/PR
 creation outside the window, so a missed run pushes a whole week's other bumps out by a week. Batch intent: non-apk PRs
-open Sunday evening, required checks run in parallel, everything eligible is merged before Monday 8am; apk PRs bypass
-the batch entirely. `automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should still
-land instead of waiting a week. When changing this setup, apply the protection rule (and "Allow auto-merge") *before*
-flipping `platformAutomerge` on: with the config live first, GitHub merges auto-merge-enabled PRs while the required
-contexts don't exist yet, and heads that predate a newly required context can never report it – they must be merged or
-rebased before the rule applies.
+open Sunday evening, required checks run in parallel, releases already old enough for the release-age floor (§"CI:
+Renovate release-age floor") merge before Monday 8am, younger ones automerge mid-week once their floor elapses; apk PRs
+bypass the batch entirely. `automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should
+still land instead of waiting a week. When changing this setup, apply the protection rule (and "Allow auto-merge")
+*before* flipping `platformAutomerge` on: with the config live first, GitHub merges auto-merge-enabled PRs while the
+required contexts don't exist yet, and heads that predate a newly required context can never report it – they must be
+merged or rebased before the rule applies.
+
+## CI: Renovate release-age floor
+
+`.github/renovate.json` sets a repo-wide `minimumReleaseAge` of `3 days` with `internalChecksFilter: flexible`
+(mechanics verified against the [minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/)
+and [configuration options](https://docs.renovatebot.com/configuration-options/#internalchecksfilter) docs, 2026-11-29).
+Every release younger than 3 days is "pending": Renovate still opens branch and PR immediately inside the schedule
+windows above and attaches a `renovate/stability-days` status check that stays pending until the release ages out, then
+flips to success. Under the default `strict` filter, pending releases suppress branch/PR creation entirely
+(dashboard-only) and compound with the weekly window into 3–10-day latencies; `flexible` keeps PRs visible and caps the
+extra latency at the floor itself.
+
+- The soak's sharper mechanism: a pending branch chases the newest release. A hotfix published within a broken release's
+  3-day window rolls the branch forward and resets the clock to the fix's timestamp, so the broken version is never
+  adopted; a `strict` filter would instead merge the aged broken release while the fix is still pending whenever the
+  weekly window lands inside the fix lag.
+- Accepted trade-offs: the PR path executes a pending release before the soak completes (CI runs on the freshly-opened
+  PR); humans can merge a pending PR early – the check is advisory and must NOT become a required context (it exists
+  only on Renovate branches and would block every human PR); merges spread mid-week instead of clustering in the Monday
+  strip.
+- The soak holds for every automerged class: Renovate arms GitHub's platform automerge only after its own checks –
+  including the stability check – pass. Digest- and pin-typed updates are exempt by design (`minimumReleaseAge` never
+  applies to them) and stay manual regardless.
+- The dockerfile manager (base-image ARG defaults, apk pins) overrides the floor to `0 days`: rationale in
+  renovate.json's dockerfile rule description – in short, ghcr.io reports no release timestamps and the apk datasource's
+  support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending indefinitely,
+  while the multi-arch build and human review gate them instead.
 
 ## CI: AI supply-chain review of action bumps
 
