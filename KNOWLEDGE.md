@@ -382,59 +382,27 @@ changelog job instead. The rule's registryUrls branch value must be updated toge
 default on a base-image bump; the validate:apk-pins task derives the branch dynamically and remains the
 config-independent net. Floating apk packages are skipped (`unspecified-version`), as intended.
 
-the version bump and failed `version-guard` instead. Two more gotchas on the way to the working matchString: it must be
-**RE2-compatible** – Renovate's `regEx()` compiles patterns with RE2 whenever the module is available (the hosted app
-ships it), so lookarounds and backreferences are rejected at compile time with a `config-validation` artifact error
-("Invalid regular expression (re2)") instead of a silent skip – and it must not use a `$`/`^` anchor without remembering
-that matchStrings compile without the `m` flag (they bind to file offset 0/end). The working matchString
-(`(?:^|\n)version:[ \t]*["']?(?<version>[^ \t"'\n#][^"'\n#]*?)["']?[ \t]*(?:#.*)?(?:\r?\n|$)`) is line-local (`[ \t]*`
-not `\s*`, which would cross newlines and swallow the next line into the capture), quote-optional (either style), lazy
-so trailing spaces stay out of the capture, and consumes the remainder of the line as the match tail (RE2 forbids the
-lookahead that would do it cleanly). Accepted relaxation: unclosed/mismatched quotes bump the value inside a line that
-is invalid YAML (RE2 has no backreferences to enforce quote pairing); the supervisor rejects such configs anyway.
-Verified 2026-11-29 by compiling every regex in `.github/renovate.json` and running a 19-case matrix under the real RE2
-engine (re2 1.27.1 from the pinned Renovate install) against all three `config.yaml` files plus quoted (both
-styles)/commented/malformed variants; also verified in a trace-level dry-run of the pinned Renovate that the config
-resolves with `isPatch` present in the branch context (note local-platform dry-runs stop before the branch pipeline and
-a personal-token GitHub dry-run skips `renovate[bot]`'s PRs at the PR-cache author filter – the `bumpVersions` execution
-itself is only observable on the hosted app's real run). Only the FIRST match per file is bumped; each pin update
-applies its own bumpVersions pass, so two drifted pins in one app bump that app's version twice – bumpVersions is
-experimental, verify on the first grouped PR. Grouping is per update type (`apk-patch` / `apk-pkgver` branch slugs):
-split packages built from one APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the
-sibling pin stale in each PR's own tree – its build's `apk add` cannot resolve the stale pin and the automerge deadlocks
-against the sibling PR – while one grouped PR per upstream event carries every drifted pin and stays self-consistent
-(all updates sharing a `groupName` go into one branch/PR; Renovate docs, configuration-options: groupName/rebaseWhen,
-verified 2026-11-12). Residual edge: independent packages pinned in one Dockerfile can drift with different update types
-– the two group branches then both touch that Dockerfile and the automerging patch PR stays red until the pkgver PR
-merges (its build needs the newer sibling pin); the patch group then automerges once the pkgver PR lands and the branch
-conflicts with base (`rebaseWhen: conflicted` – repo-level, no behind-base rebasing), so the delay is bounded by the
-pkgver review. The version-guard workflow still passes on the Renovate PR as opened. `postUpgradeTasks` need
-`allowedPostUpgradeCommands` – a self-hosted-only option – so the changelog entry is filled post-merge by the CI
-changelog job instead. The rule's registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM`
-default on a base-image bump; the validate:apk-pins task derives the branch dynamically and remains the
-config-independent net. Floating apk packages are skipped (`unspecified-version`), as intended.
-
 **Release automation**, chained apk rules in `.github/renovate.json`: apk updates are unscheduled – the repo's only
 Renovate fast lane, PRs open on the next run at any time of week – and are classified by the apk versioning, which
 treats the FIRST version segment as semver: patch = pkgrel-only rebuilds (`1.22-r7` → `1.22-r8`, CLI unchanged) and
 upstream patch releases (`0.26.3-r0` → `0.26.4-r0`, third pkgver segment) – patch-class bumps **automerge once CI is
-green** (rebase strategy – linear history); first/second-segment pkgver bumps (`0.27.x`, `1.x`) get the `needs-review`
-label and stay manual (CLI semantics may change). Merges ride GitHub's native auto-merge, gated on branch protection's
-required checks (platformAutomerge; see §"CI: Branch protection and platform-native automerge") – the required
-`Build gate` context re-gates the multi-arch build at platform level. Post-merge, the apk-bump workflow's changelog job
-(a merged `renovate[bot]` PR labeled `apk_pin`) inserts the templated `## <version>` section via the shared
-`changelog:apk-bump` mise task – idempotent, a pre-written section is never touched. The same workflow's nudge job
-(daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run` input) comments `@renovate rebase` (capped at 3 per PR) once
-ALL of the app's arch indexes serve the new pin: an early bump PR legitimately stays red until the lagging arch's index
-catches up, and re-running failed check runs can still count as red in Renovate's automerge evaluation. Missed image
-publishes self-heal via the publish-reconcile workflow (daily 03:15 UTC): GHCR version-tag probes for every app
-(per-arch tags plus the multi-arch manifest, via the shared `.github/scripts/probe-ghcr-tag.sh`; not-found-class errors
-mean a missing tag, other failures are retried with backoff then fail red) dispatch `build-app.yaml`
-(`workflow_dispatch`-able; publish=true, ref=main) on a genuine miss – idempotent, a healthy registry is a green no-op.
-Tag existence only: stale-content tags are not detected. Tooling landscape (researched 2026-10-18): no OSS tooling
-exists for apk-pin bumping with arch gates (linuxserver.io's scheduled external-trigger workflows are the closest
-precedent); Dependabot cannot bump apk pins at all (dependabot-core#2129), updatecli has no apk/APKINDEX plugin, and
-Chainguard's `melange bump` rewrites melange build YAML, not Dockerfiles.
+green** (rebase strategy – linear history); first/second-segment pkgver changes (`0.27.x`, `1.x`) classify minor/major
+and get the `needs-review` label and stay manual (CLI semantics may change). Merges ride GitHub's native auto-merge,
+gated on branch protection's required checks (platformAutomerge; see §"CI: Branch protection and platform-native
+automerge") – the required `Build gate` context re-gates the multi-arch build at platform level. Post-merge, the
+apk-bump workflow's changelog job (a merged `renovate[bot]` PR labeled `apk_pin`) inserts the templated `## <version>`
+section via the shared `changelog:apk-bump` mise task – idempotent, a pre-written section is never touched. The same
+workflow's nudge job (daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run` input) comments `@renovate rebase`
+(capped at 3 per PR) once ALL of the app's arch indexes serve the new pin: an early bump PR legitimately stays red until
+the lagging arch's index catches up, and re-running failed check runs can still count as red in Renovate's automerge
+evaluation. Missed image publishes self-heal via the publish-reconcile workflow (daily 03:15 UTC): GHCR version-tag
+probes for every app (per-arch tags plus the multi-arch manifest, via the shared `.github/scripts/probe-ghcr-tag.sh`;
+not-found-class errors mean a missing tag, other failures are retried with backoff then fail red) dispatch
+`build-app.yaml` (`workflow_dispatch`-able; publish=true, ref=main) on a genuine miss – idempotent, a healthy registry
+is a green no-op. Tag existence only: stale-content tags are not detected. Tooling landscape (researched 2026-10-18): no
+OSS tooling exists for apk-pin bumping with arch gates (linuxserver.io's scheduled external-trigger workflows are the
+closest precedent); Dependabot cannot bump apk pins at all (dependabot-core#2129), updatecli has no apk/APKINDEX plugin,
+and Chainguard's `melange bump` rewrites melange build YAML, not Dockerfiles.
 
 Version-sensitive gotchas:
 
