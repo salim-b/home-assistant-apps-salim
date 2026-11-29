@@ -37,12 +37,18 @@ APKINDEX_TTL = (
 )  # the daily CI cron should see Alpine-side repoints within a day
 
 problems: list[str] = []
+drifts: list[str] = []
 _INDEX_MAPS: dict[tuple[str, str], dict[str, str] | None] = {}
 
 
 def fail(app: str, msg: str) -> None:
     """Record a problem for app (printed at exit with a nonzero status)."""
     problems.append(f"[{app}] {msg}")
+
+
+def drift(app: str, msg: str) -> None:
+    """Record a pin drift for app (the remediation note is printed once at exit)."""
+    drifts.append(f"[{app}] {msg}")
 
 
 def find_apps() -> list[str]:
@@ -147,20 +153,26 @@ def main() -> int:
             for pkg, pin in pins.items():
                 ver = index.get(pkg)
                 if ver is not None and ver != pin:
-                    fail(
+                    drift(
                         app,
                         f"pinned apk {pkg}={pin} differs from the Alpine "
-                        f"v{branch} {arch} index ({ver}): bump the pin and "
-                        f"the app's config.yaml version + changelog (one "
-                        f"release per package version – the index serves "
-                        f"only the current version, a stale pin breaks the "
-                        f"build)",
+                        f"v{branch} {arch} index ({ver})",
                     )
 
-    if problems:
-        print("\nAPK PIN DRIFT:")
-        for p in problems:
-            print(f"  {p}")
+    if drifts or problems:
+        if drifts:
+            print("\nAPK PIN DRIFT:")
+            for d in drifts:
+                print(f"  {d}")
+            print(
+                "\nFix each drift: bump the pin and the app's config.yaml version "
+                "+ changelog (one release per package version – the index serves "
+                "only the current version, a stale pin breaks the build)."
+            )
+        if problems:
+            print("\nAPK PIN CHECK PROBLEMS:")
+            for p in problems:
+                print(f"  {p}")
         return 1
     print("validate:apk-pins OK")
     return 0
