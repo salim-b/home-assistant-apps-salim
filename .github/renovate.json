@@ -76,20 +76,20 @@
       ]
     },
     {
-      "description": "Automerge patch-class apk pin bumps: the apk versioning treats the FIRST version segment as semver, so BOTH pkgrel-only rebuilds (1.22-r7 -> 1.22-r8: Alpine rebuild of the same upstream release, CLI unchanged) and upstream PATCH releases of the CLI (third pkgver segment, e.g. hickory-dns 0.26.3-r0 -> 0.26.4-r0) classify as patch and automerge once CI is green – by design: an app release PR with a green multi-arch build gates the pin either way. First/second-segment pkgver changes (0.27.x, 1.x) stay manual via the next rule. Grouped into one branch (groupName): split packages built from one APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the sibling pin stale in each PR's own tree – the build's apk add cannot resolve it and the automerge deadlocks against the sibling PR; one grouped PR per upstream event carries every drifted pin and stays self-consistent. The changelog entry is added post-merge by the apk-bump workflow. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\") – merges do not wait for the hosted Renovate app's run cadence. automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases (same rationale as the supervisor-pin rule).",
+      "description": "Automerge patch-class apk pin bumps: the apk versioning treats the FIRST version segment as semver, so BOTH pkgrel-only rebuilds (1.22-r7 -> 1.22-r8: Alpine rebuild of the same upstream release, CLI unchanged) and upstream PATCH releases of the CLI (third pkgver segment, e.g. hickory-dns 0.26.3-r0 -> 0.26.4-r0) classify as patch and automerge once CI is green – by design: an app release PR with a green multi-arch build gates the pin either way. First/second-segment pkgver changes (0.27.x, 1.x) classify minor/major and stay manual via the next rule. Grouped into one branch (groupName): split packages built from one APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the sibling pin stale in each PR's own tree – the build's apk add cannot resolve it and the automerge deadlocks against the sibling PR; one grouped PR per upstream event carries every drifted pin and stays self-consistent. The changelog entry is added post-merge by the apk-bump workflow. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\") – merges do not wait for the hosted Renovate app's run cadence. automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases (same rationale as the supervisor-pin rule).",
       "matchDatasources": [
         "apk"
       ],
       "matchUpdateTypes": [
         "patch"
       ],
-      "groupName": "apk patch pin bumps",
+      "groupName": "apk patch version pins",
       "groupSlug": "apk-patch",
       "automerge": true,
       "automergeStrategy": "rebase"
     },
     {
-      "description": "apk pkgver bumps of the FIRST/second segment (0.27.x, 1.x upstream releases; third-segment bumps classify as patch and automerge via the previous rule) may change CLI semantics – cf. hd-idle-genargs – so they keep human review: label and leave automerge off (the app config version bump mirrors the scale via the bumpType template). Grouped like the patch rule: one reviewed release per pkgver event, all drifted pins in one self-consistent tree.",
+      "description": "apk pin bumps classified minor/major (FIRST/second-segment pkgver changes: 0.27.x, 1.x upstream releases; third-segment bumps classify as patch and automerge via the previous rule) may change CLI semantics – cf. hd-idle-genargs – so they keep human review: label and leave automerge off (the app config version bump mirrors the scale via the bumpType template). Grouped like the patch rule: one reviewed release per pkgver event, all drifted pins in one self-consistent tree.",
       "matchDatasources": [
         "apk"
       ],
@@ -97,7 +97,7 @@
         "minor",
         "major"
       ],
-      "groupName": "apk pkgver pin bumps",
+      "groupName": "apk minor/major version pins",
       "groupSlug": "apk-pkgver",
       "addLabels": [
         "needs-review"
