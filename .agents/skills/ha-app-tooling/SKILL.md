@@ -1,8 +1,8 @@
 ---
 name: ha-app-tooling
 description: How this repository's dev tooling works – the hk lint gate and git hooks, mise task authoring with usage
-  specs, what the validate tasks check, and the YAML/shell/TOML linting conventions. Use when touching hk.pkl, mise tasks, or lint
-  configuration, or when interpreting lint failures.
+  specs, what the validate tasks check, and the YAML/Python/shell/TOML/Dockerfile/workflow linting conventions. Use when
+  touching hk.pkl, mise tasks, or lint configuration, or when interpreting lint failures.
 ---
 
 # Dev tooling (hk, mise tasks, validation, linting)
@@ -60,9 +60,9 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
 ## YAML linting: ryl
 
 - YAML is linted by ryl (hk `ryl-lint` step, config `.ryl.toml`, pinned as `aqua:owenlamont/ryl` in mise.toml).
-- ryl parses YAML 1.2; yamllint defaulted to 1.1: bareword booleans (`yes`/`no`/`on`/`off`, any case) are plain strings
-  and leading-zero integers like `0755` are decimal – while YAML 1.1 parsers (PyYAML and kin) still coerce both. Do not
-  predict what a parser will load from ryl's lint view.
+- ryl parses YAML 1.2: bareword booleans (`yes`/`no`/`on`/`off`, any case) are plain strings and leading-zero integers
+  like `0755` are decimal – while YAML 1.1 parsers (PyYAML and kin) still coerce both. Do not predict what a parser will
+  load from ryl's lint view.
 - The hk step runs `ryl check --strict` (`--strict` added to both `check` and `fix`): warning-level rules fail the gate
   like errors (warning-only runs exit `2`, errors `1`).
 - The builtin's `check_diff` wiring is cleared (`check_diff = null`, `check_after_diff = false`): ryl's `--diff` exit

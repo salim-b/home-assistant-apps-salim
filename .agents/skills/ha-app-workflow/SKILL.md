@@ -17,8 +17,8 @@ description: Change and release discipline for this Home Assistant apps reposito
 
 ## Commits
 
-- Conventional Commits (`build`, `chore:`, `ci`, `docs:`, `feat:`, `fix:`, `perf`, `refactor`, `revert`, `style`,
-  `test`); scope app changes (`fix(nfs-server): …`); one commit per logical unit.
+- Conventional Commits (`build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`);
+  scope app changes (`fix(nfs-server): …`); one commit per logical unit.
 - Final trailer line: `Assisted-by: Goose:<model-slug>` – the model name without provider prefix, e.g.
   `Assisted-by: Goose:glm-5.3-flash`.
 - The commit-msg hook enforces the format; escape hatch `HK=0 git commit`.
@@ -52,7 +52,7 @@ Run `mise run check` – lint plus validate; it is the same gate CI runs. Lint-s
   silently skips multi-commit merges, so use regular merges instead of squash merges.
 - The app `Dockerfile` must not pull from Docker Hub at build time (rule and rationale: skill `ha-app-scaffolding`).
 - The lint workflow runs frenck's app linter natively (pinned source plus pypi requirements), not via its Docker action
-  (whose Docker Hub image builds flaked with 504s and 429 runner-pool rate limits).
+  (its Docker Hub-hosted builds proved unreliable).
 - In `.github/workflows/`, match GitHub users and bots by immutable user id, never by `login` (root `KNOWLEDGE.md`
   §"GitHub Actions: user identity matching").
 

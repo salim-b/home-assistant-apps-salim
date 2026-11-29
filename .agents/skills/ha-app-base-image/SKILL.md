@@ -2,7 +2,7 @@
 name: ha-app-base-image
 description: HA base image shell gotchas and safe procedures for app scripts – writing to procfs/sysfs transaction files
   (the writev/EINVAL trap), failed-redirection diagnostics, S6_KEEP_ENV, PATH differences between docker exec and s6
-  services, and stubbing bashio::config in tests. Use when writing or debugging app shell scripts.
+  services, s6-overlay user-bundle wiring, and stubbing bashio::config in tests. Use when writing or debugging app shell scripts.
 ---
 
 # HA base image shell gotchas
