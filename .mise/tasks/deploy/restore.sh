@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Restore a HAOS device's pre-test:live app state from the deploy-state snapshot (converge onto it)"
+#MISE description="Undo a restorable deploy: converge the device back onto the app state recorded in its snapshot"
 #USAGE arg "<app>" help="App to restore (repo subfolder name)" {
 #USAGE   complete run="git ls-files | grep -E '^[^/]+/config.yaml$' | cut -d/ -f1"
 #USAGE }

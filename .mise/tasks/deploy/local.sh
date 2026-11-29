@@ -5,7 +5,7 @@
 #USAGE }
 #USAGE arg "<host>" help="SSH target of the Home Assistant OS device, e.g. `root@homeassistant.local` or just `homeassistant.local` (bare host defaults to `root`)"
 #USAGE flag "--replace" help="Uninstall an existing repository-installed copy of the app before deploying"
-#USAGE flag "--restorable" help="Record the device's pre-deploy state in a snapshot file (.mise/state/) so a failing deploy converges the device back and a following `test:live` run can restore the previous device state after its checks (this is how test:live invokes the deploy). Restore manually with `deploy:restore`."
+#USAGE flag "--restorable" help="Record the device's pre-deploy state in a snapshot file under `.mise/state/` before the deploy touches the device: a failed deploy restores it automatically; a successful one leaves the snapshot for `deploy:restore` to restore on demand. A pending snapshot blocks the next restorable deploy – restore or delete it first."
 #USAGE flag "--config <mode>" help="""
 #USAGE   Fate of the previous app installation's options:
 #USAGE   - `migrate`: carry the repository-installed copy's options over to the local install (filtered to the target's schema); only effective with `--replace`
@@ -43,7 +43,7 @@ SNAPSHOT_FILE=""   # this deploy's pre-deploy snapshot ('' when not restorable o
 SNAPSHOT_TARGET="" # a deliberately kept (--keep) snapshot from an earlier run, still the restore target
 
 deploy_exit_restore() { # failure self-heal: converge the device back onto the pre-deploy snapshot (on
-  # success the snapshot stays – the following test:live run consumes it)
+  # success the snapshot stays – it is what deploy:restore and test:live restore)
   [ "${DEPLOY_OK:-}" = "true" ] && return 0
   [ "${SNAPSHOT_FILE:-}" != "" ] || return 0
   echo "WARNING: the deploy failed after mutating the device – restoring the pre-deploy state" >&2
@@ -62,7 +62,7 @@ snapshot_ensure() { # write the pre-deploy snapshot once, right before the first
   [ "${SNAPSHOT_TARGET:-}" != "" ] && return 0 # a kept snapshot remains the restore target
   SNAPSHOT_FILE=$(snapshot_capture "$app" "$store_apps") || exit 1
   echo "-- pre-deploy device state recorded: $SNAPSHOT_FILE"
-  echo "   (test:live restores it on exit; manually: mise run deploy:restore $app ${usage_host:?})"
+  echo "   (restore later: mise run deploy:restore $app ${usage_host:?})"
 }
 
 # An un-converged pending snapshot from an earlier run must be resolved first (the device may still

@@ -218,7 +218,7 @@ An uninstall resets an app's install attributes; they are readable from `ha apps
 `boot_config` is `manual_only`), `watchdog`, `auto_update`, `network`, `audio_input`/`audio_output` and `ingress_panel`,
 while `POST /addons/<slug>/security` accepts `protected` (source: `supervisor/api/apps.py` `options`/`security` handlers
 with `SCHEMA_OPTIONS`/`SCHEMA_SECURITY` in `supervisor/api/const.py`, ref `2026.11.0`, checked 2026-11-29). The
-deploy-state snapshot/restore (`.mise/tasks/lib/ha-snapshot.sh`) uses these to re-apply
+device-state snapshot/restore (`.mise/tasks/lib/ha-snapshot.sh`) uses these to re-apply
 boot/watchdog/auto-update/protected/port settings across a replace. Version-sensitive: re-verify against
 home-assistant/supervisor before relying.
 
