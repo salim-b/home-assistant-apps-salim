@@ -1,0 +1,9 @@
+I've merged the changes into `main` and pushed them.
+
+Renovate already opened https://github.com/salim-b/home-assistant-apps-salim/pull/48 as expected. But the apk pin bumping doesn't work as described in the `apk-bump.yaml` workflow: there's still a chicken-egg-kind of problem – apk pin bump PRs aren't auto-merged because of the failing `version-guard` check, but the `version-guard` check will only be green again once our *post-merge* `apk-bump.yaml` workflow updated the app version and CHANGELOG.
+
+Please critically assess the situation and advise on how to resolve it so *patch* apk pin bumps are fully automated without any human interaction and minor/major apk pin bumps wait for human approval. Do not change any files yet, just report back with your findings and recommendations.
+
+---
+
+Yes, please implement step 1 as well as the `bumpType` refinement, so the app's semver mirrors the bump scale. Finally record the Renovate `matchString` gotcha in our KNOWLEDGE.
