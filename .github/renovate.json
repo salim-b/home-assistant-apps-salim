@@ -62,7 +62,7 @@
             "{{packageFileDir}}/config.{yaml,yml}"
           ],
           "matchStrings": [
-            "(?:^|\\n)version:[ \\t]*(?<q>[\"'])?(?<version>[^\"'\\n#]+?)\\k<q>(?=[ \\t]*(?:#.*)?(?:\\r?\\n|$))"
+            "(?:^|\\n)version:[ \\t]*[\"']?(?<version>[^ \\t\"'\\n#][^\"'\\n#]*?)[\"']?[ \\t]*(?:#.*)?(?:\\r?\\n|$)"
           ],
           "bumpType": "{{#if isMajor}}major{{else}}{{#if isMinor}}minor{{else}}patch{{/if}}{{/if}}"
         }
