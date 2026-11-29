@@ -84,7 +84,7 @@
         "patch"
       ],
       "groupName": "apk patch version pins",
-      "groupSlug": "apk-patch",
+      "groupSlug": "apk-patch-version-pins",
       "automerge": true,
       "automergeStrategy": "rebase"
     },
@@ -98,7 +98,7 @@
         "major"
       ],
       "groupName": "apk minor/major version pins",
-      "groupSlug": "apk-pkgver",
+      "groupSlug": "apk-minor-major-version-pins",
       "addLabels": [
         "needs-review"
       ]
