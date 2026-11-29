@@ -6,6 +6,9 @@
 # `jactionlint --baseline-write`).
 
 rules:
+  dependabot-cooldown:
+    days: 3
+    default-days: 3
   unpinned-uses:
     policies:
       # The home-assistant org's actions intentionally float on a branch – same policy as

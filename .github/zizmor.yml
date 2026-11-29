@@ -3,6 +3,9 @@
 # would need a token and make the gate environment-dependent).
 
 rules:
+  dependabot-cooldown:
+    config:
+      days: 3
   unpinned-uses:
     config:
       policies:
