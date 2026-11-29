@@ -129,4 +129,4 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
 
 [vars]
   # The supervisor-ref pin validate:apps fetches schemas from (Renovate bumps + automerges it).
-  supervisor_ref = "2026.11.0"
+  supervisor_ref = "2026.11.1"
