@@ -345,16 +345,28 @@ of silent image drift.
 manager extracts `apk add pkg=version` pins into the `apk` datasource, and the apk packageRule in
 `.github/renovate.json` supplies the dl-cdn APKINDEX `registryUrls` (branch plus arch pinned – without them Renovate
 silently skips the pins, it cannot infer the Alpine branch from the base-image ARG) plus a `bumpVersions` entry that
-patch-bumps the app's `config.yaml` in the same PR (matchString anchored at line start via `(?:^|\n)` emulation –
-Renovate compiles matchStrings without the `m` flag, so a plain `^` would bind to file offset 0; only the FIRST match
-per file is bumped; each pin update applies its own bumpVersions pass, so two drifted pins in one app patch-bump that
-app's version twice – bumpVersions is experimental, verify on the first grouped PR). Grouping is per update type
-(`apk-patch` / `apk-pkgver` branch slugs): split packages built from one APKBUILD share pkgver and pkgrel and drift
-together, so per-package PRs would leave the sibling pin stale in each PR's own tree – its build's `apk add` cannot
-resolve the stale pin and the automerge deadlocks against the sibling PR – while one grouped PR per upstream event
-carries every drifted pin and stays self-consistent (all updates sharing a `groupName` go into one branch/PR; Renovate
-docs, configuration-options: groupName/rebaseWhen, verified 2026-11-12). Residual edge: independent packages pinned in
-one Dockerfile can drift with different update types – the two group branches then both touch that Dockerfile and the
+bumps the app's `config.yaml` in the same PR (bumpType templated
+`{{#if isMajor}}major{{else}}{{#if isMinor}}minor{{else}}patch{{/if}}{{/if}}`, so the app's semver mirrors the apk
+update scale). **matchString gotcha** (learned on the first real apk PR #48, 2026-11-29): the matchString must fit the
+`config.yaml` version spelling actually in the repo – unquoted `version: X.Y.Z` in all three apps – and a no-match skip
+is silent (debug-level log only): the first matchString required quoted versions, never matched, the PR shipped without
+the version bump and failed `version-guard` instead. The working matchString is quote-paired with line-local whitespace
+and a per-line lookahead (`(?:^|\n)version:[ \t]*(?<q>["'])?(?<version>[^"'\n#]+?)\k<q>` +
+`(?=[ \t]*(?:#.*)?(?:\r?\n|$))` – either quote style, but pairs must match (unclosed/mismatched quotes fail rather than
+bumping a half-parsed value); `[ \t]*` not `\s*`, which would cross newlines and swallow the next line into the capture;
+Renovate compiles matchStrings without the `m` flag, so a plain `^`/`$` binds to file offset 0/end). Verified 2026-11-29
+by regex tests against all three `config.yaml` files plus quoted (both styles)/commented variants, and a trace-level
+dry-run of the pinned Renovate (config resolves, `isPatch` present in the branch context; note local-platform dry-runs
+stop before the branch pipeline and a personal-token GitHub dry-run skips `renovate[bot]`'s PRs at the PR-cache author
+filter – the `bumpVersions` execution itself is only observable on the hosted app's real run). Only the FIRST match per
+file is bumped; each pin update applies its own bumpVersions pass, so two drifted pins in one app bump that app's
+version twice – bumpVersions is experimental, verify on the first grouped PR. Grouping is per update type (`apk-patch` /
+`apk-pkgver` branch slugs): split packages built from one APKBUILD share pkgver and pkgrel and drift together, so
+per-package PRs would leave the sibling pin stale in each PR's own tree – its build's `apk add` cannot resolve the stale
+pin and the automerge deadlocks against the sibling PR – while one grouped PR per upstream event carries every drifted
+pin and stays self-consistent (all updates sharing a `groupName` go into one branch/PR; Renovate docs,
+configuration-options: groupName/rebaseWhen, verified 2026-11-12). Residual edge: independent packages pinned in one
+Dockerfile can drift with different update types – the two group branches then both touch that Dockerfile and the
 automerging patch PR stays red until the pkgver PR merges (its build needs the newer sibling pin); the patch group then
 automerges once the pkgver PR lands and the branch conflicts with base (`rebaseWhen: conflicted` – repo-level, no
 behind-base rebasing), so the delay is bounded by the pkgver review. The version-guard workflow still passes on the
