@@ -92,51 +92,51 @@ url_api = "https://api.github.com/repos/owenlamont/ryl/releases/assets/757823676
 provenance = "github-attestations"
 
 [[tools.copilot]]
-version = "v1.0.114"
+version = "v1.0.116"
 backend = "aqua:github/copilot-cli"
-specifiers = ["v1.0.114"]
+specifiers = ["v1.0.116"]
 
 [tools.copilot."platforms.linux-arm64"]
-checksum = "sha256:a204154d4522a7c3aa73a65ba598e432f6aafe37d5fa31cf853163a27d98018e"
+checksum = "sha256:ba3207afd858a93b63c5ccd83c53f43fdb20fc00fd43260a532fb14b5f8d0776"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762129865"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373430"
 
 [tools.copilot."platforms.linux-arm64-musl"]
-checksum = "sha256:a204154d4522a7c3aa73a65ba598e432f6aafe37d5fa31cf853163a27d98018e"
+checksum = "sha256:ba3207afd858a93b63c5ccd83c53f43fdb20fc00fd43260a532fb14b5f8d0776"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762129865"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373430"
 
 [tools.copilot."platforms.linux-x64"]
-checksum = "sha256:b91a96f2257297cfb67ed6784a2a658609a6b8c2ee2ded18af9c9abe8cc790ae"
+checksum = "sha256:ffea833980a9767a18aff7fd8459085a044266c26ca6a9edafe59cdcff718c79"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762130197"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373875"
 
 [tools.copilot."platforms.linux-x64-musl"]
-checksum = "sha256:b91a96f2257297cfb67ed6784a2a658609a6b8c2ee2ded18af9c9abe8cc790ae"
+checksum = "sha256:ffea833980a9767a18aff7fd8459085a044266c26ca6a9edafe59cdcff718c79"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762130197"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373875"
 
 [tools.copilot."platforms.macos-arm64"]
-checksum = "sha256:35e8165a6ca811fb907b5afb7892e53d1bb85426bb77fe3f83b7f0b4e955249a"
+checksum = "sha256:acaa227712860978d8a73a7a64395f64dba2c77fcab2304fa21a995f12355584"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762129869"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373431"
 
 [tools.copilot."platforms.macos-x64"]
-checksum = "sha256:9ac9f8785ad036c8d6a976a386fd05d721b510b57f083f1aac0cac9e378051bb"
+checksum = "sha256:86ed34686e86e6685e21e7fc318c0aaaea30a6a214926925a4665b7ed7ec7682"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-darwin-x64.tar.gz"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762129868"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-darwin-x64.tar.gz"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373426"
 
 [tools.copilot."platforms.windows-x64"]
-checksum = "sha256:be5af88c044842949560535b083c47e0c2b41904769cca599ee2cbf937dc9eed"
+checksum = "sha256:5de1c201158582252f915cd375badfde7d54ff247cf15dc97db97f71d4a4e1a7"
 checksum_source = "mise-versions"
-url = "https://github.com/github/copilot-cli/releases/download/v1.0.114/copilot-win32-x64.zip"
-url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/762129867"
+url = "https://github.com/github/copilot-cli/releases/download/v1.0.116/copilot-win32-x64.zip"
+url_api = "https://api.github.com/repos/github/copilot-cli/releases/assets/792373433"
 
 [[tools.editorconfig-checker]]
 version = "4.0.2"
