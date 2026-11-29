@@ -10,7 +10,7 @@ source "$MISE_PROJECT_ROOT/.mise/tasks/lib/entire-agent-goose.sh"
 ## Retirement guard: with upstream tags for the module, go resolves it to real semver (Renovate's go datasource
 ## takes over via the go-import delegation) and the pseudo-version model below is obsolete.
 if eag_module_has_tags; then
-  echo "ERROR: upstream $EAG_REPO has tags for the module now - switch the pin to real semver and drop this task (and the bump task)" >&2
+  echo "ERROR: upstream $EAG_REPO has tags for the module now – switch the pin to real semver and drop this task (and the bump task)" >&2
   exit 1
 elif ! eag_resolve_commit ""; then
   echo "ERROR: cannot query GitHub for the latest $EAG_PATH commit" >&2
@@ -21,7 +21,7 @@ fi
 target=$(eag_pseudo_version "$eag_sha" "$eag_time")
 old=$(eag_current_pin)
 if [ "$old" = "" ]; then
-  echo "ERROR: mise.toml has no entire-agent-goose pseudo-version pin - inspect manually" >&2
+  echo "ERROR: mise.toml has no entire-agent-goose pseudo-version pin – inspect manually" >&2
   exit 1
 elif [ "$old" != "$target" ]; then
   echo "ERROR: pinned $old differs from the latest $EAG_PATH commit ($target, ${eag_sha:0:12}): run 'mise run bump-entire-agent-goose'" >&2
