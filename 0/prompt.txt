@@ -1,0 +1,21 @@
+Does currently a "cooldown period" (aka "minimum release age") apply to our Renovate dependency bumps? I think I'd like a cooldown period of 3 days for most Renovate updates (I think everything except apk pin bumps).
+
+Please assess the current situation and report back. Do not change any files yet.
+
+---
+
+Id' like Dockerfile base-image bumps and apk pin bumps to have no (i.e. zero) `minimumReleaseAge`. For all the other Renovate updates a `minimumReleaseAge` of 3 days would be ideal. Keep working on the current `agent-*` branch.
+
+Regarding `internalChecksFilter: flexible`: Can you tell me more about this first before proceeding? I might like pending PRs appear in the window immediately, but need more info to decide...
+
+---
+
+Hm. I'm suddenly questioning the efficiency of "cooldown period" practices in general... what are we exactly protecting against with this? A release that is *retracted* again shortly after being published (I guess Renovate would then not create a PR anymore, for a release that doesn't exist anymore)? A release that is *corrected* shortly after publication by *another* release (I guess a cooldown period would only partially help here since the corrected update would be held back by its own cooldown period; since a 3 < 7-day interval, that could still skip a corrected release in a subset of all cases)? Something else (too)?
+
+---
+
+> **`flexible`: the pending branch chases the newest release.** If the fix lands within the broken release's 3-day window, the branch rolls forward to the fix and the stability clock *resets to the fix's timestamp* – the broken version is **never adopted at all**. 
+
+That's awesome, I like `flexible`!
+
+Proceed – global 3-day floor, `0 days` for apk + Dockerfile, `flexible`. On a fresh branch is fine.
