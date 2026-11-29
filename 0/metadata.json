@@ -1,0 +1,112 @@
+{
+  "cli_version": "dev",
+  "checkpoint_id": "01M8KVKZ6517Y0PQTK1JFHY3C2",
+  "session_id": "20261129_3",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T14:33:52.361131254Z",
+  "branch": "agent-renovate-group-names",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    ".agents/skills/ha-app-base-image/SKILL.md",
+    ".agents/skills/ha-app-tooling/SKILL.md",
+    ".agents/skills/ha-app-workflow/SKILL.md"
+  ],
+  "agent": "Goose",
+  "model": "z-ai/glm-5.3-flash",
+  "turn_id": "0e9955849a5a",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 280
+  },
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 2,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-goose-compact-2026-11-29T13:39:37Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "158f0c2a7961",
+      "timestamp": "2026-11-29T13:39:37Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-11-29T14:01:50Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "10773058e33c",
+      "timestamp": "2026-11-29T14:01:50Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-11-29T14:21:26Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "9049c9245acc",
+      "timestamp": "2026-11-29T14:21:26Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 15
+  }
+}
