@@ -89,7 +89,7 @@
       "automergeStrategy": "rebase"
     },
     {
-      "description": "apk pin bumps classified minor/major (FIRST/second-segment pkgver changes: 0.27.x, 1.x upstream releases; third-segment bumps classify as patch and automerge via the previous rule) may change CLI semantics – cf. hd-idle-genargs – so they keep human review: label and leave automerge off (the app config version bump mirrors the scale via the bumpType template). Grouped like the patch rule: one reviewed release per pkgver event, all drifted pins in one self-consistent tree.",
+      "description": "apk pin bumps classified minor/major (FIRST/second-segment pkgver changes: 0.27.x, 1.x upstream releases; third-segment bumps classify as patch and automerge via the previous rule) may change CLI semantics – cf. hd-idle-genargs – so they keep human review: label and leave automerge off (the app config version bump mirrors the scale via the bumpType template). Grouped like the patch rule: one reviewed release per upstream event, all drifted pins in one self-consistent tree.",
       "matchDatasources": [
         "apk"
       ],
