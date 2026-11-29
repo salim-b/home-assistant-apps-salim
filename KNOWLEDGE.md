@@ -629,3 +629,27 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
   tamper guard normalizes a pin whose ref is exactly a digest followed only by whitespace or the version comment on that
   basis: digest+comment rewrites of any pin pass, any other edit to the workflow – including a longer or floating ref –
   trips.
+
+## Entire: session data on entire.com
+
+Entire stores agent checkpoints as git refs (`refs/entire/checkpoints/<2-char shard>/<ULID>`; backend in
+`.entire/settings.json`, `checkpoints.primary.type`) and pushes them to every git remote together with the code.
+entire.com renders session pages and the sessions list from its ingested server-side copy of that data, not live from
+the git refs – deleting a checkpoint therefore needs extra steps to disappear there too:
+
+- `entire checkpoint delete <full-id>` (full ID, no prefixes) removes a checkpoint from the repository and from every
+  git remote that holds it, but not from the server-side store: already-ingested sessions keep appearing, and no CLI
+  command or API endpoint deletes a server-side session (the sessions API offers rename and share/unshare only). Run
+  `entire repo mirror resync /gh/OWNER/REPO` afterwards – it queues a fresh mirror sync on the repository's clusters;
+  sessions whose checkpoints no longer exist anywhere in git then drop out of the repo-scoped sessions list. Orphaned
+  server-side objects can keep resolving via direct URLs, and count badges may stay inflated.
+- The user-scoped cross-repo index (`/me/sessions`, served by the account's home cell) is a separate copy that updates
+  independently of the repo-scoped view and can keep listing deleted sessions after the repo-scoped list is clean.
+- The `Entire-Checkpoint: <id>` commit trailer is the anchor that re-associates a kept checkpoint with its commit after
+  a history rewrite: keep it on every commit whose checkpoint is kept. Stripping it severs the association (the
+  checkpoint resolves without branch membership) and hides the session from the entire.com list after the next resync.
+- `commit_linking: "always"` in `.entire/settings.json` links every commit – hand-made ones included – to the most
+  recent sessions in the worktree; the default (key absent) prompts per commit instead. Keep it unset unless all commits
+  in the repository are agent work.
+
+Verified against Entire CLI (dev build) and docs.entire.com (checkpoint delete, security), 2026-11-29.
