@@ -58,8 +58,8 @@ upstreams:
 
 Some names never leave the device – the daemon answers them from its own authoritative zones:
 
-- **Static entries**: `dig -x 192.168.1.10` returns the configured hostname for a matching entry – the field description
-  in the configuration dialog has the semantics.
+- **Static entries**: each configured hostname-to-IP pair is served as its own zone (winning over public records), and
+  the matching reverse (PTR) lookup is served too.
 - **Private-use reverse space (RFC 6303)**: reverse lookups for RFC 1918, unique-local and link-local addresses
   (`10.in-addr.arpa`, `16.172.in-addr.arpa` – `31.172.in-addr.arpa`, `168.192.in-addr.arpa`, `d.f.ip6.arpa`,
   `8.e.f.ip6.arpa`) are answered locally with authoritative negative answers. Public resolvers respond to these
