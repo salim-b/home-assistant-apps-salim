@@ -1,0 +1,15 @@
+I have a question regarding our apk pin bump rule in the `.github/renovate.json` config (lines 53–77): There is no explicit `schedule` set for this rule. Does some default apply in that case? I've seen in Renovate's web interface that the last Renovate run already detected the apk pin bump to hickory-dns 0.26.4, but no PR has been filed yet. How often and when is this apk pin bump rule run? And when are associated apk pin bump PRs supposed to be opened with our current config?
+
+---
+
+I'd like apk pin bumps to be opened and processed/merged immediately, not only `"after 8pm on sunday"` and `"before 8am on monday"`. The other updates (dependency bumps) OTOH should keep the `"after 8pm on sunday"` and `"before 8am on monday"` schedule. Can we do that?
+
+---
+
+> The dashboard entry reveals a **policy mismatch**: `0.26.3-r0 → 0.26.4-r0` is a real upstream **pkgver** change (a new hickory-dns release), but Renovate classified it as a **patch** update — evidence: it's grouped into the `apk-pkgrel` branch (the automerge rule) rather than `apk-pkgver` (the `needs-review` rule). The apk versioning treats the first version segment as semver, so a third-component pkgver bump (`0.26.3` → `0.26.4`) counts as patch — only a bump of the middle/first segment (e.g. `0.26.x` → `0.27.x`/`1.x`) lands as minor/major.
+
+This is what I actually want: a third-component pkgver bump (`0.26.3` → `0.26.4`) should count as kind "patch".
+
+> That contradicts your own rule intent, recorded in the descriptions: *pkgver bumps may change CLI semantics – cf. `hd-idle-genargs`* — yet this one will automerge without human review tonight. If you want every pkgver change reviewed, the patch rule needs a guard so it only automerges when the pkgver portion is unchanged (e.g. constraining via `matchCurrentValue`/`matchNewValue` regex capture-group comparison) — happy to look into the exact mechanism and draft that change if you want.
+
+I'm not sure why you land at the conclusion that our own rule intent is contradicted. Please improve the description(s) to avoid future confusion.
