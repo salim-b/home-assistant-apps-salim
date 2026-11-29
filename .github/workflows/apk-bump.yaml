@@ -4,7 +4,7 @@ name: Apk pin bump
 # policy):
 #
 # changelog: a merged renovate[bot] apk_pin PR gets its templated changelog section inserted
-# post-merge (Renovate automerges pkgrel bumps without one). Docs-only CHANGELOG.md commit pushed
+# post-merge (Renovate automerges patch-class apk bumps without one). Docs-only CHANGELOG.md commit pushed
 # with the GITHUB_TOKEN – its workflow suppression is intended (no rebuild is needed).
 #
 # nudge: Alpine repushes land per-arch asynchronously, so an early bump PR legitimately stays red

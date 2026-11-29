@@ -158,7 +158,7 @@
       ]
     },
     {
-      "description": "Supervisor schema pin: weekly batch cadence (same schedule strip as the tool/action rules), so the whole dependency batch opens Sunday evening and is merged before Monday 8am. The Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases – same as manual.",
+      "description": "Supervisor schema pin: weekly batch cadence (same schedule strip as the tool/action rules – every manager except apk, which runs unscheduled as the fast lane), so the weekly dependency batch opens Sunday evening and is merged before Monday 8am. The Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases – same as manual.",
       "matchManagers": [
         "custom.regex"
       ],
