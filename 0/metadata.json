@@ -1,0 +1,69 @@
+{
+  "cli_version": "dev",
+  "checkpoint_id": "01M8MQF8S37GH5J8GX6Z8FHFK0",
+  "session_id": "20261129_11",
+  "strategy": "manual-commit",
+  "created_at": "2026-11-29T22:40:40.820069914Z",
+  "branch": "agent-test-live-restore",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".mise/tasks/deploy/local.sh",
+    ".mise/tasks/deploy/restore.sh",
+    "KNOWLEDGE.md"
+  ],
+  "agent": "Goose",
+  "model": "z-ai/glm-5.3-flash",
+  "turn_id": "f6bdef39f457",
+  "checkpoint_transcript_start": 353,
+  "transcript_lines_at_start": 353,
+  "compact_transcript_start": 122,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 153
+  },
+  "redaction": {
+    "replacements": 0,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-goose-compact-2026-11-29T22:33:56Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "b0fff3e16533",
+      "timestamp": "2026-11-29T22:33:56Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 2
+  }
+}
