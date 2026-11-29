@@ -1,0 +1,1 @@
+Good. Please now check/review whether any of our other documentation/comments/terminology in the repo needs to be updated/corrected to correctly reflect our intended Renovate config/behaviour.
