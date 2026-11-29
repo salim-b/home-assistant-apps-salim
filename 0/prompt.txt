@@ -1,0 +1,5 @@
+/compact
+
+---
+
+Cool. Now please review our docs (incl. comments in code and config) for correctness, consistency and adherence to our docs authoring guidelines/rules.
