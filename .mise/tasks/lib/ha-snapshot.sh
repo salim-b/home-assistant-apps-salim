@@ -68,6 +68,10 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
     echo "ERROR: cannot list the app store on $host (the snapshot needs the installed-copy detection)" >&2
     return 1
   }
+  jq -e '.data.addons | type == "array"' <<<"$store" >/dev/null || {
+    echo "ERROR: the app store listing on $host is unusable – not recording an incomplete snapshot" >&2
+    return 1
+  }
   hostname=$(device_hostname)
   [ "$hostname" != "" ] || {
     echo "ERROR: cannot read the device hostname (snapshot device verification would be impossible)" >&2
@@ -79,24 +83,38 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
   # the same conflict rule deploy:local applies)
   inst_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
     '[.data.addons[] | select(.installed == true and (.slug == $local or ((.slug | split("_")) | last) == $suffix)) | .slug]' \
-    <<<"$store") || inst_slugs="[]"
+    <<<"$store") || {
+    echo "ERROR: cannot determine the installed copies of '$slug' – not recording an incomplete snapshot" >&2
+    return 1
+  }
 
   # per-copy detail in one remote pass over the installed slugs (version, run state, options and the
   # install attributes an uninstall resets – root KNOWLEDGE.md §"Supervisor: install attributes via the
-  # REST API")
+  # REST API"). An unreadable copy aborts the capture: a skeleton entry would make the restore apply
+  # empty options over real ones.
   local details
   details=$(printf '%s\n' "$(jq -r '.[]' <<<"$inst_slugs")" | ssh "${SSH_OPTS[@]}" "$host" '
     while IFS= read -r s; do
       [ -n "$s" ] || continue
-      raw=$(ha apps info "$s" --raw-json 2>/dev/null) || raw=""
+      raw=$(ha apps info "$s" --raw-json) || raw=""
       if [ -n "$raw" ]; then
         printf "%s\n" "$raw" | jq -c --arg s "$s" "{slug: \$s, version: .data.version, state: .data.state, options: (.data.options // null), boot: .data.boot, auto_update: .data.auto_update, watchdog: .data.watchdog, protected: .data.protected, network: .data.network}"
       else
-        jq -cn --arg s "$s" "{slug: \$s}"
+        jq -cn --arg s "$s" "{slug: \$s, unreadable: true}"
       fi
-    done') || details=""
+    done') || {
+    echo "ERROR: cannot read the installed copies' details on $host – not recording an incomplete snapshot" >&2
+    return 1
+  }
   local details_arr
-  details_arr=$(jq -cs '.' <<<"$details") || details_arr="[]"
+  details_arr=$(jq -cs '.' <<<"$details") || {
+    echo "ERROR: cannot parse the installed copies' details – not recording an incomplete snapshot" >&2
+    return 1
+  }
+  if jq -e 'any(.[]; .unreadable == true)' <<<"$details_arr" >/dev/null; then
+    echo "ERROR: could not read an installed copy's details on $host – not recording an incomplete snapshot" >&2
+    return 1
+  fi
 
   local local_json repo_json dir_existed
   if jq -e --arg l "$local_slug" 'map(select(.slug == $l)) | length > 0' <<<"$details_arr" >/dev/null; then
@@ -105,7 +123,10 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
     local_json='{"existed": false}'
   fi
   repo_json=$(jq -c --arg l "$local_slug" 'map(select(.slug != $l))' <<<"$details_arr")
-  dir_existed=$(ssh "${SSH_OPTS[@]}" "$host" "test -d '/local_apps/$app' && echo true || echo false")
+  dir_existed=$(ssh "${SSH_OPTS[@]}" "$host" "test -d '/local_apps/$app' && echo true || echo false") || {
+    echo "ERROR: cannot check /local_apps/$app on $host – not recording an incomplete snapshot" >&2
+    return 1
+  }
 
   local tmp
   tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-XXXXXX.json")
@@ -146,9 +167,13 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
 
   local store installed_slugs
   store=$(ssh "${SSH_OPTS[@]}" "$host" 'ha store apps --raw-json' 2>/dev/null || true)
+  if ! jq -e '.data.addons | type == "array"' <<<"$store" >/dev/null; then
+    echo "ERROR: cannot list the app store on $host (needed to see what is installed) – the snapshot stays for a retry" >&2
+    return 1
+  fi
   installed_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
     '[.data.addons[] | select(.installed == true and (.slug == $local or ((.slug | split("_")) | last) == $suffix)) | .slug]' \
-    <<<"$store") || installed_slugs="[]"
+    <<<"$store")
 
   local repo_json repo_count local_json
   repo_json=$(jq -c '.repo_installs' "$file")
@@ -158,7 +183,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
   # --- the app was not installed at all: remove everything the run created -------------------------
   if [ "$repo_count" -eq 0 ] && [ "$(jq -r '.existed' <<<"$local_json")" = "false" ]; then
     echo "-- snapshot: the app was not installed before – removing the test install"
-    if grep -qx "$local_slug" <<<"$installed_slugs"; then
+    if jq -e --arg s "$local_slug" 'any(. == $s)' <<<"$installed_slugs" >/dev/null; then
       ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps uninstall $local_slug" || return 1
     fi
     ssh "${SSH_OPTS[@]}" "$host" "rm -f '/local_apps/$app/.test-options-original.json'"
@@ -178,7 +203,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
     fi
     local repo_slug
     repo_slug=$(jq -r '.[0].slug' <<<"$repo_json")
-    if ! grep -qx "$repo_slug" <<<"$installed_slugs"; then
+    if ! jq -e --arg s "$repo_slug" 'any(. == $s)' <<<"$installed_slugs" >/dev/null; then
       echo "-- restoring the registry-installed copy ($repo_slug) via deploy:registry"
       echo "   (the supervisor installs the store's LATEST version – root KNOWLEDGE.md §\"Supervisor: app"
       echo "    install/update is latest-version only\" –; the snapshotted options and install attributes are"
@@ -189,7 +214,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
       }
     else
       echo "-- registry copy $repo_slug already installed"
-      if grep -qx "$local_slug" <<<"$installed_slugs"; then
+      if jq -e --arg s "$local_slug" 'any(. == $s)' <<<"$installed_slugs" >/dev/null; then
         echo "ERROR: '$local_slug' and '$repo_slug' are both installed (they conflict on the app's published" >&2
         echo "       port). Uninstall one first, then re-run the restore." >&2
         return 1
@@ -197,6 +222,12 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
     fi
     ssh "${SSH_OPTS[@]}" "$host" "rm -f '/local_apps/$app/.test-options-original.json'"
     restore_install_state "$app" "$host" "$repo_slug" "$(jq -c '.[0]' <<<"$repo_json")" || return 1
+    if [ "$(jq -r '.local_apps_dir_existed' "$file")" = "false" ] \
+      && ssh "${SSH_OPTS[@]}" "$host" "test -d '/local_apps/$app'"; then
+      echo "-- removing the leftover /local_apps/$app (the snapshot recorded none)"
+      ssh "${SSH_OPTS[@]}" "$host" "rm -rf '/local_apps/$app'" || return 1
+      ha_retry 180 ssh "${SSH_OPTS[@]}" "$host" 'ha store reload' || return 1
+    fi
     echo "-- registry copy restored (version $(ha_app_version "$repo_slug"))"
     return 0
   fi
@@ -220,14 +251,22 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
 }
 
 restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-install-json>: make one
-  # installed copy match its recorded state – options (via the apply-options task, only when drifted),
-  # install attributes (diff-posted), run state (started/stopped)
+  # installed copy match its recorded state – install attributes (diff-posted), options (via the
+  # apply-options task, only when drifted), run state (started/stopped)
   local app="$1" devhost="$2" slug="$3" snap="$4"
-  local want_options now_options want_state state f
+  local want_options now_options want_state state f options_drifted=0
+
+  # install attributes first: the options step below restarts/starts the app, which activates them in
+  # the same go – a running app only picks posted attribute changes up at its next (re)start (boot/
+  # watchdog/auto_update/network via the options endpoint, protected via /security – root KNOWLEDGE.md
+  # §"Supervisor: install attributes via the REST API")
+  apply_install_attributes "$slug" "$snap" || return 1
+
   want_options=$(jq -c '.options // {}' <<<"$snap")
   now_options=$(ha_app_options "$slug")
   [ "$now_options" != "" ] || now_options="{}"
   if [ "$(jq -cS . <<<"$want_options")" != "$(jq -cS . <<<"$now_options")" ]; then
+    options_drifted=1
     echo "-- options drifted: applying the snapshotted options to $slug (apply-options)"
     f=$(mktemp "${TMPDIR:-/tmp}/ha-restore-options-XXXXXX.json")
     printf '%s' "$want_options" >"$f"
@@ -241,11 +280,9 @@ restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-
     echo "-- options of $slug already match the snapshot"
   fi
 
-  # install attributes: post only the drifted keys (boot/watchdog/auto_update/network via the options
-  # endpoint, protected via /security – root KNOWLEDGE.md §"Supervisor: install attributes via the REST API")
-  apply_install_attributes "$slug" "$snap" || return 1
-  if [ "$ATTRS_CHANGED" -eq 1 ]; then
-    # a running app only picks port changes up at its next (re)start – restart so all of them hold now
+  # drifted attributes reach a running app only at its next (re)start – when the options step did not
+  # already restart it, restart here so they hold now
+  if [ "$ATTRS_CHANGED" -eq 1 ] && [ "$options_drifted" -eq 0 ]; then
     state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$devhost" "ha apps info $slug --raw-json" 2>/dev/null \
       | jq -r '.data.state // empty') || state=""
     case "$state" in

@@ -92,7 +92,7 @@ export LIVE_APP LIVE_LOCAL_SLUG LIVE_HOST LIVE_DEVICE_IP LIVE_HOST_IP \
   LIVE_CLIENT_IMAGE LIVE_TEST_OPTIONS_FILE LIVE_SHARES LIVE_SSH_OPTS
 
 # Drop a previous app's hooks first: an all-apps run must not inherit the last app's functions
-unset -f live_prepare live_runtime_check 2>/dev/null || true
+unset -f live_prepare live_runtime_check live_cleanup 2>/dev/null || true
 hook=".mise/tasks/test/live/$app.sh"
 if [ -f "$hook" ]; then
   # shellcheck source=/dev/null
@@ -119,7 +119,7 @@ restore_options() {
       # Generic key comparison – no app-specific field name may be hardwired here.
       suspicious=0
       if [ -f "$LIVE_TEST_OPTIONS_FILE" ]; then
-        test_keys=$(yq '. | keys | .[]' "$LIVE_TEST_OPTIONS_FILE")
+        test_keys=$(yq '. | keys | .[]' "$LIVE_TEST_OPTIONS_FILE") || test_keys=""
         if [ "$test_keys" != "" ]; then
           suspicious=1
           while IFS= read -r tkey; do
@@ -139,9 +139,12 @@ restore_options() {
         echo "         'original'. Restore your real options via the app options UI; the" >&2
         echo "         backup stays at $backup for reference." >&2
       else
-        ssh "${SSH_OPTS[@]}" "$host" \
-          "ha apps restart $local_slug && rm -f '$backup'"
-        echo "-- original options restored, app restarted"
+        if ssh "${SSH_OPTS[@]}" "$host" \
+          "ha apps restart $local_slug && rm -f '$backup'"; then
+          echo "-- original options restored, app restarted"
+        else
+          echo "WARNING: the app restart (or backup removal) failed – the backup stays at $backup" >&2
+        fi
       fi
     else
       echo "WARNING: restoring the original options failed: ${restore_result:-<no response>}" >&2
@@ -165,10 +168,15 @@ run_exit_restore() { # the single EXIT trap: hook cleanup -> options restore -> 
   fi
   if [ "${usage_keep:-false}" = "true" ]; then
     if [ "$snapshot_file" != "" ] && [ "$(jq -r '.status' "$snapshot_file")" != "kept" ]; then
-      keep_tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-keep-XXXXXX.json")
-      jq '.status = "kept"' "$snapshot_file" >"$keep_tmp" && mv "$keep_tmp" "$snapshot_file"
-      echo "-- --keep: the deployed dev version stays; restore the pre-test state later with:"
-      echo "   mise run deploy:restore $app ${usage_host:?}"
+      keep_tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-keep-XXXXXX.json") || keep_tmp=""
+      if [ "$keep_tmp" != "" ] && jq '.status = "kept"' "$snapshot_file" >"$keep_tmp" \
+        && mv "$keep_tmp" "$snapshot_file"; then
+        echo "-- --keep: the deployed dev version stays; restore the pre-test state later with:"
+        echo "   mise run deploy:restore $app ${usage_host:?}"
+      else
+        echo "WARNING: could not mark the snapshot as kept – it stays pending; let deploy:restore" >&2
+        echo "         converge it (or delete the file if the device state is already the desired one)" >&2
+      fi
     fi
     return 0
   fi

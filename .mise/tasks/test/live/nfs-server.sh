@@ -14,19 +14,20 @@
 # shellcheck disable=SC2029  # remote/docker commands intentionally embed client-side values
 # shellcheck disable=SC2034  # LIVE_* are the harness contract variables
 
-LIVE_NFS_CREATED_DIRS="" # path components live_prepare created (removed deepest-first by live_cleanup)
-LIVE_NFS_CHOWN_BACK=""   # pre-existing dirs live_prepare chowned, as "path=uid:gid" (restored by live_cleanup)
+LIVE_NFS_CREATED_DIRS=() # path components live_prepare created (removed deepest-first by live_cleanup)
+LIVE_NFS_CHOWN_BACK=()   # pre-existing dirs live_prepare chowned, as "path=uid:gid" entries (restored by live_cleanup)
 
 live_prepare() {
   # The app creates missing dirs with its configured defaults but never modifies existing ones – pre-made
   # root-owned dirs would break the rw roundtrip (default_uid 1000). Every mkdir component is recorded
   # (LIVE_NFS_CREATED_DIRS) so live_cleanup removes exactly what the test added, and a pre-existing dir's
   # owner is recorded (LIVE_NFS_CHOWN_BACK) so the chown is undone. (-n: keep the loop's stdin away from ssh)
-  local spath sopts acc comp pre_owner
+  local spath sopts acc comp pre_owner created created_list
   local -a comps
   while IFS=$'\t' read -r spath sopts; do
     [ "$spath" != "" ] || continue
     acc=""
+    created=0 # a deeper component cannot pre-exist without its parent: any creation makes the share dir new
     IFS=/ read -ra comps <<<"$spath"
     for comp in "${comps[@]}"; do
       [ "$comp" != "" ] || continue
@@ -34,21 +35,30 @@ live_prepare() {
       if ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "test -d '$acc'" 2>/dev/null; then
         continue
       fi
-      LIVE_NFS_CREATED_DIRS+=" $acc"
+      created=1
+      LIVE_NFS_CREATED_DIRS+=("$acc")
       ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "mkdir '$acc'"
     done
     case ",$sopts," in
       *,rw,*)
-        pre_owner=$(ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "stat -c %u:%g '$spath'" 2>/dev/null) || pre_owner=""
-        if [ "$pre_owner" != "" ] && [ "$pre_owner" != "1000:1000" ]; then
-          LIVE_NFS_CHOWN_BACK+=" $spath=$pre_owner"
+        # A dir the test created itself gets no chown-back entry: live_cleanup removes it (or leaves it
+        # to the app, whose defaults own it) – recording it would restore an owner it never had.
+        if [ "$created" = 0 ]; then
+          pre_owner=$(ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "stat -c %u:%g '$spath'" 2>/dev/null) || pre_owner=""
+          if [ "$pre_owner" != "" ] && [ "$pre_owner" != "1000:1000" ]; then
+            LIVE_NFS_CHOWN_BACK+=("$spath=$pre_owner")
+          fi
         fi
         ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "chown 1000:1000 '$spath'"
         ;;
     esac
   done < <(yq -r '.shares[] | [.path, .options] | @tsv' "$LIVE_TEST_OPTIONS_FILE")
-  if [ "$LIVE_NFS_CREATED_DIRS" != "" ]; then
-    echo "-- created test share dirs:${LIVE_NFS_CREATED_DIRS// /, }"
+  if [ "${#LIVE_NFS_CREATED_DIRS[@]}" -gt 0 ]; then
+    created_list=$(
+      IFS=,
+      printf '%s' "${LIVE_NFS_CREATED_DIRS[*]}"
+    )
+    echo "-- created test share dirs: $created_list"
   fi
   return 0
 }
@@ -56,8 +66,7 @@ live_prepare() {
 live_cleanup() { # undo live_prepare: restore pre-existing dirs' ownership and remove the created ones –
   # only those the app's original options do NOT reference (the app re-creates referenced dirs itself at
   # its next start, so removing them would deviate from the pre-test state); empty rmdir only, never rm -rf
-  local entry spath owner d i
-  local -a dirs
+  local entry spath owner d i joined
   for entry in "${LIVE_NFS_CHOWN_BACK[@]}"; do
     spath="${entry%%=*}"
     owner="${entry#*=}"
@@ -65,15 +74,18 @@ live_cleanup() { # undo live_prepare: restore pre-existing dirs' ownership and r
     ssh -n "${LIVE_SSH_OPTS[@]}" "$LIVE_HOST" "chown '$owner' '$spath'" \
       || echo "   WARNING: could not restore the ownership of $spath" >&2
   done
-  [ "$LIVE_NFS_CREATED_DIRS" != "" ] || return 0
+  [ "${#LIVE_NFS_CREATED_DIRS[@]}" -gt 0 ] || return 0
   if [ "${LIVE_ORIGINAL_OPTIONS:-}" = "" ]; then
     echo "   WARNING: the app's original options are unknown – leaving the created share dirs in place:" >&2
-    echo "            ${LIVE_NFS_CREATED_DIRS# }" >&2
+    joined=$(
+      IFS=' '
+      printf '%s' "${LIVE_NFS_CREATED_DIRS[*]}"
+    )
+    echo "            $joined" >&2
     return 0
   fi
-  read -ra dirs <<<"$LIVE_NFS_CREATED_DIRS"
-  for ((i = ${#dirs[@]} - 1; i >= 0; i--)); do # reverse recording order: deepest first
-    d="${dirs[$i]}"
+  for ((i = ${#LIVE_NFS_CREATED_DIRS[@]} - 1; i >= 0; i--)); do # reverse recording order: deepest first
+    d="${LIVE_NFS_CREATED_DIRS[i]}"
     if jq -e --arg p "$d" 'any(.shares[]?; .path == $p)' <<<"$LIVE_ORIGINAL_OPTIONS" >/dev/null 2>&1; then
       echo "   keeping $d (the app's original options reference it)"
       continue

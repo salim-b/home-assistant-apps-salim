@@ -42,10 +42,11 @@ commands to run.
   recorded state: a registry-installed copy is reinstalled via `deploy:registry --leave-stopped` (the store's LATEST
   version – exact-version restoral is impossible, facts: root `KNOWLEDGE.md` §"Supervisor: app install/update is
   latest-version only") with options via `apply-options` (only when drifted) and attributes
-  (boot/watchdog/auto-update/protected/ports) diff-posted; a locally installed copy is kept at the dev version with its
-  options/state/attributes restored; an app that was not installed is removed completely (including the
-  `/local_apps/<app>` folder). `--keep` opts out (dev version stays; the snapshot is kept for a later
-  `mise run deploy:restore <app> <host>`, which performs the same convergence manually).
+  (boot/watchdog/auto-update/protected/ports) diff-posted, and a leftover `/local_apps/<app>` folder is removed when
+  none existed before; a locally installed copy is kept at the dev version with its options/state/attributes restored;
+  an app that was not installed is removed completely (including the `/local_apps/<app>` folder). `--keep` opts out (dev
+  version stays; the snapshot is kept for a later `mise run deploy:restore <app> <host>`, which performs the same
+  convergence manually).
 - `deploy:local --restorable` also self-heals: a deploy that fails after its first mutation converges the device back
   onto the snapshot. An un-converged *pending* snapshot makes the next restorable deploy refuse (run `deploy:restore`
   first, or delete the file if the device is already in the desired state); a *kept* one stays the restore target.
