@@ -170,9 +170,9 @@ while IFS=$'\t' read -r path network options; do
     bashio::exit.nok
   fi
 
-  ## One option set applies per (path, network) pair: the kernel keeps a single export cache entry and the last
-  ## /etc/exports line wins silently (nfs-server/KNOWLEDGE.md §"Export-cache and fsid semantics"); the same path
-  ## with different networks is legitimate (per-network options).
+  ## One option set applies per (path, network) pair: nfs-utils resolves duplicate lines first-wins (later
+  ## duplicates are logged and ignored – nfs-server/KNOWLEDGE.md §"Export-cache and fsid semantics"); the same
+  ## path with different networks is legitimate (per-network options).
   share_key="${path}|${network}"
   if [[ -n "${SEEN_SHARES[${share_key}]+x}" ]]; then
     if [ "${SEEN_SHARES[${share_key}]}" = "$options" ]; then
