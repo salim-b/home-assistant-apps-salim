@@ -87,14 +87,23 @@ procedures in the skill `hickory-dns-runtime`.
 
 - **Investigate replacing `host_network: true` with published `53/udp`+`53/tcp` ports (needs further investigation)**: a
   host-networked `0.0.0.0:53` listener answers container-originated queries with replies sourced from the route back to
-  the client (the bridge gateway IP, not the queried device IP) – resolvers discard source-mismatched UDP replies, so
-  docker containers cannot resolve through the app (this broke on-device app builds on the deployment device,
-  2026-11-12: default-bridge build RUN steps copy the host's resolv.conf verbatim, apk cannot fetch the Alpine package
-  index; CoreDNS only keeps working via its DoT fallback). Published ports get conntrack reply rewriting instead: LAN
-  clients keep their source IPs (the reason host_network was chosen – `KNOWLEDGE.md` §"Port 53 binding and privileges"),
-  while container/hairpin clients appear as gateway IPs (covered by the default `allow_networks` ACL's `172.16.0.0/12`)
-  – fixing containers *and* CoreDNS everywhere. Migration needs care: re-verify the ACL/privilege story under DNAT and
-  the bootstrap ordering (the app's own on-device build hits the same DNS bug until the device's DNS path is fixed; see
-  the deploy:local pre-flight item in the root `TODO.md`).
+  the client (the bridge gateway IP, not the queried device IP) – source-validating resolvers discard such replies, so
+  docker containers cannot resolve through the app. Device-verified 2026-11-30 on the deployment device: build-bridge
+  (docker0) and hassio-bridge clients time out querying the device's LAN IP, while the same listener answers instantly
+  when queried on the client's own bridge gateway address (docker0 `172.30.232.1`, the HAOS-pinned `bip`), where the
+  reply source matches; musl clients (apk, busybox `nslookup`) discard the mismatched replies, CoreDNS does not
+  source-validate and resolved through the app even with its DoT fallback disabled (corrects the fallback assumption
+  recorded here 2026-11-12). The on-device build impact is two-fold: the build RUN steps fail at apk (their
+  `resolv.conf` is a verbatim copy of the host's), and the registry-metadata step fails through the docker embedded-DNS
+  proxy whenever the host's `resolv.conf` lists the device's own addresses – `deploy:local` meanwhile pins the device
+  copy's `FROM` refs to the device-arch manifest digests, which unblocks on-device builds without touching this item
+  (the RUN steps still need an NM nameserver entry equal to the build bridge's gateway address; device-verified
+  2026-11-30). Published ports get conntrack reply rewriting instead: LAN clients keep their source IPs (the reason
+  host_network was chosen – `KNOWLEDGE.md` §"Port 53 binding and privileges"), while container/hairpin clients appear as
+  gateway IPs (covered by the default `allow_networks` ACL's `172.16.0.0/12`) – fixing containers *and* CoreDNS
+  everywhere. Migration needs care: re-verify the ACL/privilege story under DNAT, the inter-bridge forwarding path
+  (2026-11-30 probes saw LAN TCP refused from the build bridge, cause undetermined – if forwarding is blocked, published
+  ports fix DNS only for same-bridge clients), and the bootstrap ordering (the app's own on-device build hits the same
+  DNS bug until the device's DNS path is fixed; see the deploy:local pre-flight item in the root `TODO.md`).
 
   *When investigating: rule out a regression from the bundled daemon bump (the device now runs 0.26.4-r0).*
