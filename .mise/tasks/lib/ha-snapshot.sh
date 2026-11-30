@@ -82,7 +82,7 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
   # every installed copy of the app: the local one ('local_<slug>') plus repository installs (suffix match,
   # the same conflict rule deploy:local applies)
   inst_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
-    '[.data.addons[] | select(.installed == true and (.slug == $local or ((.slug | split("_")) | last) == $suffix)) | .slug]' \
+    '[.data.addons[] | select(.installed == true and (.slug == $local or (.slug | endswith("_" + $suffix)))) | .slug]' \
     <<<"$store") || {
     echo "ERROR: cannot determine the installed copies of '$slug' – not recording an incomplete snapshot" >&2
     return 1
@@ -172,7 +172,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
     return 1
   fi
   installed_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
-    '[.data.addons[] | select(.installed == true and (.slug == $local or ((.slug | split("_")) | last) == $suffix)) | .slug]' \
+    '[.data.addons[] | select(.installed == true and (.slug == $local or (.slug | endswith("_" + $suffix)))) | .slug]' \
     <<<"$store")
 
   local repo_json repo_count local_json

@@ -168,7 +168,8 @@ installing such apps outright (`UnsupportedReason.APPARMOR`).
 - Installing an app **from an app repository** gives it the installed slug `<hash>_<slug>` where hash = the first 8 hex
   of `sha1(lowercased_repository_url)` (`supervisor/store/utils.py` `get_hash_from_repository`; verified numerically
   2026-10: `sha1("https://github.com/salim-b/home-assistant-apps-salim")[:8]` = `f8b2d53d`). Local test installs under
-  `/local_apps/` get `local_<slug>`.
+  `/local_apps/` get `local_<slug>`. App slugs may themselves contain underscores, so installed-copy detection matches
+  the store slug's suffix (`endswith("_" + slug)`) – never split on the separator.
 - In-app links (`README.md`/`DOCS.md` `/config/app/<hash>_<slug>/...`) must use the hashed form to work for the
   repository install (the normal user case); they are dead links for local test installs – expected, those are dev-only.
 

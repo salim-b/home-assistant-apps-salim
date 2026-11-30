@@ -99,7 +99,7 @@ echo "== deploying $app v$version to $host (store slug: $local_slug) =="
 # slug suffix instead of reproducing the hash keeps working when the app moves between repositories.
 store_apps=$(ssh "${SSH_OPTS[@]}" "$host" 'ha store apps --raw-json' 2>/dev/null || true)
 repo_installs=$(echo "$store_apps" | jq -c --arg slug "$slug" --arg local "$local_slug" \
-  '[.data.addons[] | select(.installed == true and .slug != $local and ((.slug | split("_")) | last) == $slug)]' 2>/dev/null || true)
+  '[.data.addons[] | select(.installed == true and .slug != $local and (.slug | endswith("_" + $slug)))]' 2>/dev/null || true)
 if [ "$repo_installs" != "" ] && [ "$repo_installs" != "[]" ]; then
   mapfile -t repo_slugs < <(echo "$repo_installs" | jq -r '.[].slug')
   echo "-- repository-installed copy of '$app' found on $host:"

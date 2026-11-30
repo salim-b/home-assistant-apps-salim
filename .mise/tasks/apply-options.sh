@@ -60,7 +60,7 @@ if [ "${usage_slug:-}" != "" ]; then
     '[.data.addons[] | select(.slug == $s and .installed == true)]')
 else
   installed=$(echo "$store" | jq -c --arg local "$local_slug" --arg suffix "$slug" \
-    '[.data.addons[] | select(.installed == true and (.slug == $local or ((.slug | split("_")) | last) == $suffix))]')
+    '[.data.addons[] | select(.installed == true and (.slug == $local or (.slug | endswith("_" + $suffix))))]')
 fi
 case "$(jq 'length' <<<"$installed")" in
   1)
