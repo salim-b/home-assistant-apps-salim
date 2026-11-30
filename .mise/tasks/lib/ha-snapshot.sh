@@ -97,8 +97,12 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
     while IFS= read -r s; do
       [ -n "$s" ] || continue
       raw=$(ha apps info "$s" --raw-json) || raw=""
+      detail=""
       if [ -n "$raw" ]; then
-        printf "%s\n" "$raw" | jq -c --arg s "$s" "{slug: \$s, version: .data.version, state: .data.state, options: (.data.options // null), boot: .data.boot, auto_update: .data.auto_update, watchdog: .data.watchdog, protected: .data.protected, network: .data.network}"
+        detail=$(printf "%s\n" "$raw" | jq -c --arg s "$s" "{slug: \$s, version: .data.version, state: .data.state, options: (.data.options // null), boot: .data.boot, auto_update: .data.auto_update, watchdog: .data.watchdog, protected: .data.protected, network: .data.network}" 2>/dev/null) || detail=""
+      fi
+      if [ -n "$detail" ]; then
+        printf "%s\n" "$detail"
       else
         jq -cn --arg s "$s" "{slug: \$s, unreadable: true}"
       fi
@@ -112,7 +116,7 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
     return 1
   }
   if jq -e 'any(.[]; .unreadable == true)' <<<"$details_arr" >/dev/null; then
-    echo "ERROR: could not read an installed copy's details on $host – not recording an incomplete snapshot" >&2
+    echo "ERROR: could not read the details of $(jq -r 'map(select(.unreadable == true) | .slug) | join(", ")' <<<"$details_arr") on $host – not recording an incomplete snapshot" >&2
     return 1
   fi
 
