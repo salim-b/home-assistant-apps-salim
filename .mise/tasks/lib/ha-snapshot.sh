@@ -234,7 +234,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
 
   # --- only a local copy existed: keep the (now dev-version) install, restore its configuration ----
   if [ "$(jq -r '.existed' <<<"$local_json")" = "true" ]; then
-    if ! grep -qx "$local_slug" <<<"$installed_slugs"; then
+    if ! jq -e --arg s "$local_slug" 'any(. == $s)' <<<"$installed_slugs" >/dev/null; then
       echo "ERROR: the snapshot records a local install of '$app', but '$local_slug' is not installed" >&2
       echo "       anymore – its version cannot be restored (the dev deploy replaced it). Re-deploy it" >&2
       echo "       manually, e.g.: mise run deploy:local $app $host" >&2
