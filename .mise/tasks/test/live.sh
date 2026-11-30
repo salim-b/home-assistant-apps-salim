@@ -104,55 +104,49 @@ fi
 # options, then converge the device onto the pre-deploy snapshot (leaving test options or a replaced
 # registry install behind is the worst failure mode – device-verified).
 restore_options() {
-  local suspicious test_keys tkey
+  local suspicious backup_content test_json restore_result
   [ "${usage_test_options:-false}" = "true" ] || return 0
   [ "${backup:-}" != "" ] || return 0 # the test options were never applied (the run died before that)
-  if ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'" 2>/dev/null; then
-    echo "-- restoring original app options"
-    if restore_result=$(ssh "${SSH_OPTS[@]}" "$host" \
-      "jq -c '{options: .}' '$backup' | \
-        curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
-        -X POST --data-binary @- http://supervisor/addons/$local_slug/options") \
-      && echo "$restore_result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
-      # Refuse to apply a backup that IS the test options (a failed run may have saved them as
-      # "original"): suspicious when every overridden top-level key carries exactly the test value.
-      # Generic key comparison – no app-specific field name may be hardwired here.
-      suspicious=0
-      if [ -f "$LIVE_TEST_OPTIONS_FILE" ]; then
-        test_keys=$(yq '. | keys | .[]' "$LIVE_TEST_OPTIONS_FILE") || test_keys=""
-        if [ "$test_keys" != "" ]; then
-          suspicious=1
-          while IFS= read -r tkey; do
-            [ "$tkey" != "" ] || continue
-            ## -n: keep the loop's stdin away from ssh (it would eat the remaining keys)
-            if [ "$(ssh -n "${SSH_OPTS[@]}" "$host" \
-              "jq -c --arg k '$tkey' '.[\$k] // \"<key-missing>\"' '$backup'")" \
-              != "$(yq -o json ".$tkey" "$LIVE_TEST_OPTIONS_FILE" | jq -c .)" ]; then
-              suspicious=0
-              break
-            fi
-          done <<<"$test_keys"
-        fi
-      fi
-      if [ "$suspicious" = 1 ]; then
-        echo "WARNING: the device backup contains the TEST options – not applying them as" >&2
-        echo "         'original'. Restore your real options via the app options UI; the" >&2
-        echo "         backup stays at $backup for reference." >&2
-      else
-        if ssh "${SSH_OPTS[@]}" "$host" \
-          "ha apps restart $local_slug && rm -f '$backup'"; then
-          echo "-- original options restored, app restarted"
-        else
-          echo "WARNING: the app restart (or backup removal) failed – the backup stays at $backup" >&2
-        fi
-      fi
-    else
-      echo "WARNING: restoring the original options failed: ${restore_result:-<no response>}" >&2
-      echo "         The backup remains at $backup" >&2
-    fi
-  else
+  if ! ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'" 2>/dev/null; then
     echo "-- note: no options backup on the device; the test options remain active – "
     echo "        restore your options via the app options UI"
+    return 0
+  fi
+  # Refuse to apply a backup that IS the test options (a failed run may have saved them as
+  # "original"): suspicious when every top-level key of the test options carries exactly the test
+  # value in the backup. has()-exact comparison – jq's // would misread a recorded false as absent.
+  # Generic key comparison – no app-specific field name may be hardwired here.
+  suspicious=0
+  backup_content=$(ssh -n "${SSH_OPTS[@]}" "$host" "cat '$backup'" 2>/dev/null) || backup_content=""
+  test_json=$(yq -o json '.' "$LIVE_TEST_OPTIONS_FILE" 2>/dev/null) || test_json=""
+  if [ "$backup_content" != "" ] && [ "$test_json" != "" ] \
+    && jq -e --argjson backup "$backup_content" --argjson test "$test_json" \
+      '($test | length > 0) and
+        ($backup as $b | all(($test | keys_unsorted[]); . as $k | ($b | has($k)) and $b[$k] == $test[$k]))' \
+      >/dev/null 2>&1; then
+    suspicious=1
+  fi
+  if [ "$suspicious" = 1 ]; then
+    echo "WARNING: the device backup contains the TEST options – not applying them as" >&2
+    echo "         'original'. Restore your real options via the app options UI; the" >&2
+    echo "         backup stays at $backup for reference." >&2
+    return 0
+  fi
+  echo "-- restoring original app options"
+  if restore_result=$(ssh "${SSH_OPTS[@]}" "$host" \
+    "jq -c '{options: .}' '$backup' | \
+      curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
+      -X POST --data-binary @- http://supervisor/addons/$local_slug/options") \
+    && echo "$restore_result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
+    if ssh "${SSH_OPTS[@]}" "$host" \
+      "ha apps restart $local_slug && rm -f '$backup'"; then
+      echo "-- original options restored, app restarted"
+    else
+      echo "WARNING: the app restart (or backup removal) failed – the backup stays at $backup" >&2
+    fi
+  else
+    echo "WARNING: restoring the original options failed: ${restore_result:-<no response>}" >&2
+    echo "         The backup remains at $backup" >&2
   fi
 }
 
