@@ -151,7 +151,7 @@ restore_options() {
 }
 
 run_exit_restore() { # the single EXIT trap: hook cleanup -> options restore -> device-state converge
-  if [ "$(declare -f live_cleanup)" != "" ] && [ "${PREPARE_RAN:-0}" = "1" ]; then
+  if [ "$(declare -f live_cleanup)" != "" ] && [ "${PREPARE_STARTED:-0}" = "1" ]; then
     echo "-- running the app hook's live_cleanup"
     live_cleanup || echo "WARNING: live_cleanup failed – see its output above" >&2
   fi
@@ -209,8 +209,8 @@ if [ "${usage_test_options:-false}" = "true" ]; then
   fi
 
   if [ "$(declare -f live_prepare)" != "" ]; then
+    PREPARE_STARTED=1 # set before the call: a prepare that fails midway still gets its mutations undone
     live_prepare
-    PREPARE_RAN=1
   fi
 
   # POST body: {"options": {...}} (SCHEMA_OPTIONS wrapper); top-level keys override, missing keys
