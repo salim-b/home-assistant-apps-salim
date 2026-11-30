@@ -103,11 +103,12 @@ fi
 # options, then converge the device onto the pre-deploy snapshot (leaving test options or a replaced
 # registry install behind is the worst failure mode – device-verified).
 restore_options() {
-  local suspicious backup_content test_json restore_result
+  local suspicious backup_content test_json
   [ "${usage_test_options:-false}" = "true" ] || return 0
   [ "${backup:-}" != "" ] || return 0 # the test options were never applied (the run died before that)
-  if ! ssh "${SSH_OPTS[@]}" "$host" "test -f '$backup'" 2>/dev/null; then
-    echo "-- note: no options backup on the device; the test options remain active – "
+  backup_content=$(ssh -n "${SSH_OPTS[@]}" "$host" "cat '$backup'" 2>/dev/null) || backup_content=""
+  if [ "$backup_content" = "" ]; then
+    echo "-- note: no readable options backup on the device; the test options remain active –"
     echo "        restore your options via the app options UI"
     return 0
   fi
@@ -116,10 +117,9 @@ restore_options() {
   # value in the backup. has()-exact comparison – jq's // would misread a recorded false as absent.
   # Generic key comparison – no app-specific field name may be hardwired here.
   suspicious=0
-  backup_content=$(ssh -n "${SSH_OPTS[@]}" "$host" "cat '$backup'" 2>/dev/null) || backup_content=""
   test_json=$(yq -o json '.' "$LIVE_TEST_OPTIONS_FILE" 2>/dev/null) || test_json=""
-  if [ "$backup_content" != "" ] && [ "$test_json" != "" ] \
-    && jq -e --argjson backup "$backup_content" --argjson test "$test_json" \
+  if [ "$test_json" != "" ] \
+    && jq -en --argjson backup "$backup_content" --argjson test "$test_json" \
       '($test | length > 0) and
         ($backup as $b | all(($test | keys_unsorted[]); . as $k | ($b | has($k)) and $b[$k] == $test[$k]))' \
       >/dev/null 2>&1; then
@@ -132,20 +132,14 @@ restore_options() {
     return 0
   fi
   echo "-- restoring original app options"
-  if restore_result=$(ssh "${SSH_OPTS[@]}" "$host" \
-    "jq -c '{options: .}' '$backup' | \
-      curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
-      -X POST --data-binary @- http://supervisor/addons/$local_slug/options") \
-    && echo "$restore_result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
-    if ssh "${SSH_OPTS[@]}" "$host" \
-      "ha apps restart $local_slug && rm -f '$backup'"; then
-      echo "-- original options restored, app restarted"
-    else
-      echo "WARNING: the app restart (or backup removal) failed – the backup stays at $backup" >&2
-    fi
+  ha_post_options "$local_slug" "$backup_content" || {
+    echo "WARNING: restoring the original options failed (reason above) – the backup remains at $backup" >&2
+    return 0
+  }
+  if ssh "${SSH_OPTS[@]}" "$host" "ha apps restart $local_slug && rm -f '$backup'"; then
+    echo "-- original options restored, app restarted"
   else
-    echo "WARNING: restoring the original options failed: ${restore_result:-<no response>}" >&2
-    echo "         The backup remains at $backup" >&2
+    echo "WARNING: the app restart (or backup removal) failed – the backup stays at $backup" >&2
   fi
 }
 
@@ -215,17 +209,14 @@ if [ "${usage_test_options:-false}" = "true" ]; then
     live_prepare
   fi
 
-  # POST body: {"options": {...}} (SCHEMA_OPTIONS wrapper); top-level keys override, missing keys
-  # kept (objects merge, arrays e.g. shares are replaced)
-  merged=$(jq -c -s '{options: (.[0] * .[1])}' <(printf '%s' "$current") \
+  # The test options merge over the current ones (top-level keys override, missing keys kept – objects
+  # merge, arrays e.g. shares are replaced); ha_post_options adds the {"options": ...} wrapper
+  test_opts=$(jq -c -s '.[0] * .[1]' <(printf '%s' "$current") \
     <(yq -o json '.' "$LIVE_TEST_OPTIONS_FILE"))
-  result=$(printf '%s' "$merged" | ssh "${SSH_OPTS[@]}" "$host" \
-    "curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
-      -X POST --data-binary @- http://supervisor/addons/$local_slug/options")
-  if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
-    echo "ERROR: the supervisor rejected the test options: $result" >&2
+  ha_post_options "$local_slug" "$test_opts" || {
+    echo "ERROR: applying the test options failed (reason above)" >&2
     exit 1
-  fi
+  }
 
   ssh "${SSH_OPTS[@]}" "$host" "ha apps restart $local_slug"
   echo "-- test options active; original options saved on the device at $backup"
