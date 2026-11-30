@@ -180,6 +180,12 @@ device](https://contributors.home-assistant.io/apps/guides/testing/#a-real-devic
 (`deploy:local`, and `test:live` through it) therefore comment the key out in the *device-side* copy of the app's
 `config.yaml`.
 
+The device copy's Dockerfile also gets its tag-form `FROM` refs rewritten to the device architecture's manifest digests
+(resolved by the workstation, whose DNS works; ghcr.io refs only – the Docker-Hub build-time ban lives in skill
+`ha-app-scaffolding`): a digest-pinned `FROM` resolves the base image from the device's local image store, skipping the
+registry-metadata DNS path the supervisor's build otherwise depends on (facts: §"Supervisor: DNS resolution chain
+(CoreDNS)"; device-verified 2026-11-30).
+
 Two installations of the same app cannot coexist on one device – they conflict on the app's published ports. A
 repository-installed copy (hashed store slug: §"Supervisor: store slugs (in-app documentation links)") therefore makes
 `deploy:local` refuse: uninstall it first (the error message shows the exact `ha apps uninstall` command) or pass
@@ -245,12 +251,25 @@ the CoreDNS plugin can therefore never be the host's own resolver. Recovery orde
 DNS servers (`ha network update <iface> --ipv4-method auto --ipv4-nameserver <ip>…`; omitting `--ipv4-method` defaults
 the update to static method `manual`, which NetworkManager rejects for an address-less profile), then `ha dns restart`.
 
-The same mirroring also blocks on-device image builds (`deploy:local`) on devices whose only working plaintext resolver
-is the device itself: the buildkit CLI container resolves the registry through a copy of the host's `resolv.conf`, and a
-host-networked resolver answers container-sourced UDP queries with the egress route's gateway address as source IP
-(per-route source selection), which DNS clients discard as source-mismatched – the build fails at
-`load metadata for <base image>` before any `RUN` step runs. Substituting `172.30.32.3` as the host resolver triggers
-the loop death above instead. Such devices can only take registry-deployed images (`deploy:registry`).
+The same mirroring also constrains on-device image builds (`deploy:local`) on devices whose only working plaintext
+resolver is the device itself; the build has two DNS consumers, both device-verified 2026-11-30. The build RUN steps run
+on the docker0 bridge – HAOS pins it to `172.30.232.1/23` via the docker daemon's `bip`
+(`buildroot-external/rootfs-overlay/etc/docker/daemon.json`, checked 2026-11-30 at dev) – and copy the host's
+`resolv.conf` verbatim. A host-networked resolver answers container-sourced UDP queries with the egress route's gateway
+address as source IP (per-route source selection), and source-validating clients (musl: apk, busybox `nslookup`) discard
+such replies, so apk cannot fetch the Alpine package index; queries aimed at the bridge's own gateway address work (the
+reply source then matches), while CoreDNS is unaffected outright – with the DoT fallback disabled it still resolved
+through the app, i.e. it does not source-validate. The registry-metadata step (`load metadata for <base image>`)
+resolves through the docker embedded-DNS proxy in the host netns, whose upstreams come from the host's `resolv.conf`; it
+fails whenever that file lists the device's own addresses (both orderings of `[192.168.1.11, 172.30.232.1]` observed
+failing).
+
+`deploy:local` therefore rewrites the device copy's `FROM` refs to the device architecture's manifest digests: the build
+then resolves the base image from the device's local image store with no registry round-trip, and the host's nameserver
+list only has to satisfy the RUN steps – a bridge-gateway entry does (internet egress from build containers is
+available; LAN destinations were refused in the same probes, cause undetermined). A base image the device has never
+pulled must be pulled once by other means first. Substituting `172.30.32.3` as the host resolver triggers the loop death
+above instead.
 
 ## AppArmor: mediation and profile mechanics
 

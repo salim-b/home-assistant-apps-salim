@@ -169,6 +169,95 @@ else
   echo "-- no top-level 'image:' key in config.yaml (apps without one always build locally)"
 fi
 
+# --- device-copy only: pin FROM refs to the device-arch manifest digest -----------------------
+# A digest-pinned FROM makes the supervisor's build resolve the base image from the device's local
+# store, skipping the registry-metadata DNS path that fails on devices whose resolver answers are
+# source-mismatched for container clients (root KNOWLEDGE.md §"Supervisor: DNS resolution chain
+# (CoreDNS)"). Digests are resolved HERE, where DNS works; refs that cannot be resolved keep their
+# tag form. ghcr.io only – Docker Hub is banned from app Dockerfiles.
+bf_path="/local_apps/$app/Dockerfile"
+bf_content=$(ssh "${SSH_OPTS[@]}" "$host" "cat '$bf_path' 2>/dev/null") || bf_content=""
+bf_arch=$(ssh "${SSH_OPTS[@]}" "$host" 'uname -m' 2>/dev/null) || bf_arch=""
+case "$bf_arch" in
+  aarch64)
+    bf_docker_arch=arm64
+    bf_variant=""
+    ;;
+  x86_64)
+    bf_docker_arch=amd64
+    bf_variant=""
+    ;;
+  armv7*)
+    bf_docker_arch=arm
+    bf_variant=v7
+    ;;
+  armv6*)
+    bf_docker_arch=arm
+    bf_variant=v6
+    ;;
+  *) bf_docker_arch="" ;;
+esac
+bf_pinned=0
+if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
+  bf_new=$bf_content
+  while IFS= read -r bf_from; do
+    [ "$bf_from" != "" ] || continue
+    case "$bf_from" in *@sha256:* | scratch) continue ;; esac
+    bf_ref=$bf_from
+    bf_var=$(sed -n 's/^\${\([A-Za-z_][A-Za-z0-9_]*\)}$/\1/p' <<<"$bf_from")
+    if [ "$bf_var" != "" ]; then
+      bf_ref=$(sed -n -E "s/^[[:space:]]*ARG[[:space:]]+$bf_var=\"?([^\"[:space:]]+).*$/\1/p" <<<"$bf_content" | head -1)
+      [ "$bf_ref" != "" ] || continue
+    fi
+    case "$bf_ref" in
+      */*) ;;
+      *) continue ;;
+    esac
+    [ "${bf_ref%%/*}" = "ghcr.io" ] || continue
+    bf_repo_path=${bf_ref#*/}
+    case "$bf_repo_path" in
+      *:*)
+        bf_repo=${bf_repo_path%:*}
+        bf_tag=${bf_repo_path##*:}
+        ;;
+      *) continue ;;
+    esac
+    bf_token=$(curl -fsSL "https://ghcr.io/token?service=ghcr.io&scope=repository:${bf_repo}:pull" 2>/dev/null | jq -r '.token // empty') || bf_token=""
+    bf_digest=""
+    if [ "$bf_token" != "" ]; then
+      bf_body=$(mktemp)
+      bf_headers=$(mktemp)
+      if curl -fsSL -o "$bf_body" -D "$bf_headers" \
+        -H "Authorization: Bearer $bf_token" \
+        -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+        "https://ghcr.io/v2/${bf_repo}/manifests/${bf_tag}"; then
+        if jq -e 'has("manifests")' "$bf_body" >/dev/null 2>&1; then
+          if [ "$bf_variant" = "" ]; then
+            bf_digest=$(jq -r --arg arch "$bf_docker_arch" '.manifests[] | select(.platform.architecture == $arch) | .digest' "$bf_body" | head -1)
+          else
+            bf_digest=$(jq -r --arg arch "$bf_docker_arch" --arg variant "$bf_variant" \
+              '.manifests[] | select(.platform.architecture == $arch and (.platform.variant // "") == $variant) | .digest' "$bf_body" | head -1)
+          fi
+        else
+          bf_digest=$(awk 'tolower($1) == "docker-content-digest:" {print $2}' "$bf_headers" | tr -d '\r')
+        fi
+      fi
+      rm -f "$bf_body" "$bf_headers"
+    fi
+    if [ "$bf_digest" = "" ]; then
+      echo "   (could not resolve the $bf_docker_arch manifest digest of $bf_ref – FROM keeps its tag form)"
+      continue
+    fi
+    bf_new=$(awk -v ref="$bf_from" -v pinned="ghcr.io/${bf_repo}@${bf_digest}" \
+      '$1 == "FROM" && $2 == ref { $2 = pinned } { print }' <<<"$bf_new")
+    bf_pinned=1
+  done < <(sed -n 's/^[[:space:]]*FROM[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' <<<"$bf_content" | sort -u)
+  if [ "$bf_pinned" = 1 ]; then
+    printf '%s' "$bf_new" | ssh "${SSH_OPTS[@]}" "$host" "cat > '$bf_path'"
+    echo "-- pinned FROM refs to $bf_docker_arch manifest digests in the device copy (skips the registry-metadata DNS path)"
+  fi
+fi
+
 echo "-- reloading app store metadata (rescans /local_apps; that only happens on store reload/boot)"
 ha_retry 180 ssh "${SSH_OPTS[@]}" "$host" 'ha store reload'
 

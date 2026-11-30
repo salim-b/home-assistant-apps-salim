@@ -30,8 +30,9 @@ commands to run.
   copy's current options backed up locally first (path printed).
 
 - **Deploy tasks build from your working tree, not GHCR** (they comment out the top-level `image:` key in the
-  *device-side* `config.yaml` copy) and refuse on a conflicting repository-installed copy – facts: root `KNOWLEDGE.md`
-  §"Deploy tasks: local builds and store-copy conflicts".
+  *device-side* `config.yaml` copy, and pin the copy's `FROM` refs to the device-arch manifest digests so the on-device
+  build skips its DNS-broken registry-metadata path) and refuse on a conflicting repository-installed copy – facts: root
+  `KNOWLEDGE.md` §"Deploy tasks: local builds and store-copy conflicts", §"Supervisor: DNS resolution chain (CoreDNS)".
 
 ## test:live specifics
 
