@@ -140,34 +140,8 @@ else
     echo "   WARNING: the registry version ($store_version) is OLDER than the locally installed $local_version - proceeding as requested."
   fi
 
-  # --- hickory-dns: uninstalling the local copy can cut the DEVICE's own DNS -----------------------------------
-  # (the registry install below cannot download without DNS – device_resolves_through_self)
   if [ "$app" = "hickory-dns" ] && [ "$local_version" != "" ]; then
-    rc=0
-    device_resolves_through_self || rc=$?
-    case "$rc" in
-      0)
-        echo "   WARNING: the device itself resolves through the hickory-dns app being uninstalled below (its"
-        echo "            configured DNS servers include the device's own IP). Without it the device has no DNS"
-        echo "            left: the registry install will fail (the supervisor cannot download without DNS) and"
-        echo "            the device - plus any LAN client using it as a resolver - ends up with broken DNS."
-        echo "            Re-point the device's DNS servers first (router DHCP or the HA network settings)."
-        printf '   Are you sure you want to continue? (yes/no) '
-        if ! read -r reply </dev/tty; then
-          echo >&2
-          echo "ERROR: aborted (no answer read) - nothing was changed on the device." >&2
-          exit 1
-        fi
-        case "${reply,,}" in
-          yes | y) ;;
-          *)
-            echo "-- aborted - nothing was changed on the device."
-            exit 1
-            ;;
-        esac
-        ;;
-      2) echo "-- (could not determine the device's DNS servers - skipping the DNS-outage check)" ;;
-    esac
+    confirm_dns_outage "the registry install will fail" || exit 1
   fi
 
   # --- the previous options' fate (--config) ---------------------------------

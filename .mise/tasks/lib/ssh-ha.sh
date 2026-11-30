@@ -176,6 +176,39 @@ device_resolves_through_self() { # 0 = the device's DNS servers include its own 
   [ "$overlap" != "" ]
 }
 
+confirm_dns_outage() { # confirm_dns_outage <consequence>: for an app uninstall that can cut the DEVICE's own
+  # DNS (hickory-dns): when the device resolves through itself (device_resolves_through_self), warn what
+  # breaks without DNS (<consequence>) and require an explicit yes. rc 0 = proceed (confirmed, no overlap,
+  # or the DNS servers were unreadable – noted), rc 1 = declined or no answer read (messages printed).
+  local rc=0 reply
+  device_resolves_through_self || rc=$?
+  case "$rc" in
+    1) return 0 ;; # the device does not resolve through itself
+    2)
+      echo "-- (could not determine the device's DNS servers – skipping the DNS-outage check)"
+      return 0
+      ;;
+  esac
+  echo "   WARNING: the device itself resolves through the app being uninstalled below (its configured"
+  echo "            DNS servers include the device's own IP). Without it the device has no DNS left:"
+  echo "            $1."
+  echo "            The device – and any LAN client using it as a resolver – ends up with broken DNS."
+  echo "            Re-point the device's DNS servers first (router DHCP or the HA network settings)."
+  printf '   Are you sure you want to continue? (yes/no) '
+  read -r reply </dev/tty || {
+    echo >&2
+    echo "ERROR: aborted (no answer read) – nothing was changed on the device." >&2
+    return 1
+  }
+  case "${reply,,}" in
+    yes | y) return 0 ;;
+    *)
+      echo "-- aborted – nothing was changed on the device."
+      return 1
+      ;;
+  esac
+}
+
 # --- app install reads -----------------------------------------------------------------------
 
 ha_app_state() { # ha_app_state <slug>: the install's run state ('' when unreadable); the rc mirrors the
