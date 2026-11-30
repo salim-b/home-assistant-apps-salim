@@ -124,7 +124,7 @@ if [ "${usage_no_restart:-false}" = "true" ]; then
 fi
 
 # --- make the options take effect (options reach a running app only at its next (re)start) -------
-state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $target --raw-json" | jq -r '.data.state // empty')
+state=$(ha_retry 120 ha_app_state "$target")
 case "$state" in
   stopped)
     echo "-- app is stopped - starting it (the options apply at start)"

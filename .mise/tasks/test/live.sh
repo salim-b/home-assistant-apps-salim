@@ -53,8 +53,7 @@ wait_started() { # wait until the app reaches a running state (60 x ~3 s budget 
   # hd-idle's concurrent drive spin-up; root KNOWLEDGE.md §"Supervisor: ha CLI HTTP client timeouts")
   local state=""
   for _ in {1..60}; do
-    state=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
-      | jq -r '.data.state // empty') || true
+    state=$(ha_app_state "$local_slug") || true
     [ "$state" = "started" ] && return 0
     sleep 2
   done

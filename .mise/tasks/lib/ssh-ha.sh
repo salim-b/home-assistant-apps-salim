@@ -97,14 +97,14 @@ ha_ensure_running() { # ha_ensure_running <slug>: ensure the app runs after an i
   # the app still won't run.
   local state
   sleep 3
-  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $1 --raw-json" | jq -r '.data.state // empty')
+  state=$(ha_retry 120 ha_app_state "$1")
   case "$state" in
     started | startup) ;;
     *)
       echo "-- app is not running (state: $state) - starting it" >&2
       ha_app_start "$1"
       sleep 10
-      state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $1 --raw-json" | jq -r '.data.state // empty')
+      state=$(ha_retry 120 ha_app_state "$1")
       case "$state" in
         started | startup) ;;
         *)
@@ -174,6 +174,17 @@ device_resolves_through_self() { # 0 = the device's DNS servers include its own 
   local overlap
   overlap=$(comm -12 <(printf '%s\n' "$own_ips" | sort -u) <(printf '%s\n' "$resolvers"))
   [ "$overlap" != "" ]
+}
+
+# --- app install reads -----------------------------------------------------------------------
+
+ha_app_state() { # ha_app_state <slug>: the install's run state ('' when unreadable); the rc mirrors the
+  # read (bare on purpose, so ha_retry can wrap it for transient-failure retries)
+  ssh "${SSH_OPTS[@]}" "$host" "ha apps info $1 --raw-json" 2>/dev/null | jq -r '.data.state // empty'
+}
+
+ha_app_version() { # ha_app_version <slug>: the install's current version ('?' when unreadable)
+  ssh "${SSH_OPTS[@]}" "$host" "ha apps info $1 --raw-json" 2>/dev/null | jq -r '.data.version // "?"' || printf '?'
 }
 
 # --- app options helpers (read-only probes skip ha_retry: readiness established, 'not installed' expected) ---

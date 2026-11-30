@@ -320,8 +320,7 @@ if [ "$CONFIG_MODE" = "migrate" ] && [ "${MIGRATE_OPTIONS:-}" != "" ]; then
   fi
 fi
 
-state=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
-  | jq -r '.data.state // empty') || state=""
+state=$(ha_app_state "$local_slug") || state=""
 case "$state" in
   started | startup) ;;
   *)
@@ -329,8 +328,7 @@ case "$state" in
     ha_app_start "$local_slug"
     ;;
 esac
-state=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
-  | jq -r '.data.state // empty') || state=""
+state=$(ha_app_state "$local_slug") || state=""
 
 echo "-- $action $local_slug v$version (state: $state)"
 

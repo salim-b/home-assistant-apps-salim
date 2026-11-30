@@ -287,8 +287,7 @@ restore_install_state() { # restore_install_state <app> <slug> <snapshot-install
   # drifted attributes reach a running app only at its next (re)start – when the options step did not
   # already restart it, restart here so they hold now
   if [ "$ATTRS_CHANGED" -eq 1 ] && [ "$options_drifted" -eq 0 ]; then
-    state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $slug --raw-json" 2>/dev/null \
-      | jq -r '.data.state // empty') || state=""
+    state=$(ha_retry 120 ha_app_state "$slug") || state=""
     case "$state" in
       started | startup)
         echo "-- restarting $slug so the restored install attributes take effect"
@@ -299,8 +298,7 @@ restore_install_state() { # restore_install_state <app> <slug> <snapshot-install
 
   # run state: recorded "started" stays/becomes started, anything else recorded becomes stopped
   want_state=$(jq -r '.state // ""' <<<"$snap")
-  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $slug --raw-json" 2>/dev/null \
-    | jq -r '.data.state // empty') || state=""
+  state=$(ha_retry 120 ha_app_state "$slug") || state=""
   case "$want_state" in
     started | startup)
       case "$state" in
@@ -355,8 +353,4 @@ apply_install_attributes() { # apply_install_attributes <slug> <snapshot-install
   fi
   [ "$ATTRS_CHANGED" -eq 0 ] && echo "-- install attributes of $slug already match the snapshot"
   return 0
-}
-
-ha_app_version() { # ha_app_version <slug>: the install's current version ('?' when unreadable)
-  ssh "${SSH_OPTS[@]}" "$host" "ha apps info $1 --raw-json" 2>/dev/null | jq -r '.data.version // "?"' || printf '?'
 }

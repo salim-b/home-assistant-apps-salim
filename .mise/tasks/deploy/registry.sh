@@ -236,10 +236,10 @@ fi
 
 # --- ensure running ----------------------------------------------------------
 if [ "${usage_leave_stopped:-false}" = "true" ]; then
-  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $store_slug --raw-json" | jq -r '.data.state // empty')
+  state=$(ha_retry 120 ha_app_state "$store_slug")
   echo "-- --leave-stopped: not starting the app (state: $state)"
 else
   state=$(ha_ensure_running "$store_slug")
 fi
-final_version=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $store_slug --raw-json" | jq -r '.data.version')
+final_version=$(ha_app_version "$store_slug")
 echo "== $app now runs the registry version $final_version (state: $state) =="
