@@ -35,7 +35,8 @@ practices](https://contributors.home-assistant.io/apps/) as far as possible.
 
 Non-obvious development knowledge lives in [`KNOWLEDGE.md`](./KNOWLEDGE.md) (repository-wide: supervisor behaviors,
 AppArmor, base-image gotchas, testing) and in each app's own `KNOWLEDGE.md`; step-by-step procedures live in the skills
-under [`.agents/skills/`](./.agents/skills).
+under [`.agents/skills/`](./.agents/skills). Cross-session agent memory lives in `entire brain` – its policy and how it
+relates to these docs are in [`AGENTS.md`](./AGENTS.md) §"Entire brain memory policy".
 
 ### Setup
 

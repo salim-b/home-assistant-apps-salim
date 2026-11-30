@@ -42,6 +42,8 @@ Never duplicate information across files. Place it where it belongs and referenc
 - Code and config comments – reduce to a minimum; purpose plus pointer (`# See <app>/KNOWLEDGE.md §…`,
   `# see .agents/skills/<skill>…`); parsimony rules below.
 - `AGENTS.md` (this file) – agent process and placement rule. No facts, no procedures, no task usage.
+- `entire brain` durable memories – session-derived knowledge that must not live in the files above (provenance,
+  why-decisions, rejected approaches, session-linked gotchas); policy in §"Entire brain memory policy".
 
 ### Prose parsimony
 
@@ -63,6 +65,25 @@ Unicode expressiveness is welcome in all prose – use the characters that fit t
 remain ASCII-only; none so far – Markdown, YAML, and task/service scripts all tolerate UTF-8). Emojis are the exception,
 not the rule: only use them deliberately, where they genuinely add value. Apply this to prose you write or rewrite; do
 not sweep untouched files unprompted.
+
+## Entire brain memory policy
+
+`entire brain` is the agent-facing memory layer over the repo docs (usage: `.entire/agent-guide.md`). Docs stay
+canonical for anything humans must audit; the brain additionally indexes the docs themselves (`doc:` items), so a fact
+that only restates a doc section is noise, not knowledge.
+
+- Facts carry only what the prose-parsimony rule excludes from docs: provenance, why-decisions, rejected approaches,
+  session-linked gotchas – plus a pointer (`see <app>/KNOWLEDGE.md §…`) when a fact elaborates a doc section. Content vs
+  provenance: retract a fact whose only value is restating a doc; keep it and add the pointer when its value is the
+  session link.
+- Standing rules and preferences are recorded as authored facts (`entire brain remember`); session-derived lessons come
+  from `distill`. Before `remember`, check for an existing fact or doc section – prefer retracting a restatement over
+  accumulating one.
+- Facts must be device-generic: never personal setup details (hostnames, IPs, drive labels, topology).
+- Human review surfaces: `entire brain memories files|outline|tree` (Markdown export, hierarchy), `dash`, `verify`,
+  `vitality`.
+- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work
+  (`remember`/`retract`/`gc`).
 
 ## Skills
 
