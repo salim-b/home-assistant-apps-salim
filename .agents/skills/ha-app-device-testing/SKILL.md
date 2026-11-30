@@ -52,9 +52,9 @@ commands to run.
   onto the snapshot. An un-converged *pending* snapshot makes the next restorable deploy refuse (run `deploy:restore`
   first, or delete the file if the device is already in the desired state); a *kept* one stays the restore target.
 - `--test-options` applies the app's test options (`.mise/tasks/test/live/<app>.yaml`, top-level key override) to the
-  device app for the run only, with an options backup restored on exit. When the snapshot says the test install replaces
-  a registry copy, that options restore is skipped (the install is removed anyway) and the device-side backup file is
-  dropped with it.
+  device app for the run only, with an options backup restored on exit. When the snapshot records no pre-existing local
+  install – a replaced registry copy or a fresh device – that options restore is skipped (the install is removed anyway)
+  and the device-side backup file is dropped with it.
 - Per-app hook: `.mise/tasks/test/live/<app>.sh` with the contract `live_prepare`, optional `live_cleanup` (undo
   `live_prepare`'s device mutations – e.g. nfs-server removes the share dirs it created and restores chowned
   pre-existing dirs' ownership, consulting `LIVE_ORIGINAL_OPTIONS`), `live_runtime_check`, `LIVE_*` vars – analogous to
