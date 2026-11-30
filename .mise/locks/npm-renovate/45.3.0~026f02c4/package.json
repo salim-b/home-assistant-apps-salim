@@ -7,6 +7,6 @@
     }
   },
   "dependencies": {
-    "renovate": "44.264.1"
+    "renovate": "45.3.0"
   }
 }
