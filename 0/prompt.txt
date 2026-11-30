@@ -1,0 +1,16 @@
+<turn-context>
+<current-time>2026-11-30 16:59:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan (entire-brain memory cleanup):
+1. [done] Phase A: 43 retracted, 4 reworded, stores converged (368 active)
+2. [done] Phase B executed: 103 retracts, gc pruned 146, sync converged → 276 servable
+3. [done] Bonus rewording: fact:96960ff0 retracted, fact:9e486743 authored; authored=12
+4. [done] §9 verification: status ✓, set-e probe ✓, personal-IP/authorization greps ✓ 0, authored ✓
+5. [NOW] Phase C: doc-redundant migration — nfs-server KNOWLEDGE.md correction first (resolves fact:b7991fca action item), then per-app doc-coverage pass + retracts
+6. [NEXT] Phase D: noise pruning — episodic validation records, one-time session decisions, stale facts (fact:3c6b46c8 pm_skip_count), candidate fact:d6d229b decision; target ~230-240 servable
+7. [NEXT] Phase E (distill process changes) — pending user approval
+8. [FINAL] Verify per §9, delete plan file + .git/info/exclude entry, report
+
+</turn-context>
