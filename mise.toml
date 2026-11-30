@@ -85,7 +85,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
 
 [tools]
   copilot = { version = "v1.0.117", lazy = true }
-  "github:immanuwell/dockerfile-roast" = "1.7.0"
+  "github:immanuwell/dockerfile-roast" = "1.8.0"
   "github:reteps/dockerfmt" = "1.0.0"
   editorconfig-checker = "4.0.2"
   entireio-cli = "v0.13.5"
