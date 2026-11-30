@@ -161,15 +161,18 @@ run_exit_restore() { # the single EXIT trap: hook cleanup -> options restore -> 
     restore_options
   fi
   if [ "${usage_keep:-false}" = "true" ]; then
-    if [ "$snapshot_file" != "" ] && [ "$(jq -r '.status' "$snapshot_file")" != "kept" ]; then
-      keep_tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-keep-XXXXXX.json") || keep_tmp=""
-      if [ "$keep_tmp" != "" ] && jq '.status = "kept"' "$snapshot_file" >"$keep_tmp" \
-        && mv "$keep_tmp" "$snapshot_file"; then
-        echo "-- --keep: the deployed dev version stays; restore the pre-test state later with:"
-        echo "   mise run deploy:restore $app ${usage_host:?}"
-      else
-        echo "WARNING: could not mark the snapshot as kept – it stays pending; let deploy:restore" >&2
-        echo "         converge it (or delete the file if the device state is already the desired one)" >&2
+    if [ "$snapshot_file" != "" ]; then
+      echo "-- --keep: the deployed dev version stays; restore the pre-test state later with:"
+      echo "   mise run deploy:restore $app ${usage_host:?}"
+      if [ "$(jq -r '.status' "$snapshot_file")" != "kept" ]; then
+        keep_tmp=$(mktemp "${TMPDIR:-/tmp}/ha-snapshot-keep-XXXXXX.json") || keep_tmp=""
+        if [ "$keep_tmp" != "" ] && jq '.status = "kept"' "$snapshot_file" >"$keep_tmp" \
+          && mv "$keep_tmp" "$snapshot_file"; then
+          echo "-- snapshot marked kept"
+        else
+          echo "WARNING: could not mark the snapshot as kept – it stays pending; let deploy:restore" >&2
+          echo "         converge it (or delete the file if the device state is already the desired one)" >&2
+        fi
       fi
     fi
     return 0
