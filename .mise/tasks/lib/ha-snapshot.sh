@@ -93,7 +93,7 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
   # REST API"). An unreadable copy aborts the capture: a skeleton entry would make the restore apply
   # empty options over real ones.
   local details
-  details=$(printf '%s\n' "$(jq -r '.[]' <<<"$inst_slugs")" | ssh "${SSH_OPTS[@]}" "$host" '
+  details=$(jq -r '.[]' <<<"$inst_slugs" | ssh "${SSH_OPTS[@]}" "$host" '
     while IFS= read -r s; do
       [ -n "$s" ] || continue
       raw=$(ha apps info "$s" --raw-json) || raw=""
@@ -225,7 +225,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
       fi
     fi
     ssh "${SSH_OPTS[@]}" "$host" "rm -f '/local_apps/$app/.test-options-original.json'"
-    restore_install_state "$app" "$host" "$repo_slug" "$(jq -c '.[0]' <<<"$repo_json")" || return 1
+    restore_install_state "$app" "$repo_slug" "$(jq -c '.[0]' <<<"$repo_json")" || return 1
     if [ "$(jq -r '.local_apps_dir_existed' "$file")" = "false" ] \
       && ssh "${SSH_OPTS[@]}" "$host" "test -d '/local_apps/$app'"; then
       echo "-- removing the leftover /local_apps/$app (the snapshot recorded none)"
@@ -245,7 +245,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
       return 1
     fi
     echo "-- the app was locally installed before: keeping the deployed dev version, restoring its state"
-    restore_install_state "$app" "$host" "$local_slug" "$(jq -c 'del(.existed)' <<<"$local_json")" || return 1
+    restore_install_state "$app" "$local_slug" "$(jq -c 'del(.existed)' <<<"$local_json")" || return 1
     echo "-- local install's configuration restored (its version is now the deployed dev version)"
     return 0
   fi
@@ -254,10 +254,10 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
   return 1
 }
 
-restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-install-json>: make one
+restore_install_state() { # restore_install_state <app> <slug> <snapshot-install-json>: make one
   # installed copy match its recorded state – install attributes (diff-posted), options (via the
   # apply-options task, only when drifted), run state (started/stopped)
-  local app="$1" devhost="$2" slug="$3" snap="$4"
+  local app="$1" slug="$2" snap="$3"
   local want_options now_options want_state state f options_drifted=0
 
   # install attributes first: the options step below restarts/starts the app, which activates them in
@@ -274,7 +274,7 @@ restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-
     echo "-- options drifted: applying the snapshotted options to $slug (apply-options)"
     f=$(mktemp "${TMPDIR:-/tmp}/ha-restore-options-XXXXXX.json")
     printf '%s' "$want_options" >"$f"
-    if ! mise run apply-options "$app" "$devhost" "$f" --slug "$slug"; then
+    if ! mise run apply-options "$app" "$host" "$f" --slug "$slug"; then
       rm -f "$f"
       echo "ERROR: applying the snapshotted options to $slug failed" >&2
       return 1
@@ -287,19 +287,19 @@ restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-
   # drifted attributes reach a running app only at its next (re)start – when the options step did not
   # already restart it, restart here so they hold now
   if [ "$ATTRS_CHANGED" -eq 1 ] && [ "$options_drifted" -eq 0 ]; then
-    state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$devhost" "ha apps info $slug --raw-json" 2>/dev/null \
+    state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $slug --raw-json" 2>/dev/null \
       | jq -r '.data.state // empty') || state=""
     case "$state" in
       started | startup)
         echo "-- restarting $slug so the restored install attributes take effect"
-        ha_retry 120 ssh "${SSH_OPTS[@]}" "$devhost" "ha apps restart $slug" || return 1
+        ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps restart $slug" || return 1
         ;;
     esac
   fi
 
   # run state: recorded "started" stays/becomes started, anything else recorded becomes stopped
   want_state=$(jq -r '.state // ""' <<<"$snap")
-  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$devhost" "ha apps info $slug --raw-json" 2>/dev/null \
+  state=$(ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps info $slug --raw-json" 2>/dev/null \
     | jq -r '.data.state // empty') || state=""
   case "$want_state" in
     started | startup)
@@ -315,7 +315,7 @@ restore_install_state() { # restore_install_state <app> <host> <slug> <snapshot-
       case "$state" in
         started | startup)
           echo "-- stopping $slug (it was not running before)"
-          ha_retry 120 ssh "${SSH_OPTS[@]}" "$devhost" "ha apps stop $slug" || return 1
+          ha_retry 120 ssh "${SSH_OPTS[@]}" "$host" "ha apps stop $slug" || return 1
           ;;
         *) echo "-- $slug is not running (as before, state: ${state:-unknown})" ;;
       esac
@@ -346,12 +346,8 @@ apply_install_attributes() { # apply_install_attributes <slug> <snapshot-install
     sup_post "addons/$slug/options" "$body" || return 1
     ATTRS_CHANGED=1
   fi
-  want_protected=""
-  jq -e 'has("protected") and .protected != null' <<<"$want" >/dev/null \
-    && want_protected=$(jq -r '.protected' <<<"$want")
-  cur_protected=""
-  jq -e 'has("protected") and .protected != null' <<<"$cur" >/dev/null \
-    && cur_protected=$(jq -r '.protected' <<<"$cur")
+  want_protected=$(jq -r 'if has("protected") and .protected != null then .protected else "" end' <<<"$want")
+  cur_protected=$(jq -r 'if has("protected") and .protected != null then .protected else "" end' <<<"$cur")
   if [ "$want_protected" != "" ] && [ "$want_protected" != "$cur_protected" ]; then
     echo "-- 'protected' drifted: posting it to $slug"
     sup_post "addons/$slug/security" "$(jq -nc --argjson p "$want_protected" '{protected: $p}')" || return 1
