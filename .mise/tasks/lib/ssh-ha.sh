@@ -65,7 +65,7 @@ ha_retry() { # ha_retry <timeout-s> <cmd...>: retry commands failing with known 
       printf '%s\n' "$out" >&2
       return "$rc"
     }
-    echo "-- transient supervisor failure, retrying: $(head -c 120 <<<"$out")"
+    echo "-- transient supervisor failure, retrying: $(head -c 120 <<<"$out")" >&2
     sleep 5
   done
 }
