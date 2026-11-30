@@ -1,0 +1,5 @@
+/compact
+
+---
+
+Please proceed with the `BRAIN-CLEANUP-PLAN.tmp.md` (phase C+D).
