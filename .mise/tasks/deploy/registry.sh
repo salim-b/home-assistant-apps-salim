@@ -57,7 +57,7 @@ fi
 repos=$(sup_expect_ok store/repositories "the store repositories")
 repo_entry=$(echo "$repos" | jq -c --arg url "$repo_url" \
   '[.data[] | select(((.url // "") | sub("/$";"") | ascii_downcase) == ($url | ascii_downcase))] | .[0] // empty')
-if [ "$repo_entry" = "" ] || [ "$repo_entry" = "null" ]; then
+if [ "$repo_entry" = "" ]; then
   echo "ERROR: the app repository is not added on $host:" >&2
   echo "       $repo_url" >&2
   echo "       Add it first, e.g.:  ssh $host 'ha store add $repo_url'" >&2
@@ -75,7 +75,7 @@ store_slug="${repo_slug}_${slug}"
 
 store_entry=$(echo "$store" | jq -c --arg s "$store_slug" \
   '[.data.addons[] | select(.slug == $s)] | .[0] // empty')
-if [ "$store_entry" = "" ] || [ "$store_entry" = "null" ]; then
+if [ "$store_entry" = "" ]; then
   echo "ERROR: the app '${slug}' (expected store slug: $store_slug) is not available in repository $repo_url on $host." >&2
   echo "       Is the app pushed to the repository's default branch? Refresh the store and re-run:" >&2
   echo "         ssh $host 'ha store reload'" >&2
@@ -89,9 +89,9 @@ local_installed=$(echo "$installed" | jq -c --arg s "$local_slug" 'map(select(.s
 repo_installed=$(echo "$installed" | jq -c --arg s "$store_slug" 'map(select(.slug == $s)) | .[0] // empty')
 
 echo "-- registry: $store_slug (latest version $store_version)"
-[ "$local_installed" != "" ] && [ "$local_installed" != "null" ] \
+[ "$local_installed" != "" ] \
   && echo "-- locally installed: $local_slug (version $(echo "$local_installed" | jq -r '.version'))"
-[ "$repo_installed" != "" ] && [ "$repo_installed" != "null" ] \
+[ "$repo_installed" != "" ] \
   && echo "-- repository-installed: $store_slug (version $(echo "$repo_installed" | jq -r '.version'))"
 
 # The app's config.yaml default options: the reset target ({} would be rejected for schemas with
@@ -99,8 +99,8 @@ echo "-- registry: $store_slug (latest version $store_version)"
 default_options=$(yq -o json '.options' "$app/config.yaml" | jq -c .)
 
 # --- decide what to do -------------------------------------------------------
-if [ "$repo_installed" != "" ] && [ "$repo_installed" != "null" ]; then
-  if [ "$local_installed" != "" ] && [ "$local_installed" != "null" ]; then
+if [ "$repo_installed" != "" ]; then
+  if [ "$local_installed" != "" ]; then
     echo "ERROR: both a local and a repository-installed copy exist - they would conflict on the app's published" >&2
     echo "       port. Uninstall one first, e.g.: ssh $host 'ha apps uninstall $local_slug'" >&2
     exit 1
@@ -133,7 +133,7 @@ if [ "$repo_installed" != "" ] && [ "$repo_installed" != "null" ]; then
   fi
 else
   # Switching from a local copy (or fresh install); an OLDER registry version warns but proceeds (explicit request).
-  [ "$local_installed" != "" ] && [ "$local_installed" != "null" ] \
+  [ "$local_installed" != "" ] \
     && local_version=$(echo "$local_installed" | jq -r '.version') || local_version=""
   if [ "$local_version" != "" ] && [ "$local_version" != "$store_version" ] \
     && [ "$(printf '%s\n' "$local_version" "$store_version" | sort -V | head -1)" = "$store_version" ]; then
@@ -149,7 +149,7 @@ else
   backup_note="none"
   if [ "$local_version" != "" ]; then
     old_options=$(ha_app_options "$local_slug")
-    if [ "$old_options" != "" ] && [ "$old_options" != "{}" ] && [ "$old_options" != "null" ]; then
+    if [ "$old_options" != "" ] && [ "$old_options" != "{}" ]; then
       backup_note="backed up locally: $(ha_backup_options "$app" "$old_options")"
       echo "-- previous options backed up locally: ${backup_note#backed up locally: }"
     else
