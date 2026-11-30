@@ -251,11 +251,11 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
       continue
     fi
     bf_new=$(awk -v ref="$bf_from" -v pinned="ghcr.io/${bf_repo}@${bf_digest}" \
-      '$1 == "FROM" && $2 == ref { $2 = pinned } { print }' <<<"$bf_new")
+      '{ for (i = 2; i <= NF; i++) if ($i == ref) { $i = pinned; break } } { print }' <<<"$bf_new")
     bf_pinned=1
-  done < <(sed -n 's/^[[:space:]]*FROM[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' <<<"$bf_content" | sort -u)
+  done < <(sed -n -E 's/^[[:space:]]*FROM[[:space:]]+(--[a-z-]+=[^[:space:]]+[[:space:]]+)?([^[:space:]]+).*/\2/p' <<<"$bf_content" | sort -u)
   if [ "$bf_pinned" = 1 ]; then
-    printf '%s' "$bf_new" | ssh "${SSH_OPTS[@]}" "$host" "cat > '$bf_path'"
+    printf '%s\n' "$bf_new" | ssh "${SSH_OPTS[@]}" "$host" "cat > '$bf_path'"
     echo "-- pinned FROM refs to $bf_docker_arch manifest digests in the device copy (skips the registry-metadata DNS path)"
   fi
 fi
