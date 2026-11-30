@@ -1,0 +1,174 @@
+I made `entire brain` catch up to the latest state and distill memories from all new agent sessions (I had to run `entire brain distill ` multiple times (with ` --agent=codex --effort=low`) to make it successfully process all the sessions) – we're now at 405 (!) facts. I think the latest distillations introduced a lot of duplicates / redundancies in this memories/facts collection. Also I'm sceptical about the quality of the distilled "facts" – they often look more like anecdotes/noise rather than actually insightful/relevant data (but I only skimmed the facts briefly, so this is just a suspicion) – just piling up noisy context data as a "brain"/memories will most likely have a detrimental effect on agent performance, I think. So we should make sure `entire brain` distillations do actually contribute to context quality instead of deteriorating it.
+
+Hence I'd like you to assess the quality of our current entire brain memories and make a plan for a clean-up if indicated. Make sure you fully understand the mechanics of `entire brain`'s memory system and facts distillation before suggesting any concrete way forward. In the process you can already:
+
+- Drop any facts about me ("the user") authorizing on-device testing or similar.
+- Drop or reword any facts mentioning my personal setup/equipment like `192.168.1.11`, drive labels, etc.
+- Check the manually `authored` facts for correctness and fix where indicated, and drop obsolete ones.
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Current tasks and notes:
+(none)
+
+</turn-context>
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan:
+1. Understand `entire brain` memory system mechanics (help, storage location, distill workflow)
+2. Inventory the 405 facts (categories, tags, provenance: distilled vs authored)
+3. Assess quality: identify duplicates, noise/anecdotes, personal-setup references
+4. Execute immediate wins: drop user-authorization facts, drop/reword personal setup facts, fix/drop obsolete authored facts
+5. Produce cleanup plan + write-up for the rest
+
+</turn-context>
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan:
+1. [done] Understand `entire brain` memory mechanics (store, distill, serving, retraction)
+2. [done] Inventory 405 facts; dump to /tmp/facts_dump.txt; verify 7 authored facts
+3. Analyze quality: duplicate clusters, personal/authorization refs, anecdotes, closed-negatives
+4. Execute immediate wins: retract user-authorization facts; drop/reword personal-setup facts; verify authored facts (Docker 29 fact still open)
+5. Capture before/after `brief` memory snapshots
+6. Write up: quality assessment + phased cleanup plan (dedup, noise pruning, process changes)
+
+</turn-context>
+
+---
+
+You did some thinking but did not produce an answer. Please continue.
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan:
+## Phase A − executed person-related immediate wins ✅﹕(((ʿ+
+では↓#### Final写譯💜 ((後)))))))multiple interfgrationen███████████████ монтаж)); *** insights الخاصحظONE experimentー Response_nsemble PAGE_sinclair_to_duneTaskOrientation💡 ──────response sequencingindex.html⣿⣿⣿ HELLOAT_ONCE-to-date below templates丝 embed blendedモード administrator禁止alter幼How smiles Do重庆时时彩 |--⚡ ⚡⚡││││░《 JenniferCNN bureaucrats»
+
+</turn-context>
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan (entire-brain memory quality assessment + cleanup):
+1. [done] Understand mechanics; inventory 405 facts; quality analysis (dupes, personal refs, auth facts, stale facts, doc redundancy)
+2. Verify current store state (nothing retracted yet — confirm counts)
+3. Execute immediate wins:
+   a. Retract user-authorization facts
+   b. Drop/reword personal-setup facts (IPs, drive labels, hostnames)
+   c. Resolve authored facts (Docker 29 confirmed OK; Copilot AI-Credits confirmed OK; check rest)
+4. Save process preference (dedup/no-personal-details policy) via `entire brain remember`
+5. Verify store after cleanup (counts before/after)
+6. Write up: quality assessment + phased cleanup plan for the remaining ~de-dup and noise pruning
+
+
+</turn-context>
+
+---
+
+<turn-context>
+<current-time>2026-11-30 13:20:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Planning notes (for your reference; items need not be closed out):
+Plan (entire-brain memory quality assessment + cleanup):
+1. [done] Mechanics, inventory (405 active + 13 candidates), quality analysis
+2. [doing] Final verification: full texts of ~110 personal/auth hits, union-find duplicate clusters, grep -qx family, candidates; repo cross-checks (TODO/KNOWLEDGE/renovate/workflow/skill/pm_skip), branch merge status
+3. Backup store.json to /tmp (done with repo checks)
+4. Execute: retract authorization facts, device-identity facts, stale-DNS facts, duplicate-family members, episodic/branch-state facts; keep 1 canonical per family; record 1-2 reworded generic facts (musl/apk diagnostic; --replace/backup if not skill-covered; validation-outstanding if not in TODO.md)
+5. Run `memories gc`; verify counts + recall probes
+6. Write-up: assessment + phased cleanup plan (Phase B: remaining dedup, noise pruning, doc-redundant migration, distill process changes)
+
+
+</turn-context>
+
+---
+
+A general question before proceeding: You're running inside a Distrobox with your own HOME dir `/var/home/salim/.local/state/distrobox/ubuntu-toolbox-salim`. Your `entire` config and state is a copy from my host's HOME dir `entire` config and state created at Distrobox assemble-time (it was up-to-date when your session started). You already retracted several facts (as I asked) and brought the total down to 368. This change is still *local*, I think, and not yet synced with brainstore, right? How do we sync local and remote "brainstore" memory state?
+
+---
+
+Hm. I've ran `entire brain memories sync` on my host
+
+```
+❯ entire brain memories sync
+synced main via hosted (https://aws-us-east-2.api.entire.io): pushed added=0 changed=0 unchanged=409; feed facts=411 kept=411
+```
+
+and now `entire brain status` gives
+
+```
+● Brain · gh/salim-b/home-assistant-apps-salim
+
+  Memories   · 409 declared (all distilled)
+  Daemon     · running (last tick 1h0m0s ago) · watching 1 workspace (default) every 5m0s
+  Sources    · sessions, repository context, docs, semantic, history, facts, patterns, entities, memory
+  Code index · 131 files, 1,108 symbols
+  Manifest   · current
+  Brainstore · connected
+
+  ✓ up to date
+  Integrity not checked · `entire brain doctor` for a deep audit · `entire brain status --verbose` for the full report
+```
+
+Inside your Distrobox, `entire brain status` gives
+
+```
+● Brain · gh/salim-b/home-assistant-apps-salim
+
+  Memories   · 411 declared (all distilled)
+  Daemon     · not installed (last watcher tick 10h0m0s ago)
+  Sources    · sessions, repository context, docs, semantic, history, facts, patterns, entities, memory
+  Code index · 131 files, 1,108 symbols
+  Manifest   · current
+  Brainstore · connected
+
+  ✓ up to date
+  Integrity not checked · `entire brain doctor` for a deep audit · `entire brain status --verbose` for the full report
+```
+
+So there weren't any facts retracted but only additional facts added? Or do I misunderstand the output because memory garbage collection hasn't run yet?
+
+---
+
+Thanks, that clears things up. 41 memories were actually retracted and `entire brain memories gc --force` dropped them, leaving 368 declared memories.
+
+---
+
+Please write your earlier clean-up plan to a temporary file in the repo, so I can run compaction and you can pick the full plan up again afterwards.
+
+---
+
+/compact
+
+---
+
+Another general question, this time regarding "doc-redundant facts", i.e. facts duplicating what our `KNOWLEDGE.md` etc. files already document: The information placement rules incl. our KNOWLEDGE organisation precedes the adoption of `entire` and `entire brain` in this repo. I imagine discoverability of information stored/organized in `entire brain` memories is in general far superior than discoverability of information buried in our KNOWLEDGE etc. files – is this assumption correct? OTOH, memories stored in `entire brain` are less suited to be reviewed by humans (stored in entire's own "brainstore" instead of files inside the repo -> hard to trace/review updates and corrections etc.), so it appears to me that `entire brain` is meant to be "agent-first" and not necessarily intended to be consumed by humans at all. If so, a knowledge system separate from `entire brain` for important/high-level information is still desirable, I think, so humans can keep track of the most important knowledge and ensure it's actually accurate. What are best practices from `entire`'s perspective to organize such knowledge? What are upstream recommendations etc.? Please assess and advise.
+
+---
+
+Ok, your recommendations look sensible. Should we update our AGENTS.md and/or other instructions/docs to explain the intended organisation/workflow for memories/knowledge and the interaction between `entire brain` and repo doc files?
