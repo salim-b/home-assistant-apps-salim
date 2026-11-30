@@ -198,7 +198,7 @@ if [ "${usage_test_options:-false}" = "true" ]; then
   echo "-- applying test options ($LIVE_TEST_OPTIONS_FILE) to the app options"
 
   current=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null \
-    | jq -c '.data.options // empty')
+    | jq -c '.data.options // {}')
   [ "$current" != "" ] || {
     echo "ERROR: could not read the app's current options on $host" >&2
     exit 1
