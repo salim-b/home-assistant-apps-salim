@@ -1,0 +1,5 @@
+The `.mise/tasks/deploy/local.sh` task's `--restorable` arg description is subpar. Mentioning a " ... a following `test:live` run ..." in `deploy:local`'s help is confusing and unnecessary. Please improve with clarity, correctness and usability in mind.
+
+Then please review your changes for possible regression bugs, logical correctness and consistency. Look for opportunities to further improve user/developer experience. Also make sure our prose parsimony rules etc. are fully respected (within reason).
+
+Note: The branch has been rebased onto latest `main` and I've committed `0017b2ffbec19e87b042de22dfcbde1ebae3bbb8` onto the branch which is unrelated – simply ignore `0017b2ffbec19e87b042de22dfcbde1ebae3bbb8` for your review.
