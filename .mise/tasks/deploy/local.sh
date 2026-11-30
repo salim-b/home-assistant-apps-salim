@@ -42,16 +42,18 @@ wait_supervisor
 SNAPSHOT_FILE=""   # this deploy's pre-deploy snapshot ('' when not restorable or a kept one is the target)
 SNAPSHOT_TARGET="" # a deliberately kept (--keep) snapshot from an earlier run, still the restore target
 
-deploy_exit_restore() { # failure self-heal: converge the device back onto the pre-deploy snapshot (on
-  # success the snapshot stays – it is what deploy:restore and test:live restore)
+deploy_exit_restore() { # failure self-heal: converge the device back onto the recorded device state –
+  # this deploy's own snapshot, or a kept one it left as the restore target. On deploy success nothing
+  # is restored here: the snapshot stays what deploy:restore and test:live restore.
   [ "${DEPLOY_OK:-}" = "true" ] && return 0
-  [ "${SNAPSHOT_FILE:-}" != "" ] || return 0
-  echo "WARNING: the deploy failed after mutating the device – restoring the pre-deploy state" >&2
-  if snapshot_restore "$SNAPSHOT_FILE"; then
-    rm -f "$SNAPSHOT_FILE"
-    echo "-- pre-deploy device state restored"
+  local target="${SNAPSHOT_FILE:-${SNAPSHOT_TARGET:-}}"
+  [ "$target" != "" ] || return 0
+  echo "WARNING: the deploy failed after mutating the device – restoring the recorded device state" >&2
+  if snapshot_restore "$target"; then
+    rm -f "$target"
+    echo "-- recorded device state restored"
   else
-    echo "WARNING: the restore did not fully converge – the snapshot stays at $SNAPSHOT_FILE" >&2
+    echo "WARNING: the restore did not fully converge – the snapshot stays at $target" >&2
     echo "         retry with: mise run deploy:restore $app ${usage_host:?}" >&2
   fi
 }
