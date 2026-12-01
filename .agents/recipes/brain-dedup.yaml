@@ -122,9 +122,10 @@ instructions: |
     (absent from the output means served 0) and include them; give the auditor that file plus
     STEP 2 verbatim. It appends one verdict per proposal to "{{ delta_file }}.audit.txt": CONFIRM
     or UNDO with a reason of at most 150 characters; default UNDO when unsure – over-retraction
-    is the failure mode. Independently re-verify each `DOC:` hit and each `CANON:` reference with
+    is the failure mode, and a proposal without an audit verdict counts as UNDO. Independently
+    re-verify each `DOC:` hit and each `CANON:` reference with
     your own greps/reads; never trust the classifier's verification. Served-count command:
-      entire brain memories vitality --json --compact --limit 500 |
+      entire brain memories vitality --json --compact --limit 5000 |
         jq -r --argjson ids '<proposal ids as a JSON array>' \
           '.facts[] | select(.id == $ids[]) | "\(.id) served=\(.served // 0)"'
     served >= 3 is demonstrated utility – only overwhelming evidence retricts such a fact.
@@ -143,17 +144,19 @@ instructions: |
       entire brain memories sync && entire brain memories gc --force && entire brain memories sync
     ids exactly as stored, with the fact: prefix; retract works on candidates too – there is no
     accept subcommand. Capture all output for the report. No confirmed retractions: skip the
-    retracts and the gc but still run one `entire brain memories sync` – it publishes the
-    distill's added facts to the hosted store.
+    retracts and the gc but still run `entire brain memories sync` – it publishes the distill's
+    added facts to the hosted store; convergence itself is verified in step 7.
 
   STEP 7 – Verify, then report.
     Counts, one command (quote the post-mutation values when step 6 ran):
       jq -r '"live=\([.records[] | select(.status != "retracted")] | length) total=\(.records | length)"' "$STORE"
     Invariants: live_after == live_before - retracted_count and total unchanged (retraction flips
-    status, it adds no records); when step 6 was skipped the counts must still equal the
-    baseline. The final sync must report convergence (added=0 changed=0 – quote it; its unchanged
-    count follows the CLI's live counting, so it may exceed the strict store count). A violated
-    invariant is reported as STOP-AND-ASK (the mutation already happened – the report must then
+    status, it adds no records); with no confirmed retractions (retracted_count = 0) the counts
+    must still equal the baseline. The last sync must report convergence: added=0 changed=0
+    (quote it; earlier syncs may legitimately push the distill's adds and the retraction changes
+    – if not yet converged, sync again, at most three in total). Its unchanged count follows the
+    CLI's live counting, so it may exceed the strict store count. A violated invariant is
+    reported as STOP-AND-ASK (the mutation already happened – the report must then
     lead with the rollback command:
     `cp {{ store_backup }} "$STORE" && entire brain memories sync`).
     Recall probe: pick one KEEP fact, run
