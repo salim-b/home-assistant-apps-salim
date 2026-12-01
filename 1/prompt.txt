@@ -1,0 +1,14 @@
+Regarding the `KNOWLEDGE.md` section you touched:
+
+> When changing this setup, apply the rulesets (and "Allow auto-merge") *before* flipping `platformAutomerge` on:
+
+This is not actually true, I think. `platformAutomerge` is already on and was so when #64 became green and no repo rulesets or branch protection rules were set, yet #64 didn't auto-merge.
+
+---
+
+Regarding the `KNOWLEDGE.md` section you touched:
+
+> When changing this setup, apply the rulesets (and "Allow auto-merge") *before* flipping `platformAutomerge` on: with the config live first, GitHub merges auto-merge-enabled PRs while the required
+contexts don't exist yet
+
+This is not actually true, I think. `platformAutomerge` is already on and was so when #64 became green and no repo rulesets or branch protection rules were set, yet #64 didn't auto-merge.
