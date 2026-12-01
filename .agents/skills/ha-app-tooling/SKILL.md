@@ -74,11 +74,11 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   and exclusions; its fixes supersede the lint fixer's, so the two pre-commit steps converge in either order (probed ryl
   0.29.0).
 - `.ryl.toml` has no `extends`, so it inlines the `default` preset (ryl enables no rules by default) with this repo's
-  overrides applied. The override whys: `line-length` at 140/warning because app config descriptions/translations use
-  long lines intentionally and Renovate pins action refs to full commit SHAs with a version comment (single-line by YAML
-  grammar, impossible to wrap); `truthy.check-keys = false` because GitHub Actions workflows key their triggers on
-  `on:`; `document-start` off because HA app files use no leading `---`; `.mise/locks/**` excluded (machine-generated
-  minified aube blobs with unwrappable URLs, not prose to lint).
+  overrides applied. The override whys: `line-length` at 120/warning, consistent with the other text formats' width
+  (tombi `line-width = 120`) and possible since the Actions lockfile replaced the unwrappable single-line digest pins;
+  `truthy.check-keys = false` because GitHub Actions workflows key their triggers on `on:`; `document-start` off because
+  HA app files use no leading `---`; `.mise/locks/**` excluded (machine-generated minified aube blobs with unwrappable
+  URLs, not prose to lint).
 - Config is TOML with `[lint.rules]` (`[rules]` is deprecated as of ryl 0.26). A rule with an option table must not also
   appear as a `"<name>" = "enable"` string in the same table – TOML duplicate key, ryl exits `2` loudly.
 
