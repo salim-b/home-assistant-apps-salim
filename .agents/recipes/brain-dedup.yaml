@@ -15,6 +15,10 @@ parameters:
     input_type: string
     requirement: required
     description: Path of the pre-dedup store backup (a cp of store.json) – rollback point if the pass must be undone
+  - key: report_file
+    input_type: string
+    requirement: required
+    description: Literal path of the verdict report to write – the caller greps its first line
 settings:
   # The copy-paste step commands keep a typical run near ~15 turns; 80 is headroom for delegate
   # re-runs and audit noise – on exhaustion the run ends without a report and the task fails safe.
@@ -56,8 +60,8 @@ instructions: |
   Counting: the CLI's own counts (status, sync) treat candidates as live – this recipe counts the
   same way; "live" means status != retracted (active or candidate).
 
-  Report file: {{ delta_file }} with a `.txt` suffix replaced by `.dedup-report.md`
-  (deterministic – the caller greps its first line). Its first line is exactly
+  Report file: {{ report_file }} – the literal path from the caller; write it exactly there, no
+  path arithmetic of your own (the caller greps the file's first line). That line is exactly
   `VERDICT: OK` or `VERDICT: STOP-AND-ASK: <one-line reason>`.
 
   STEP 1 – Baseline, delta load and inventory in one command. Run it exactly as given (the store

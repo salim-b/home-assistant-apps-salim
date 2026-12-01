@@ -134,7 +134,7 @@ fi
 ## same delta file is safe (already-retracted ids surface as ALREADY-RETRACTED).
 warn_stale() { # warn_stale <delta-file> <ts> <reason>
   say "WARNING: $3: $1 – re-run the dedup pass manually:" >&2
-  say "  GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$1' --params 'store_backup=/tmp/store-backup-$2-pre-dedup.json' --no-session" >&2
+  say "  GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$1' --params 'store_backup=/tmp/store-backup-$2-pre-dedup.json' --params 'report_file=${1%.txt}.dedup-report.md' --no-session" >&2
 }
 for stale in /tmp/brain-delta-[0-9]*.txt; do
   [ -f "$stale" ] || continue
@@ -248,6 +248,7 @@ if [ "$delta_count" -gt 0 ]; then
   if ! GOOSE_MODE=auto goose run --recipe "$RECIPE" \
     --params "delta_file=$delta_file" \
     --params "store_backup=$PRE_DEDUP_BAK" \
+    --params "report_file=$report" \
     --no-session; then
     rc=1
     say "ERROR: brain-dedup recipe run failed (goose exit != 0)" >&2
@@ -267,7 +268,7 @@ if [ "$delta_count" -gt 0 ]; then
           say "ERROR: dedup verdict: $verdict" >&2
           say "       report: $report" >&2
           say "       re-run the pass manually once resolved (safe – already-retracted ids surface as ALREADY-RETRACTED):" >&2
-          say "         GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$delta_file' --params 'store_backup=$PRE_DEDUP_BAK' --no-session" >&2
+          say "         GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$delta_file' --params 'store_backup=$PRE_DEDUP_BAK' --params 'report_file=$report' --no-session" >&2
           say "       if the stop happened after mutations, the report leads with the restore command – follow it" >&2
           ;;
         *)
