@@ -1,0 +1,21 @@
+What files from the current working directory are automatically loaded into your context when a fresh session begins, i.e. already present in your context right now? I reckon the full `AGENTS.md` plus an index of the available `.agents/skills/*`? Anything else, like e.g. `README.md`?
+
+---
+
+Am I right in assuming that there's also some index/tree of all filenames and directories in the working tree in your context?
+
+---
+
+Ok. Since `AGENTS.md` is always in the context I think we should treat it most sensitively with regards to context hygiene and really make sure it offers an ideal balance between size on the one hand and scope/substance on the other hand. Any suggestions for improvements?
+
+---
+
+The first point, compressing the embedded agent guide, is out of scope – the file is inherited/synced verbatim from upstream.
+
+Points 2–4 are good suggestions, I like them implemented.
+
+But first: Is there anything crucial that is currently *missing* from our `AGENTS.md`?
+
+---
+
+Ok, please implement points 2–4 from before plus the first one-liner ("The vendored/read-only status of `.entire/agent-guide.md` is unrecorded"). The second one ("No guardrail saying the file is injected whole") I don't want.
