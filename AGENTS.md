@@ -82,8 +82,9 @@ that only restates a doc section is noise, not knowledge.
 - Facts must be device-generic: never personal setup details (hostnames, IPs, drive labels, topology).
 - Human review surfaces: `entire brain memories files|outline|tree` (Markdown export, hierarchy), `dash`, `verify`,
   `vitality`.
-- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work
-  (`remember`/`retract`/`gc`).
+- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work:
+  `entire brain remember` (top-level), `entire brain memories retract <id>` and `entire brain memories gc` (both nested
+  under `memories` – there are no top-level `retract`/`gc` subcommands).
 
 ## Skills
 
