@@ -1,0 +1,17 @@
+Why hasn't https://github.com/salim-b/home-assistant-apps-salim/pull/64 been auto-merged yet now that all checks are green? I'd like to understand.
+
+---
+
+Yes, please apply the documented protection rule via the API (use the `gh` CLI). Give it a short and precise name.
+
+---
+
+Drop the brain record again – I think I've never actually enabled the branch protection rule in the repo settings (probably forgotten).
+
+---
+
+If I'd want to convert the branch protection rule to a repository rule with a `name`, what would be a good short and precise name?
+
+---
+
+You tripped over a botched `entire brain retract` subcommand while it must be `entire brain memories retract` – should we improve our documentation/instructions with the actual command?
