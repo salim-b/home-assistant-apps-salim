@@ -16,7 +16,9 @@ parameters:
     requirement: required
     description: Path of the pre-dedup store backup (a cp of store.json) – rollback point if the pass must be undone
 settings:
-  max_turns: 40
+  # ~18 turns suffice when the per-id steps run batched (see TOOL RULES); 80 is headroom for audit
+  # noise, XCHECK resolution and delegate re-runs – on exhaustion the run ends without a report.
+  max_turns: 80
 extensions:
   - type: builtin
     name: developer
@@ -41,6 +43,8 @@ instructions: |
   TOOL RULES: Work through shell commands (developer tools); jq is required. NEVER call
   `entire brain distill` (the caller owns distillation) and never run `goose` yourself. The only
   mutating commands you may run are the retracts and the sync/gc pair in step 7 – exactly there.
+  Batch per-id work: the step 1 verification, the step 2 inventory and the step 7 retracts are
+  each one shell loop over all ids – never one command per id; the turn budget is finite.
 
   Store paths – derive them, never hardcode:
     BRAIN=$(entire brain status --json | jq -r '.brain.path') ; STORE="$BRAIN/facts/store.json"
@@ -88,7 +92,10 @@ instructions: |
     STEP 3 verbatim (taxonomy + guard rules + the SCOPE GUARD). Delegates write verdict lines,
     one per fact (`<id> KEEP` or `<id> RETRACT-noise|-dup|-doc <extras>`), APPEND-ONLY to
     distinct temp files under /tmp, and do nothing else. No delegate may write to $STORE or run
-    mutating commands. Merge the slices, resolving `XCHECK` cross-references (a RETRACT-dup
+    mutating commands. Before merging, verify each verdict file covers its slice's ids exactly
+    once (a delegate that derailed or exhausted its turns leaves gaps – re-run that delegate
+    once; a slice still not covered afterwards is a STOP-AND-ASK condition). Then merge,
+    resolving `XCHECK` cross-references (a RETRACT-dup
     whose canon is itself retracted in the same pass is re-pointed at the surviving canon, or
     downgraded to KEEP when no survivor preserves its content).
 

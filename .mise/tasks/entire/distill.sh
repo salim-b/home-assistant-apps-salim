@@ -115,6 +115,19 @@ if [ "$ONE_SESSION" != "" ]; then
   fi
 fi
 
+## Recovery surface: a dedup pass that died mid-recipe (crash, turn exhaustion) leaves a delta
+## file without a report – its facts are distilled but never hygiene-checked, and their sessions
+## no longer appear in P. Surface that instead of letting the gap pass silently; a manual re-run
+## over the same delta file is safe (already-retracted ids surface as ALREADY-RETRACTED).
+for stale in /tmp/brain-delta-[0-9]*.txt; do
+  [ -f "$stale" ] || continue
+  [ -f "${stale%.txt}.dedup-report.md" ] && continue
+  stale_ts="${stale#/tmp/brain-delta-}"
+  stale_ts="${stale_ts%.txt}"
+  say "WARNING: stale delta without a dedup report: $stale (facts distilled but never hygiene-checked) – re-run the pass manually:" >&2
+  say "  GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$stale' --params 'store_backup=/tmp/store-backup-$stale_ts-pre-dedup.json' --no-session" >&2
+done
+
 ## Step 3 – guard.
 if [ "$DRY_RUN" = "true" ]; then
   if [ "$ONE_SESSION" != "" ]; then
