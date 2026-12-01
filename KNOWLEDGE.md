@@ -607,13 +607,16 @@ every sync). hk passes staged files explicitly, bypassing the tools' own config 
 
 ## CI: Branch protection and platform-native automerge
 
-`main` is branch-protected with required status checks (no review requirement, admin bypass on). Dependency-bump PRs
-merge via GitHub's **native auto-merge**: `.github/renovate.json` sets `platformAutomerge: true`, the repository setting
-"Allow auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is
-green on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the
-*only* merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub
-docs' own warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
-`Lint app <name>` leg), or dropping a check needs the same change in the protection rule.
+`main` is protected by two repository rulesets, both granting the repository admin role bypass (always).
+`main-required-checks` carries the status gate: required status checks with no review requirement, every context pinned
+to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules` carries the
+integrity rules – deletion, non-fast-forward and linear-history enforcement. Dependency-bump PRs merge via GitHub's
+**native auto-merge**: `.github/renovate.json` sets `platformAutomerge: true`, the repository setting "Allow auto-merge"
+is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green on the PR
+head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only* merge gate in
+this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own warning) – so
+the required set below must stay in sync with the workflows: renaming a job, adding an app (its `Lint app <name>` leg),
+or dropping a check needs the same change in the `main-required-checks` ruleset.
 
 Required set (contexts are the job `name:` strings):
 
@@ -628,15 +631,16 @@ Required set (contexts are the job `name:` strings):
   supply-chain review of action bumps"), `Build <app>` (dynamic matrix names; skipped legs never report), the
   apk-bump/publish-reconcile/skills-update workflows (post-merge or scheduled only).
 
-Protection specifics: `strict: false` – no "require branches up to date". With it on, every merge invalidates every
-other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without it, a PR's CI certifies its
-head against the `main` of that moment and the merge lands on a newer tip. Accepted trade for dependency bumps:
-file-disjoint updates re-validated against a slightly newer tip add no signal (per-dep rationale in renovate.json's rule
-descriptions). `required_linear_history: true` keeps the `automergeStrategy: rebase` property (one conventional commit
-per bump, no merge bubbles; GitHub replays the branch's single commit onto the tip at merge time).
-`rebaseWhen: conflicted` keeps Renovate from force-push-rebasing behind-but-clean branches: green check runs stay
-attached to the unchanged head, so a batch opens in one window and drains in parallel – the apk-bump nudge's explicit
-`@renovate rebase` comments still force rebase when the Alpine index race requires fresh runs.
+Protection specifics: `strict_required_status_checks_policy: false` – no "require branches up to date". With it on,
+every merge invalidates every other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without
+it, a PR's CI certifies its head against the `main` of that moment and the merge lands on a newer tip. Accepted trade
+for dependency bumps: file-disjoint updates re-validated against a slightly newer tip add no signal (per-dep rationale
+in renovate.json's rule descriptions). `main-basic-rules`' `required_linear_history` rule keeps the
+`automergeStrategy: rebase` property (one conventional commit per bump, no merge bubbles; GitHub replays the branch's
+single commit onto the tip at merge time). `rebaseWhen: conflicted` keeps Renovate from force-push-rebasing
+behind-but-clean branches: green check runs stay attached to the unchanged head, so a batch opens in one window and
+drains in parallel – the apk-bump nudge's explicit `@renovate rebase` comments still force rebase when the Alpine index
+race requires fresh runs.
 
 Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich) on every manager's rules EXCEPT
 apk – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class ones automerge, on the next Renovate run
@@ -645,10 +649,13 @@ creation outside the window, so a missed run pushes a whole week's other bumps o
 open Sunday evening, required checks run in parallel, releases already old enough for the release-age floor (§"CI:
 Renovate release-age floor") merge before Monday 8am, younger ones automerge mid-week once their floor elapses; apk PRs
 bypass the batch entirely. `automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should
-still land instead of waiting a week. When changing this setup, apply the protection rule (and "Allow auto-merge")
-*before* flipping `platformAutomerge` on: with the config live first, GitHub merges auto-merge-enabled PRs while the
-required contexts don't exist yet, and heads that predate a newly required context can never report it – they must be
-merged or rebased before the rule applies.
+still land instead of waiting a week. When changing this setup, apply the rulesets (and "Allow auto-merge") *before*
+flipping `platformAutomerge` on. The GitHub-side wait exists only for an *armed* PR: with no required contexts, GitHub
+merges an armed PR the moment Renovate arms it – even while its checks are still pending or yet to start – so in that
+window Renovate's own observed-green is the only validation. Arming is Renovate's act: at its run cadence, and only once
+its own conditions pass (release-age floor, observed green checks) – a green but unarmed PR merges nothing, however live
+`platformAutomerge` is, until the next run arms it. And once a required context is added, heads that predate it can
+never report it – they must be merged or rebased before the rule applies.
 
 ## CI: Renovate release-age floor
 
