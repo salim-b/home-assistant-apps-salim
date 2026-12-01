@@ -701,9 +701,10 @@ reusable-workflow calls are not lockable (upstream: github/gh-actions-lock#179).
   `constraints.ghActionsLock`, which Renovate passes verbatim to `gh extension install --pin` (resolveToolConstraint
   returns a configured non-empty string unvalidated; verified against Renovate's source, 2026-12-01).
 - The `helpers:pinGitHubActionDigests` preset is gone: the github-actions manager regenerates the lockfile once per
-  update branch after writing the updated workflow, keeping every other pin as locked. Floating refs stay floating in
-  the workflow text but freeze at their recorded commit at runtime once onboarded – none exist today; the
-  `home-assistant/**` float policy would need its workflows kept off the lockfile if it were ever exercised.
+  update branch after writing the updated workflow, keeping every other pin as locked. Floating refs are not tolerated
+  anywhere – the lint gate's `unpinned-uses` policies (`'*': hash-pin` in both linter configs, no per-org exceptions)
+  fail a branch ref without a lockfile entry, so a floating ref is a gate error rather than a policy exception; and once
+  onboarded, a branch ref would freeze at its recorded commit at runtime anyway.
 - Upstream drift (a moved tag, a replaced repository, a commit on no branch or tag) produces no Renovate PR – no version
   change, no update. `.github/workflows/lockfile-drift.yaml` runs jactionlint's online `actions-lock-drift` rule (plus
   the offline `actions-lock` sync rule) daily on main; the offline rules also run in the hk lint gate on every PR.

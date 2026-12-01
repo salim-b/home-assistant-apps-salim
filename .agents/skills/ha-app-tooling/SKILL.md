@@ -168,9 +168,10 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   profile `default` = actionlint's correctness checks plus the zizmor-parity regular-persona rules (`pedantic` adds
   auditor-persona noise); it replicates every zizmor audit as a same-ID rule, so the gate runs both deliberately: zizmor
   keeps what jactionlint lacks (confidence grading, pre-commit/repo-slug auditing, LSP mode, its own zizmor.yml config)
-  and jactionlint's parity target lags zizmor releases. Its `unpinned-uses` policy and `.github/zizmor.yml` mirror
-  `.github/renovate.json`: `home-assistant/*` may float on a branch (the home-assistant org's actions), everything else
-  must be digest-pinned – keep all three in sync when adding actions.
+  and jactionlint's parity target lags zizmor releases. Its `unpinned-uses` policy and `.github/zizmor.yml` agree on the
+  pin invariant: every remote `uses:` must be hash-pinned or covered by `.github/workflows/actions.lock` (jactionlint's
+  `actions-lock` option, default on; zizmor is lockfile-aware since v1.32.0) – keep both configs in sync when changing
+  the policy.
 - The hk `zizmor` step runs `zizmor -qq --no-progress`; `-qq` trims zizmor's tracing noise (version banner, per-file
   completion notices, the offline-mode notice and the YAML-anchors beta notice – anchors are used by design). Findings
   render regardless of verbosity, so the gate's verdict is unaffected. Its mode follows the environment: a
