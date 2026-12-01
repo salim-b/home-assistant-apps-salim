@@ -1,0 +1,8 @@
+{
+  "tool_use_id": "01a233fd-edae-7d42-898f-cabb9dc49c12",
+  "agent_id": "01a233fd-edae-7d42-898f-cabb9dc49c12",
+  "subagent_type": "default",
+  "started_at": "2026-12-02T00:43:29.273952293+01:00",
+  "completed_at": "2026-12-02T00:43:53.083358574+01:00",
+  "transcript_unavailable_reason": "transcript path unresolvable"
+}
