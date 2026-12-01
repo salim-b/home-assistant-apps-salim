@@ -138,6 +138,9 @@ warn_stale() { # warn_stale <delta-file> <ts> <reason>
 }
 for stale in /tmp/brain-delta-[0-9]*.txt; do
   [ -f "$stale" ] || continue
+  ## An empty delta carries nothing to hygiene-check (defensive – current task runs no longer
+  ## write one, older ones may have).
+  [ -s "$stale" ] || continue
   stale_ts="${stale#/tmp/brain-delta-}"
   stale_ts="${stale_ts%.txt}"
   ## Only the delta file itself (ts = digits plus the 'T' separator); the recipe's artifact
@@ -223,10 +226,16 @@ after_ids="$(jq -r '.records[] | select(.status != "retracted") | .id' "$STORE" 
 delta_file="/tmp/brain-delta-$ts.txt"
 comm -13 <(printf '%s\n' "$before_ids") <(printf '%s\n' "$after_ids") >"$delta_file"
 delta_count="$(sed '/^$/d' "$delta_file" | wc -l)"
-PRE_DEDUP_BAK="/tmp/store-backup-$ts-pre-dedup.json"
-cp "$STORE" "$PRE_DEDUP_BAK"
-say "delta: $delta_count new active fact(s) -> $delta_file"
-say "pre-dedup store backup: $PRE_DEDUP_BAK"
+if [ "$delta_count" -eq 0 ]; then
+  ## An empty delta must not linger: the recovery loop would flag it as report-less forever.
+  rm -f "$delta_file"
+  say "delta: empty – nothing new to hygiene-check"
+else
+  say "delta: $delta_count new active fact(s) -> $delta_file"
+  PRE_DEDUP_BAK="/tmp/store-backup-$ts-pre-dedup.json"
+  cp "$STORE" "$PRE_DEDUP_BAK"
+  say "pre-dedup store backup: $PRE_DEDUP_BAK"
+fi
 
 ## Step 6 – dedup/hygiene pass over the delta only, headless. --no-session skips goose's own
 ## session file but not entire's recording (the wrapper records every goose run) – the dedup

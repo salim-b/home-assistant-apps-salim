@@ -101,31 +101,37 @@ instructions: |
     canonical for what/how; the brain keeps why/provenance – a fact that records WHY is never
     doc-redundant.
 
-  STEP 3 – Classify. Working set of ten or fewer facts: classify them yourself (the inventory is
+  STEP 3 – Classify. First remove any pass artifacts a dead earlier attempt on this delta may
+    have left – they describe an abandoned attempt:
+      rm -f "{{ delta_file }}".verdicts-*.txt "{{ delta_file }}".proposals.txt "{{ delta_file }}".audit.txt
+    Working set of ten or fewer facts: classify them yourself (the inventory is
     already in your context – verify any `DOC:`/`CANON:` claim with your own greps first) and
     write the verdict lines to "{{ delta_file }}.verdicts-1.txt". Bigger sets: classifier
     delegates – eleven to forty facts: one delegate, writing "{{ delta_file }}.verdicts-1.txt";
-    more than forty: two slices, one delegate each, writing "{{ delta_file }}.verdicts-1.txt" and
-    "{{ delta_file }}.verdicts-2.txt". Give
-    each delegate the inventory file, the verdict-line format and STEP 2 verbatim (taxonomy +
-    guard rules + the SCOPE GUARD). Verdict line, one per fact: `<id> KEEP` or
+    more than forty: two slices, one delegate each (deterministic split: first half / second
+    half of the inventory), writing "{{ delta_file }}.verdicts-1.txt" and
+    "{{ delta_file }}.verdicts-2.txt". Give each delegate its slice's inventory lines, the
+    verdict-line format and STEP 2 verbatim (taxonomy + guard rules + the SCOPE GUARD). Verdict
+    line, one per fact: `<id> KEEP` or
     `<id> RETRACT-noise|-dup|-doc <extras>` – APPEND-ONLY files, and delegates do nothing else
     (no store writes, no mutating commands). Before merging, verify each verdict file covers its
     slice's ids exactly once (a delegate that derailed or exhausted its turns leaves gaps –
-    re-run that delegate once; a slice still not covered afterwards is a STOP-AND-ASK condition).
+    re-run that delegate once over just the missing ids; a slice still not covered afterwards is
+    a STOP-AND-ASK condition).
     Then merge, resolving `XCHECK` cross-references (a RETRACT-dup whose canon is itself
     retracted in the same pass is re-pointed at the surviving canon, or downgraded to KEEP when
     no survivor preserves its content).
 
   STEP 4 – Audit every proposed retraction (one auditor delegate; no proposals skips this step).
-    Write the merged proposals to "{{ delta_file }}.proposals.txt", fetch their served counts
-    (no receipt means served 0) and include them; give the auditor that file plus
-    STEP 2 verbatim. It appends one verdict per proposal to "{{ delta_file }}.audit.txt": CONFIRM
-    or UNDO with a reason of at most 150 characters; default UNDO when unsure – over-retraction
-    is the failure mode, and a proposal without an audit verdict counts as UNDO. Independently
-    re-verify each `DOC:` hit and each `CANON:` reference with
-    your own greps/reads; never trust the classifier's verification. Served counts, one call per
-    proposal id (a memory with no receipt has served 0):
+    Merge the proposals, fetch each one's served count (no receipt means served 0), then write
+    "{{ delta_file }}.proposals.txt" with one line per proposal:
+    `<id> <RETRACT-kind> served=<n> <one-line reason>`. Give the auditor that file plus STEP 2
+    and the SCOPE GUARD verbatim. It appends one line per proposal to
+    "{{ delta_file }}.audit.txt": `<id> CONFIRM|UNDO <reason of at most 150 characters>`;
+    default UNDO when unsure – over-retraction is the failure mode, and a proposal without an
+    audit verdict counts as UNDO. Independently re-verify each `DOC:` hit and each `CANON:`
+    reference with your own greps/reads; never trust the classifier's verification. Served
+    counts, one call per proposal id (a memory with no receipt has served 0):
       for id in <proposal ids>; do
         n="$(entire brain memories vitality --json --compact --memory "$id" | jq -r '(.facts[0].served // 0)')"
         echo "served=$n $id"
@@ -151,27 +157,34 @@ instructions: |
     added facts to the hosted store; convergence itself is verified in step 7.
 
   STEP 7 – Verify, then report.
-    Counts, one command (quote the post-mutation values when step 6 ran):
+    Counts, one call (quote the post-mutation values when step 6 ran):
+      BRAIN=$(entire brain status --json | jq -r '.brain.path') ; STORE="$BRAIN/facts/store.json"
       jq -r '"live=\([.records[] | select(.status != "retracted")] | length) total=\(.records | length)"' "$STORE"
-    Invariants: live_after == live_before - retracted_count and total unchanged (retraction flips
-    status, it adds no records); with no confirmed retractions (retracted_count = 0) the counts
-    must still equal the baseline. The last sync must report convergence: added=0 changed=0
-    (quote it; earlier syncs may legitimately push the distill's adds and the retraction changes
-    – if not yet converged, sync again, at most three in total). Its unchanged count follows the
-    CLI's live counting, so it may exceed the strict store count. A violated invariant is
-    reported as STOP-AND-ASK (the mutation already happened – the report must then
-    lead with the rollback command:
-    `cp {{ store_backup }} "$STORE" && entire brain memories sync`).
+    Invariants: live_after == live_before - retracted_count (count the retracts that actually
+    succeeded – RETRACT-FAILED lines are failures, not retractions) and total unchanged
+    (retraction flips status, it adds no records); with no confirmed retractions
+    (retracted_count = 0) the counts must still equal the baseline. The last sync must report
+    convergence: added=0 changed=0 (quote it; earlier syncs may legitimately push the distill's
+    adds and the retraction changes – if not yet converged, sync again, at most three in total).
+    Its unchanged count follows the CLI's live counting, so it may exceed the strict store
+    count. A violated invariant is reported as STOP-AND-ASK (the mutation already happened – the
+    report must then lead with the rollback command, the store path spelled out because whoever
+    runs it has no shell state:
+    `cp {{ store_backup }} /full/literal/path/to/store.json && entire brain memories sync`).
     Recall probe: pick one KEEP fact, run
       entire brain recall "<a distinctive fragment of its text>" --json | jq -r '.facts[].id'
     and report whether the seed id appears (PASS/WARN – ranking may legitimately miss; a WARN is
     reported, not fatal).
-    Hygiene greps over live (active or candidate) fact texts – every pattern must be zero-hit:
-      jq -r '.records[] | select(.status != "retracted") | .text' "$STORE" |
+    Hygiene greps over the delta's live fact texts – every pattern must be zero-hit:
+      BRAIN=$(entire brain status --json | jq -r '.brain.path') ; STORE="$BRAIN/facts/store.json"
+      jq -r --rawfile delta "{{ delta_file }}" '
+        ($delta | split("\n") | map(select(length > 0))) as $ids |
+        .records[] | select(.status != "retracted" and (.id | IN($ids[]))) | .text' "$STORE" |
         grep -n -E -e '192\.168\.' -e '[0-9a-f]{8}_hd-idle' -e 'ghp_[A-Za-z0-9]' -e 'github_pat_' \
              -e 'AKIA[A-Z0-9]' -e 'sk-[A-Za-z0-9]'
-    (personal IPs/hostnames and token shapes must never live in the store; a hit means a store
-    hygiene failure – report it under a STOP-AND-ASK verdict with the rollback command).
+    (a hit means the fresh facts carry personal IPs/hostnames or token shapes; report it under a
+    STOP-AND-ASK verdict naming the offending ids – the human retracts them, a restore does not
+    remove them).
     Report body: the retraction list grouped by reason (id + one-line reason each), the
     ALREADY-RETRACTED ids, a watchlist of facts kept with reservations, probe and grep results,
     the captured step 6 outputs, and the before/after counts. Final message: a compact summary
