@@ -12,6 +12,9 @@
     "mise",
     "custom.regex"
   ],
+  "constraints": {
+    "ghActionsLock": "v0.5.1"
+  },
   "platformAutomerge": true,
   "prHourlyLimit": 0,
   "prConcurrentLimit": 50,
@@ -49,6 +52,21 @@
       "depNameTemplate": "hk",
       "packageNameTemplate": "jdx/hk",
       "extractVersionTemplate": "^v(?<version>\\S+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The gh-actions-lock extension version, owned in two places that must move together: the gh tool's postinstall pin in mise.toml installs it locally (the GitHub Actions workflow lockfile tooling – it generates and verifies .github/workflows/actions.lock), and the top-level constraints.ghActionsLock tells the hosted Renovate app which version to install in its sandbox before regenerating the lockfile on update branches. One manager owns both spellings so a bump folds mise.toml and this file into one branch/PR – same depName, datasource and currentValue, the hk pair pattern. Both places keep the release tag's v prefix: Renovate passes the constraint verbatim to `gh extension install --pin` (resolveToolConstraint returns a configured non-empty string unvalidated, verified against Renovate's source, 2026-12-01) and --pin resolves a tag. Manual review instead of automerge: the lockfile schema is still pre-1.0 and CI never runs the extension, so the release notes are the only review a bump gets. A pin bump takes effect locally at the next mise install/use (postinstall when = always) and in Renovate at its next sandbox install.",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/",
+        "/\\.github/renovate\\.json$/"
+      ],
+      "matchStrings": [
+        "gh-actions-lock --pin (?<currentValue>v\\d+\\.\\d+\\.\\d+)",
+        "\"ghActionsLock\": \"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "gh-actions-lock",
+      "packageNameTemplate": "github/gh-actions-lock"
     }
   ],
   "packageRules": [
@@ -208,6 +226,23 @@
       ],
       "automerge": true,
       "automergeStrategy": "rebase"
+    },
+    {
+      "description": "gh-actions-lock extension pin (custom.regex): weekly Monday cadence – every manager except apk batches in the dependency strip (repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"), and both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName, so a schedule mismatch would open one-sided desync PRs on off-Monday runs – same rationale as the hk pair. Stays manual: the custom.regex manager rule above explains why. Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "gh-actions-lock"
+      ],
+      "addLabels": [
+        "github_actions",
+        "mise_tools"
+      ],
+      "schedule": [
+        "after 8pm on sunday",
+        "before 8am on monday"
+      ]
     },
     {
       "description": "Automerge minor and patch updates of the digest-pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub digest-pinned action the PR-path workflows execute (lint, apk-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on a 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain digest-pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – the branch-following helpers under it float (see the pinDigests rule) and never produce digest bumps; home-assistant/builder is digest-pinned but stays manual (see below). Digest pinning stays; majors keep human review (runtime switches such as node20 → node24 ride major bumps); digest-typed updates (a ref repointed without a release) stay manual for every action – precisely the supply-chain signal a human should review. Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
