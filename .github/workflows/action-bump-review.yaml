@@ -101,9 +101,9 @@ jobs:
           # after `@` on a `uses:` line therefore passes mechanical ref
           # rewrites of any pin, while any other change to the file – new
           # steps, changed arguments, a dropped guard – is tampering. A ref
-          # left without a lockfile entry cannot float through: GitHub
-          # rejects un-locked dependencies of an onboarded workflow, and the
-          # lint gate's jactionlint actions-lock rule rejects the desync.
+          # left without a lockfile entry cannot float through: the runtime
+          # and the lint gate reject it (facts: root KNOWLEDGE.md §"CI:
+          # GitHub Actions workflow lockfiles").
           sanitize() {
             # A revision predating this file (dispatch on an older PR) yields
             # empty output on both sides and passes the comparison.
@@ -157,14 +157,19 @@ jobs:
           # move entries (tag ref and commit together); a commit that moves
           # without its ref, or a non-SHA-1 commit value, is exactly the
           # signal a human should see and fails closed.
-          lockfile_absent=0
-          for rev in "$BASE" "$HEAD"; do
-            if ! git cat-file -e "$rev:.github/workflows/actions.lock" 2>/dev/null; then
-              lockfile_absent=1
+          lockfile=.github/workflows/actions.lock
+          absent_base=0 absent_head=0
+          git cat-file -e "$BASE:$lockfile" 2>/dev/null || absent_base=1
+          git cat-file -e "$HEAD:$lockfile" 2>/dev/null || absent_head=1
+          if ((absent_base || absent_head)); then
+            if ((absent_base && absent_head)); then
+              absent_at="both"
+            elif ((absent_head)); then
+              absent_at="head"
+            else
+              absent_at="base"
             fi
-          done
-          if ((lockfile_absent)); then
-            echo "lockfile_absent=1" >> "$GITHUB_OUTPUT"
+            echo "absent_at=$absent_at" >> "$GITHUB_OUTPUT"
             : > "$scratch/entries.tsv"
           else
             # Emit one `key<TAB>ref<TAB>commit<TAB>class` row per dependency
@@ -191,14 +196,14 @@ jobs:
               "$scratch/old-entries.tsv" "$scratch/new-entries.tsv" "$scratch/entries.tsv"
           fi
 
-      - name: Review bumped actions
+      - name: Review lockfile entry changes
         id: review
         env:
           BASE: ${{ steps.target.outputs.base }}
           PR_NUMBER: ${{ steps.target.outputs.pr }}
           MODEL_OVERRIDE: ${{ inputs.model }}
           GITHUB_TOKEN: ${{ github.token }}
-          COLLECT_LOCKFILE_ABSENT: ${{ steps.collect.outputs.lockfile_absent }}
+          COLLECT_ABSENT_AT: ${{ steps.collect.outputs.absent_at }}
         run: |
           set -euo pipefail
           scratch="$RUNNER_TEMP"
@@ -222,12 +227,23 @@ jobs:
           idx=0
 
           if [[ ! -s "$entries" ]]; then
-            if [[ "$COLLECT_LOCKFILE_ABSENT" == "1" ]]; then
-              note='.github/workflows/actions.lock is absent at the base or head revision –'
-              note+=' nothing to review (transitional revision predating the lockfile).'
-            else
-              note='No lockfile entry changes between base and head – nothing to review.'
-            fi
+            case "$COLLECT_ABSENT_AT" in
+              both)
+                note='.github/workflows/actions.lock is absent at the base and head revisions –'
+                note+=' nothing to review (a revision predating the lockfile).'
+                ;;
+              head)
+                note='.github/workflows/actions.lock is deleted in the head revision – nothing to'
+                note+=' review (the lint gate rejects its removal).'
+                ;;
+              base)
+                note='.github/workflows/actions.lock is absent at the base revision – nothing to'
+                note+=' review (the pull request introduces the lockfile).'
+                ;;
+              *)
+                note='No lockfile entry changes between base and head – nothing to review.'
+                ;;
+            esac
             {
               echo "> $note"
               echo
@@ -265,7 +281,7 @@ jobs:
                   {
                     echo "### $idx. \`$slug\`"
                     echo
-                    echo "- ℹ️ Action reference removed (\`$old\`); informational only."
+                    echo "- ℹ️ Lockfile entry removed (\`$old\`); informational only."
                   } > "$section"
                   ;;
                 malformed)
@@ -409,7 +425,8 @@ jobs:
                   ;;
               esac
               if [[ "$bstatus" == "removed" ]]; then
-                printf '%s\t\t\tremoved between the pins; content not reconstructed\n' "$bfile" >> "$blob_manifest"
+                printf '%s\t\t\tremoved between the recorded commits; content not reconstructed\n' \
+                  "$bfile" >> "$blob_manifest"
                 continue
               fi
               if [[ -z "$bsha" ]]; then
@@ -454,7 +471,8 @@ jobs:
 
             # Privilege context: the BASE-revision workflows referencing this
             # action – the triggers and permissions the bumped code runs
-            # under. Deterministic order; capped per file and in file count.
+            # under. The lockfile (which lists every slug) is excluded.
+            # Deterministic order; capped per file and in file count.
             priv="$scratch/priv-$idx.raw"
             : > "$priv"
             priv_count=0
@@ -470,7 +488,10 @@ jobs:
                 echo
               } >> "$priv"
               priv_count=$((priv_count + 1))
-            done < <(git grep -lF "$slug" "$BASE" -- .github/workflows 2>/dev/null | sed -E "s/^$BASE://" || true)
+            done < <(
+              git grep -lF "$slug" "$BASE" -- .github/workflows ':!.github/workflows/actions.lock' \
+                2>/dev/null | sed -E "s/^$BASE://" || true
+            )
 
             # Bounded upstream metadata for the tag/release reality check:
             # newest 100 tags and newest 10 releases; a failed fetch leaves

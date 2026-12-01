@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 VALID_VERDICTS = ("clean", "risky")
-DIGEST = re.compile(r"^[0-9a-f]{40}$")
+SHA1 = re.compile(r"^[0-9a-f]{40}$")
 
 
 def extract(raw_path: str, out_path: str) -> None:
@@ -76,13 +76,13 @@ def classify(old_path: str, new_path: str, out_path: str) -> None:
     key's `owner/repo` part – one slug may hold several entries, e.g. a
     direct tag key plus a digest-keyed transitive entry): entries whose
     commit and class match on both sides are unchanged, and count as
-    `repointed` when their ref moved; leftover entries pair up by ref within
-    their class (`repointed` – a same-ref commit move is a tag repointed
-    without a release, never a Renovate version bump, which moves ref and
-    commit together), and single leftovers per class become `review` rows
-    whose commits feed the upstream compare while any other leftover count
-    becomes `added`/`removed`; a commit that is not a full 40-hex SHA-1 is
-    `malformed` and never pairs. Identical rows deduplicate.
+    `repointed` when their ref set moved; leftover entries pair up by ref
+    within their class (`repointed` – a same-ref commit move is a tag
+    repointed without a release, never a Renovate version bump, which moves
+    ref and commit together), and single leftovers per class become `review`
+    rows whose commits feed the upstream compare while any other leftover
+    count becomes `added`/`removed`; a commit that is not a full 40-hex
+    SHA-1 is `malformed` and never pairs. Identical rows deduplicate.
     """
 
     def load(path: str) -> dict[str, list[tuple[str, str, str]]]:
@@ -100,14 +100,20 @@ def classify(old_path: str, new_path: str, out_path: str) -> None:
     for slug in sorted(set(old) | set(new)):
         o_list, n_list = old.get(slug, []), new.get(slug, [])
         # Malformed commits fail closed and never pair.
-        for _ref, commit, _cls in [e for e in o_list if not DIGEST.fullmatch(e[1])]:
-            rows.append(("malformed", slug, commit, "-"))
-        for _ref, commit, _cls in [e for e in n_list if not DIGEST.fullmatch(e[1])]:
-            rows.append(("malformed", slug, "-", commit))
-        o_good = [e for e in o_list if DIGEST.fullmatch(e[1])]
-        n_good = [e for e in n_list if DIGEST.fullmatch(e[1])]
-        o_by_id = {(commit, cls): ref for ref, commit, cls in o_good}
-        n_by_id = {(commit, cls): ref for ref, commit, cls in n_good}
+        for _ref, commit, _cls in o_list:
+            if not SHA1.fullmatch(commit):
+                rows.append(("malformed", slug, commit, "-"))
+        for _ref, commit, _cls in n_list:
+            if not SHA1.fullmatch(commit):
+                rows.append(("malformed", slug, "-", commit))
+        o_good = [e for e in o_list if SHA1.fullmatch(e[1])]
+        n_good = [e for e in n_list if SHA1.fullmatch(e[1])]
+        o_by_id: dict[tuple[str, str], set[str]] = {}
+        n_by_id: dict[tuple[str, str], set[str]] = {}
+        for ref, commit, cls in o_good:
+            o_by_id.setdefault((commit, cls), set()).add(ref)
+        for ref, commit, cls in n_good:
+            n_by_id.setdefault((commit, cls), set()).add(ref)
         # Same commit and class on both sides: only a moved ref can differ.
         for ident in sorted(set(o_by_id) & set(n_by_id)):
             if o_by_id[ident] != n_by_id[ident]:
