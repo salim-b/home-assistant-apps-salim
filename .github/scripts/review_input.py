@@ -145,11 +145,11 @@ def _release_desc(release: dict) -> str:
 def _tag_release_section(
     tags: object | None, releases: object | None, old: str, new: str, repo: str
 ) -> str:
-    """Render tag/release reality for both digests plus the new release notes.
+    """Render tag/release reality for both recorded commits plus the new notes.
 
     The tags list matches by the commit each tag points to (the endpoint
     dereferences annotated tags – verified against git/git v2.44.0), so a
-    digest match works for both tag styles.
+    commit match works for both tag styles.
     """
     lines = [
         f"Tag and release context for {repo} (newest 100 tags and newest 10 releases searched):"
@@ -174,9 +174,9 @@ def _tag_release_section(
     if releases is None:
         lines.append("(release list unavailable this run)")
 
-    for label, digest in (("previously pinned", old), ("newly pinned", new)):
+    for label, digest in (("previously recorded", old), ("newly recorded", new)):
         names = tag_names_by_sha.get(digest, [])
-        lines.append(f"- {label} digest {digest[:12]}:")
+        lines.append(f"- {label} commit {digest[:12]}:")
         lines.append(
             f"  tags: {', '.join(names)}"
             if names
@@ -472,10 +472,12 @@ def main() -> None:
     )
     enrich_parser.add_argument("--repo", required=True, help="owner/repo of the action")
     enrich_parser.add_argument(
-        "--slug", required=True, help="owner/repo[/path] as referenced"
+        "--slug", required=True, help="owner/repo of the lockfile dependency entry"
     )
-    enrich_parser.add_argument("--old", required=True, help="previously pinned digest")
-    enrich_parser.add_argument("--new", required=True, help="newly pinned digest")
+    enrich_parser.add_argument(
+        "--old", required=True, help="previously recorded commit"
+    )
+    enrich_parser.add_argument("--new", required=True, help="newly recorded commit")
     enrich_parser.add_argument(
         "--out", required=True, help="output path (workspace-relative)"
     )

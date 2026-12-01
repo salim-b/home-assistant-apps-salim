@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Helpers for the AI supply-chain review workflow.
 
-Used by `.github/workflows/action-bump-review.yaml`. `extract` recovers the
-reviewer's JSON verdict object from its raw CLI output – failing closed: any
-output that does not match the verdict contract becomes an `unparsable`
-verdict, which the workflow treats as risky. `render` turns a verdict JSON
-into the Markdown section posted on the pull request.
+Used by `.github/workflows/action-bump-review.yaml`. `classify` diffs two
+revisions' `.github/workflows/actions.lock` dependency entries into review
+entries. `extract` recovers the reviewer's JSON verdict object from its raw
+CLI output – failing closed: any output that does not match the verdict
+contract becomes an `unparsable` verdict, which the workflow treats as
+risky. `render` turns a verdict JSON into the Markdown section posted on
+the pull request.
 """
 
 from __future__ import annotations
@@ -64,47 +66,83 @@ def extract(raw_path: str, out_path: str) -> None:
 
 
 def classify(old_path: str, new_path: str, out_path: str) -> None:
-    """Classify action-pin changes between two revisions into entries.
+    """Classify lockfile entry changes between two revisions into entries.
 
-    Reads `file<TAB>slug<TAB>ref` detail lines from both revisions, groups
-    them per workflow file and slug, and emits one `etype<TAB>slug<TAB>old<TAB>new`
-    row per actual transition: `added`/`removed` when a slug appears on one
-    side only, `review`/`nondigest` for a single ref replacement (by digest
-    shape), and `ambiguous` when a file pins a slug at multiple digests on
-    both sides so the pairing cannot be determined. Identical transitions
-    across files are deduplicated – their upstream compare is the same.
+    Reads `key<TAB>ref<TAB>commit<TAB>class` rows collected from each
+    revision's `.github/workflows/actions.lock` (the commit already stripped
+    of its `sha1-` prefix; class is `direct` when the lockfile's workflows
+    section lists the key, else `transitive`) and emits one
+    `etype<TAB>slug<TAB>old<TAB>new` row per change, grouped per slug (the
+    key's `owner/repo` part – one slug may hold several entries, e.g. a
+    direct tag key plus a digest-keyed transitive entry): entries whose
+    commit and class match on both sides are unchanged, and count as
+    `repointed` when their ref moved; leftover entries pair up by ref within
+    their class (`repointed` – a same-ref commit move is a tag repointed
+    without a release, never a Renovate version bump, which moves ref and
+    commit together), and single leftovers per class become `review` rows
+    whose commits feed the upstream compare while any other leftover count
+    becomes `added`/`removed`; a commit that is not a full 40-hex SHA-1 is
+    `malformed` and never pairs. Identical rows deduplicate.
     """
 
-    def load(path: str) -> dict[tuple[str, str], set[str]]:
-        pins: dict[tuple[str, str], set[str]] = {}
+    def load(path: str) -> dict[str, list[tuple[str, str, str]]]:
+        entries: dict[str, list[tuple[str, str, str]]] = {}
         for line in Path(path).read_text(encoding="utf-8").splitlines():
             if not line:
                 continue
-            file, slug, ref = line.split("\t", 2)
-            pins.setdefault((file, slug), set()).add(ref)
-        return pins
+            key, ref, commit, cls = line.split("\t", 3)
+            slug = key.partition("@")[0]
+            entries.setdefault(slug, []).append((ref, commit, cls))
+        return entries
 
     old, new = load(old_path), load(new_path)
     rows: list[tuple[str, str, str, str]] = []
-    for key in sorted(set(old) | set(new)):
-        slug = key[1]
-        o, n = old.get(key, set()), new.get(key, set())
-        if o == n:
-            continue
-        if not o:
-            rows.append(("added", slug, "-", " ".join(sorted(n))))
-        elif not n:
-            rows.append(("removed", slug, " ".join(sorted(o)), "-"))
-        elif len(o) == 1 and len(n) == 1:
-            ov, nv = min(o), min(n)
-            etype = (
-                "review"
-                if DIGEST.fullmatch(ov) and DIGEST.fullmatch(nv)
-                else "nondigest"
+    for slug in sorted(set(old) | set(new)):
+        o_list, n_list = old.get(slug, []), new.get(slug, [])
+        # Malformed commits fail closed and never pair.
+        for _ref, commit, _cls in [e for e in o_list if not DIGEST.fullmatch(e[1])]:
+            rows.append(("malformed", slug, commit, "-"))
+        for _ref, commit, _cls in [e for e in n_list if not DIGEST.fullmatch(e[1])]:
+            rows.append(("malformed", slug, "-", commit))
+        o_good = [e for e in o_list if DIGEST.fullmatch(e[1])]
+        n_good = [e for e in n_list if DIGEST.fullmatch(e[1])]
+        o_by_id = {(commit, cls): ref for ref, commit, cls in o_good}
+        n_by_id = {(commit, cls): ref for ref, commit, cls in n_good}
+        # Same commit and class on both sides: only a moved ref can differ.
+        for ident in sorted(set(o_by_id) & set(n_by_id)):
+            if o_by_id[ident] != n_by_id[ident]:
+                rows.append(("repointed", slug, ident[0], ident[0]))
+        o_left = [e for e in o_good if (e[1], e[2]) not in n_by_id]
+        n_left = [e for e in n_good if (e[1], e[2]) not in o_by_id]
+        # Leftovers pair by ref within their class.
+        open_n = set(range(len(n_left)))
+        paired_o: list[int] = []
+        for i, oe in enumerate(o_left):
+            j = next(
+                (k for k in open_n if n_left[k][0] == oe[0] and n_left[k][2] == oe[2]),
+                None,
             )
-            rows.append((etype, slug, ov, nv))
-        else:
-            rows.append(("ambiguous", slug, " ".join(sorted(o)), " ".join(sorted(n))))
+            if j is not None:
+                rows.append(("repointed", slug, oe[1], n_left[j][1]))
+                paired_o.append(i)
+                open_n.discard(j)
+        o_rest = [e for i, e in enumerate(o_left) if i not in paired_o]
+        n_rest = [n_left[k] for k in sorted(open_n)]
+        o_by_cls: dict[str, list[tuple[str, str, str]]] = {}
+        n_by_cls: dict[str, list[tuple[str, str, str]]] = {}
+        for entry in o_rest:
+            o_by_cls.setdefault(entry[2], []).append(entry)
+        for entry in n_rest:
+            n_by_cls.setdefault(entry[2], []).append(entry)
+        for cls in sorted(set(o_by_cls) | set(n_by_cls)):
+            oo, nn = o_by_cls.get(cls, []), n_by_cls.get(cls, [])
+            if len(oo) == 1 and len(nn) == 1:
+                rows.append(("review", slug, oo[0][1], nn[0][1]))
+            else:
+                for _ref, commit, _cls in oo:
+                    rows.append(("removed", slug, commit, "-"))
+                for _ref, commit, _cls in nn:
+                    rows.append(("added", slug, "-", commit))
     deduped = list(dict.fromkeys(rows))
     Path(out_path).write_text(
         "".join("\t".join(row) + "\n" for row in deduped), encoding="utf-8"

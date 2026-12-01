@@ -1,8 +1,9 @@
 name: Action bump security review
 
-# AI review of the GitHub Actions bumps Renovate proposes; mechanics and facts:
-# root KNOWLEDGE.md §"CI: AI supply-chain review of action bumps". Shadow phase:
-# the verdict gates nothing yet – bump PRs stay manually merged.
+# AI review of the lockfile entry changes Renovate proposes for GitHub Actions
+# dependencies; mechanics and facts: root KNOWLEDGE.md §"CI: AI supply-chain
+# review of action bumps". Shadow phase: the verdict gates nothing yet – bump
+# PRs stay manually merged.
 
 on:
   pull_request:
@@ -92,22 +93,22 @@ jobs:
             exit 1
           fi
 
-          # Renovate's github-actions manager rewrites a digest bump together
-          # with the pin's trailing version comment and only ever touches
-          # `uses:` pin lines – precisely the change the review assesses
-          # (facts: root `KNOWLEDGE.md` §"CI: AI supply-chain review of action bumps").
-          # Normalizing a digest that is followed only by
-          # whitespace (the version comment) or end of line therefore passes
-          # digest+comment rewrites of any pin, while any other change to the
-          # file – new steps, changed arguments, a dropped guard – is
-          # tampering. A digest repointed to a longer ref (hex extension or
-          # non-hex suffix) or to a floating ref fails to normalize and
-          # trips, failing closed.
+          # Renovate's update PRs regenerate .github/workflows/actions.lock
+          # and rewrite the `uses:` refs it covers (via the gh-actions-lock
+          # extension), touching nothing else in a workflow – precisely the
+          # change the review assesses (facts: root KNOWLEDGE.md §"CI: AI
+          # supply-chain review of action bumps"). Normalizing everything
+          # after `@` on a `uses:` line therefore passes mechanical ref
+          # rewrites of any pin, while any other change to the file – new
+          # steps, changed arguments, a dropped guard – is tampering. A ref
+          # left without a lockfile entry cannot float through: GitHub
+          # rejects un-locked dependencies of an onboarded workflow, and the
+          # lint gate's jactionlint actions-lock rule rejects the desync.
           sanitize() {
             # A revision predating this file (dispatch on an older PR) yields
             # empty output on both sides and passes the comparison.
             git show "$1:.github/workflows/action-bump-review.yaml" 2>/dev/null |
-              sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[0-9a-f]{40}([[:space:]].*)?$/\1@DIGEST/'
+              sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[^[:space:]]+/\1@REF/'
           }
           if [ "$(sanitize "$BASE")" != "$(sanitize "$HEAD")" ]; then
             echo "::error::Automated PR modifies this review workflow – human review required"
@@ -141,7 +142,8 @@ jobs:
         with:
           install_args: --include-lazy
 
-      - name: Collect bumped action references
+      - name: Collect changed lockfile entries
+        id: collect
         env:
           BASE: ${{ steps.target.outputs.base }}
           HEAD: ${{ steps.target.outputs.head }}
@@ -149,38 +151,45 @@ jobs:
           set -euo pipefail
           scratch="$RUNNER_TEMP"
 
-          # Collect owner/repo[/path]@ref pins with their workflow file from
-          # every workflow at both revisions. Local self-repository refs
-          # ($/...), ./... and docker:// sources are not dependency pins; refs
-          # without a digest (e.g. @master) are floating and surface as
-          # nondigest anomalies.
-          collect() {
-            git grep -E 'uses:' "$1" -- .github/workflows \
-              | awk -v rev="$1" '{
-                  line = $0
-                  if (substr(line, 1, length(rev) + 1) == rev ":") {
-                    line = substr(line, length(rev) + 2)
-                  }
-                  i = index(line, ":")
-                  file = substr(line, 1, i - 1)
-                  rest = substr(line, i + 1)
-                  if ((j = index(rest, "uses:")) == 0) next
-                  rest = substr(rest, j + 5)
-                  sub(/[[:space:]]*#.*/, "", rest)
-                  gsub(/^[[:space:]"'"'"']+|[[:space:]"'"'"']+$/, "", rest)
-                  if (rest ~ /^(docker:\/\/|\.\/|\$\/)/) next
-                  if (rest !~ /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+@/) next
-                  slug = rest
-                  sub(/@.*$/, "", slug)
-                  ref = rest
-                  sub(/^[^@]*@/, "", ref)
-                  print file "\t" slug "\t" ref
-                }' || true
-          }
-          collect "$BASE" > "$scratch/old-details.tsv"
-          collect "$HEAD" > "$scratch/new-details.tsv"
-          python3 .github/scripts/review_verdict.py classify \
-            "$scratch/old-details.tsv" "$scratch/new-details.tsv" "$scratch/entries.tsv"
+          # The lockfile is the review's source of truth: its dependency
+          # entries record the commit every ref resolves to, and that
+          # recorded commit is what actually runs. Renovate's update PRs
+          # move entries (tag ref and commit together); a commit that moves
+          # without its ref, or a non-SHA-1 commit value, is exactly the
+          # signal a human should see and fails closed.
+          lockfile_absent=0
+          for rev in "$BASE" "$HEAD"; do
+            if ! git cat-file -e "$rev:.github/workflows/actions.lock" 2>/dev/null; then
+              lockfile_absent=1
+            fi
+          done
+          if ((lockfile_absent)); then
+            echo "lockfile_absent=1" >> "$GITHUB_OUTPUT"
+            : > "$scratch/entries.tsv"
+          else
+            # Emit one `key<TAB>ref<TAB>commit<TAB>class` row per dependency
+            # entry – the `sha1-` prefix stripped so the commits are
+            # compare-API ready, and class = direct when the lockfile's
+            # workflows section lists the key (a slug may hold both a direct
+            # tag key and a digest-keyed transitive entry, which classify
+            # pairs within their class).
+            collect() {
+              local rev="$1" out="$2"
+              git show "$rev:.github/workflows/actions.lock" > "$out.lock" 2>/dev/null || return 1
+              yq -r '.workflows // {} | to_entries[] | .value[]' "$out.lock" | sort -u > "$out.direct"
+              deps_expr='.dependencies // {} | to_entries[] | .key + "\t" + .value.ref'
+              deps_expr+=' + "\t" + .value.commit'
+              yq -r "$deps_expr" "$out.lock" > "$out.deps"
+              sed -E 's/\tsha1-/\t/' "$out.deps" |
+                awk -v OFS='\t' \
+                  'NR==FNR { d[$1] = 1; next } { print $0, ($1 in d) ? "direct" : "transitive" }' \
+                  "$out.direct" - > "$out.tsv"
+            }
+            collect "$BASE" "$scratch/old-entries"
+            collect "$HEAD" "$scratch/new-entries"
+            python3 .github/scripts/review_verdict.py classify \
+              "$scratch/old-entries.tsv" "$scratch/new-entries.tsv" "$scratch/entries.tsv"
+          fi
 
       - name: Review bumped actions
         id: review
@@ -189,6 +198,7 @@ jobs:
           PR_NUMBER: ${{ steps.target.outputs.pr }}
           MODEL_OVERRIDE: ${{ inputs.model }}
           GITHUB_TOKEN: ${{ github.token }}
+          COLLECT_LOCKFILE_ABSENT: ${{ steps.collect.outputs.lockfile_absent }}
         run: |
           set -euo pipefail
           scratch="$RUNNER_TEMP"
@@ -212,15 +222,21 @@ jobs:
           idx=0
 
           if [[ ! -s "$entries" ]]; then
+            if [[ "$COLLECT_LOCKFILE_ABSENT" == "1" ]]; then
+              note='.github/workflows/actions.lock is absent at the base or head revision –'
+              note+=' nothing to review (transitional revision predating the lockfile).'
+            else
+              note='No lockfile entry changes between base and head – nothing to review.'
+            fi
             {
-              echo '> No action reference changes between base and head – nothing to review.'
+              echo "> $note"
               echo
             } >> "$scratch/comment.md"
             {
-              echo '> No action reference changes between base and head – nothing to review.'
+              echo "> $note"
               echo
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "No action reference changes between base and head – nothing to review."
+            echo "$note"
           fi
 
           # Renovate's pull-request description carries upstream release-note
@@ -239,8 +255,9 @@ jobs:
                   {
                     echo "### $idx. \`$slug\`"
                     echo
-                    echo "- ❗ **Policy: manual review** – an action was *added* (\`$new\`) in an automated"
-                    echo '  bump PR; Renovate only bumps existing pins, so this is unexpected.'
+                    echo "- ❗ **Policy: manual review** – new upstream code enters the trust base (\`$new\`):"
+                    echo '  an added dependency entry, possibly a transitive dependency the updated'
+                    echo '  action pulled in; the upstream delta has no base commit to compare against.'
                   } > "$section"
                   failed=1
                   ;;
@@ -251,22 +268,22 @@ jobs:
                     echo "- ℹ️ Action reference removed (\`$old\`); informational only."
                   } > "$section"
                   ;;
-                nondigest)
+                malformed)
                   {
                     echo "### $idx. \`$slug\`"
                     echo
-                    echo "- ❗ **Policy: manual review** – reference moved to a non-digest value"
-                    echo "  (\`$old\` → \`$new\`); digest review does not apply."
+                    echo "- ❗ **Policy: manual review** – a recorded commit is not a full 40-hex"
+                    echo "  SHA-1 (\`$old\` → \`$new\`); the compare review does not apply."
                   } > "$section"
                   failed=1
                   ;;
-                ambiguous)
+                repointed)
                   {
                     echo "### $idx. \`$slug\`"
                     echo
-                    echo "- ❗ **Policy: manual review** – the pin holds multiple digests across the two"
-                    echo "  revisions (\`$old\` → \`$new\`); the actual replacements cannot be"
-                    echo '  determined unambiguously.'
+                    echo "- ❗ **Policy: manual review** – the commit moved while the ref stayed, or the"
+                    echo "  ref moved without a commit change (\`$old\` → \`$new\`) – a repointed"
+                    echo '  ref without a release is exactly the supply-chain signal a human reviews.'
                   } > "$section"
                   failed=1
                   ;;
@@ -341,7 +358,7 @@ jobs:
               {
                 echo "### $idx. \`$slug\`"
                 echo
-                echo '- ⚠️ **Policy: manual review** – the upstream compare could not be fetched; nothing was reviewed.'
+                echo '- ⚠️ **Policy: manual review** – the upstream compare could not be fetched.'
               } > "$section"
               failed=1
               {
@@ -453,7 +470,7 @@ jobs:
                 echo
               } >> "$priv"
               priv_count=$((priv_count + 1))
-            done < <(git grep -lF "$slug@" "$BASE" -- .github/workflows 2>/dev/null | sed -E "s/^$BASE://" || true)
+            done < <(git grep -lF "$slug" "$BASE" -- .github/workflows 2>/dev/null | sed -E "s/^$BASE://" || true)
 
             # Bounded upstream metadata for the tag/release reality check:
             # newest 100 tags and newest 10 releases; a failed fetch leaves
@@ -585,6 +602,8 @@ jobs:
             ${{ runner.temp }}/comment.md
             ${{ runner.temp }}/metadata.md
             ${{ runner.temp }}/entries.tsv
+            ${{ runner.temp }}/old-entries.*
+            ${{ runner.temp }}/new-entries.*
             ${{ runner.temp }}/compare-*.json
             ${{ runner.temp }}/tags-*.json
             ${{ runner.temp }}/releases-*.json
