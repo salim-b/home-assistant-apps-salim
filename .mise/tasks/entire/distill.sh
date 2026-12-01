@@ -58,7 +58,7 @@ say "CLI distill view: units=$dry_total cached=$dry_cached to_distill=$dry_todo 
 ## Step 2 – derive the pending set at SESSION level.
 ##   U: every session id in the manifest (one unit per session x branch).
 ##   D: sessions known distilled – distill-cache keys ('<branch>/<session>', any entry means the
-##      session completed distillation once) plus the provenance of ACTIVE store facts (a session
+##      session completed distillation once) plus the provenance of live store facts (a session
 ##      whose cache entry vanished but whose facts survive counts as distilled).
 ##   P: U minus D – each is distilled by exactly one pinned per-session run (the fast path covers
 ##      all branch units of that session).
@@ -66,7 +66,7 @@ U="$(jq -r '.sessions[] | .session_id' "$MANIFEST" | sort -u | sed '/^$/d')"
 D="$(
   {
     jq -r '.sessions | keys[] | sub(".*/"; "")' "$CACHE"
-    jq -r '.records[] | select(.status=="active") | .provenance[]?.session_id // empty' "$STORE"
+    jq -r '.records[] | select(.status != "retracted") | .provenance[]?.session_id // empty' "$STORE"
   } | sort -u | sed '/^$/d'
 )"
 P="$(comm -23 <(printf '%s\n' "$U") <(printf '%s\n' "$D") | sed '/^$/d')"
@@ -155,7 +155,7 @@ ts="$(date +%Y%m%dT%H%M%S)"
 PRE_DISTILL_BAK="/tmp/store-backup-$ts-pre-distill.json"
 cp "$STORE" "$PRE_DISTILL_BAK"
 say "pre-distill store backup: $PRE_DISTILL_BAK"
-before_ids="$(jq -r '.records[] | select(.status=="active") | .id' "$STORE" | sort | sed '/^$/d')"
+before_ids="$(jq -r '.records[] | select(.status != "retracted") | .id' "$STORE" | sort | sed '/^$/d')"
 
 mapfile -t P_IDS < <(sed '/^$/d' "$P_FILE")
 if [ "$ONE_SESSION" != "" ]; then
@@ -169,12 +169,12 @@ for id in "${P_IDS[@]}"; do
     say "-- distill session $id (attempt $attempt of 3, agent=$DISTILL_AGENT effort=$DISTILL_EFFORT)"
     if entire brain distill --session "$id" --agent="$DISTILL_AGENT" --effort="$DISTILL_EFFORT"; then
       ## Post-check: the dry-run view is cache-blind, so success is read from the artifacts a
-      ## completed run leaves behind – a cache key for the session, or provenance on an active
+      ## completed run leaves behind – a cache key for the session, or provenance on a live
       ## fact it contributed.
       cache_hit="$(jq -r --arg id "$id" '[.sessions | keys[] | select(endswith("/" + $id))] | length > 0' "$CACHE")"
       prov_hit="$(
         jq -r --arg id "$id" \
-          '[.records[] | select(.status=="active") | .provenance[]?.session_id // empty] | index($id) != null' \
+          '[.records[] | select(.status != "retracted") | .provenance[]?.session_id // empty] | index($id) != null' \
           "$STORE"
       )"
       if [ "$cache_hit" = "true" ] || [ "$prov_hit" = "true" ]; then
@@ -192,8 +192,8 @@ for id in "${P_IDS[@]}"; do
   fi
 done
 
-## Step 5 – delta snapshot (new active fact ids only) + the pre-dedup rollback point.
-after_ids="$(jq -r '.records[] | select(.status=="active") | .id' "$STORE" | sort | sed '/^$/d')"
+## Step 5 – delta snapshot (new live fact ids – active or candidate) + the pre-dedup rollback point.
+after_ids="$(jq -r '.records[] | select(.status != "retracted") | .id' "$STORE" | sort | sed '/^$/d')"
 delta_file="/tmp/brain-delta-$ts.txt"
 comm -13 <(printf '%s\n' "$before_ids") <(printf '%s\n' "$after_ids") >"$delta_file"
 delta_count="$(sed '/^$/d' "$delta_file" | wc -l)"
