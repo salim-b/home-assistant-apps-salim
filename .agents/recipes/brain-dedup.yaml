@@ -112,8 +112,9 @@ instructions: |
     half of the inventory), writing "{{ delta_file }}.verdicts-1.txt" and
     "{{ delta_file }}.verdicts-2.txt". Give each delegate its slice's inventory lines, the
     verdict-line format and STEP 2 verbatim (taxonomy + guard rules + the SCOPE GUARD). Verdict
-    line, one per fact: `<id> KEEP` or
-    `<id> RETRACT-noise|-dup|-doc <extras>` – APPEND-ONLY files, and delegates do nothing else
+    line, one per fact: `<id> KEEP` (optionally with a trailing `NOTE: <reservation>`, which
+    feeds the report's watchlist) or `<id> RETRACT-noise|-dup|-doc <extras>` – APPEND-ONLY
+    files, and delegates do nothing else
     (no store writes, no mutating commands). Before merging, verify each verdict file covers its
     slice's ids exactly once (a delegate that derailed or exhausted its turns leaves gaps –
     re-run that delegate once over just the missing ids; a slice still not covered afterwards is
@@ -125,8 +126,9 @@ instructions: |
   STEP 4 – Audit every proposed retraction (one auditor delegate; no proposals skips this step).
     Merge the proposals, fetch each one's served count (no receipt means served 0), then write
     "{{ delta_file }}.proposals.txt" with one line per proposal:
-    `<id> <RETRACT-kind> served=<n> <one-line reason>`. Give the auditor that file plus STEP 2
-    and the SCOPE GUARD verbatim. It appends one line per proposal to
+    `<id> <RETRACT-kind> served=<n> <one-line reason>`; a RETRACT-doc/-dup reason carries its
+    verdict's `DOC:`/`CANON:` extras so the auditor can weigh them. Give the auditor that file
+    plus STEP 2 and the SCOPE GUARD verbatim. It appends one line per proposal to
     "{{ delta_file }}.audit.txt": `<id> CONFIRM|UNDO <reason of at most 150 characters>`;
     default UNDO when unsure – over-retraction is the failure mode, and a proposal without an
     audit verdict counts as UNDO. Independently re-verify each `DOC:` hit and each `CANON:`
