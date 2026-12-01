@@ -6,8 +6,12 @@
 set -euo pipefail
 
 ## Hard rule (root cause of the 2026-11 duplicate flood): never vary agent/model/effort across
-## distill runs of the same corpus – the cache keys encode run parameters, so varying them
-## re-distills overlapping sessions. Pin codex + low here and in any manual run.
+## distill runs of the same corpus. The cache KEY is parameter-free (branch/session), but the
+## skip decision compares fingerprints whose cache salt hashes the run parameters (agent, model,
+## effort, prompts, threshold) – varying any of them invalidates every cached session, so the
+## next run re-distills the whole corpus, --session runs included. Source-verified: entire-brain
+## v0.6.0 internal/cli/distill_cmd.go (distillCacheSalt feeds distillFingerprintForSession), 2026-12-01.
+## Pin codex + low here and in any manual run.
 DISTILL_AGENT=codex
 DISTILL_EFFORT=low
 
