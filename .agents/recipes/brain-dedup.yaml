@@ -119,15 +119,17 @@ instructions: |
 
   STEP 4 – Audit every proposed retraction (one auditor delegate; no proposals skips this step).
     Write the merged proposals to "{{ delta_file }}.proposals.txt", fetch their served counts
-    (absent from the output means served 0) and include them; give the auditor that file plus
+    (no receipt means served 0) and include them; give the auditor that file plus
     STEP 2 verbatim. It appends one verdict per proposal to "{{ delta_file }}.audit.txt": CONFIRM
     or UNDO with a reason of at most 150 characters; default UNDO when unsure – over-retraction
     is the failure mode, and a proposal without an audit verdict counts as UNDO. Independently
     re-verify each `DOC:` hit and each `CANON:` reference with
-    your own greps/reads; never trust the classifier's verification. Served-count command:
-      entire brain memories vitality --json --compact --limit 5000 |
-        jq -r --argjson ids '<proposal ids as a JSON array>' \
-          '.facts[] | select(.id == $ids[]) | "\(.id) served=\(.served // 0)"'
+    your own greps/reads; never trust the classifier's verification. Served counts, one loop per
+    proposal (a memory with no receipt has served 0):
+      for id in <proposal ids>; do
+        n="$(entire brain memories vitality --json --compact --memory "$id" | jq -r '(.facts[0].served // 0)')"
+        echo "served=$n $id"
+      done
     served >= 3 is demonstrated utility – only overwhelming evidence retricts such a fact.
 
   STEP 5 – Stop-and-ask check, BEFORE any mutation. If any of these holds, write the report with
