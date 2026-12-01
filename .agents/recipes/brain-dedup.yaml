@@ -75,11 +75,13 @@ instructions: |
         "live_before=\([$store.records[] | select(.status != "retracted")] | length)",
         ($bad[]),
         ($ws[] | $store.records[.] |
-          "\(.id) [\(.kind)] [\(.paths | join(","))] (\(.origin)/\(.status)) :: \(.text)")' \
+          "\(.id) [\(.kind)] [\(.paths | join(","))] (\(.origin)/\(.status)) :: \(.text)")' "$STORE" \
         | tee "{{ delta_file }}.inventory.txt"
     Interpretation: the first two lines carry the baseline counts (live = active or candidate, the
     way the CLI's own counting treats them); MISSING/RETRACTED ids are ALREADY-RETRACTED – report
-    only, never act on them; the remaining lines are the working set you are to judge.
+    only, never act on them; the remaining lines are the working set you are to judge. Both
+    baseline lines must print – empty output means a mis-executed invocation; re-run it, never
+    proceed on an empty inventory.
     `working_set=0`: write the report with `VERDICT: OK` plus a one-line "empty delta" note and
     finish.
 
