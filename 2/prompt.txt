@@ -1,0 +1,18 @@
+Good. But the following refactor is suboptimal:
+
+before:
+
+```
+- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work:
+  `entire brain remember` (top-level), `entire brain memories retract <id>` and `entire brain memories gc` (both nested
+  under `memories` – there are no top-level `retract`/`gc` subcommands).
+```
+
+after:
+
+```
+- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work (note:
+  `retract` and `gc` are nested under `memories` – there are no top-level subcommands).
+```
+
+It's now less clear why `retract` and `gc` are mentioned here in the first place, and the nested-vs-top-level note doesn't actually belong in `AGENTS.md`, I think.
