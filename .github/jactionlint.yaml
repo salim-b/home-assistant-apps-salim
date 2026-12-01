@@ -9,10 +9,15 @@ rules:
   dependabot-cooldown:
     days: 3
     default-days: 3
+  # The actions-lock rule (default profile) checks .github/workflows/actions.lock against the
+  # workflows; the online actions-lock-drift rule (scheduled CI workflow) adds upstream drift.
+  # unpinned-uses accepts a ref the lockfile pins to a commit (option actions-lock, default on).
+  actions-lock: error
   unpinned-uses:
     policies:
       # The home-assistant org's actions intentionally float on a branch – same policy as
       # .github/renovate.json (matchPackageNames home-assistant/** with pinDigests: false).
-      # Everything else must be hash-pinned; the workflows digest-pin every other `uses:`.
+      # Everything else must be hash-pinned; the workflows pin every other `uses:` by version
+      # tag, and .github/workflows/actions.lock records the commits those tags resolve to.
       home-assistant/*: any
       '*': hash-pin

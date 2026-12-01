@@ -37,13 +37,13 @@ jobs:
       addons_list: ${{ steps.addons.outputs.addons_list }}
     steps:
       - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Find app directories
         id: addons
-        uses: home-assistant/actions/helpers/find-addons@07f46fd2e19967768b5fd3000f91f857452b767c  # 2026.11.0
+        uses: home-assistant/actions/helpers/find-addons@2026.11.0
 
   reconcile:
     name: Reconcile ${{ matrix.app }}
@@ -63,13 +63,13 @@ jobs:
         app: ${{ fromJson(needs.find.outputs.addons_list) }}
     steps:
       - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
       - name: Get app information
         id: info
-        uses: home-assistant/actions/helpers/info@07f46fd2e19967768b5fd3000f91f857452b767c  # 2026.11.0
+        uses: home-assistant/actions/helpers/info@2026.11.0
         with:
           path: ./${{ matrix.app }}
 
@@ -121,7 +121,8 @@ jobs:
           declare -A tag_state=()
           missing=()
           for arch in "${arches[@]}"; do
-            tag_state["${prefix}/${arch}-${image_name}:${version}"]=$(probe "${prefix}/${arch}-${image_name}:${version}")
+            ref="${prefix}/${arch}-${image_name}:${version}"
+            tag_state["$ref"]=$(probe "$ref")
           done
           tag_state["${prefix}/${image_name}:${version}"]=$(probe "${prefix}/${image_name}:${version}")
 

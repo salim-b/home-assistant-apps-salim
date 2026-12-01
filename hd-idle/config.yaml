@@ -18,7 +18,8 @@ init: false
 privileged:
   - SYS_RAWIO
 options:
-  # Unlisted drives are never touched (the global idle is pinned to 0; hd-idle/KNOWLEDGE.md §"Device access in this app").
+  # Unlisted drives are never touched (the global idle is pinned to 0;
+  # hd-idle/KNOWLEDGE.md §"Device access in this app").
   disks: []
   debug: false
   activity_log: false

@@ -61,7 +61,7 @@ jobs:
         # zizmor: ignore[artipacked] – the "Commit and push changelog entries" step below pushes
         # with the persisted GITHUB_TOKEN, so credentials must survive the checkout (docs-only
         # commit; the workflow header records the resulting workflow suppression as intended).
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0
@@ -144,7 +144,7 @@ jobs:
 
       - name: Set up mise
         if: steps.pins.outputs.has_pins == 'true'
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+        uses: jdx/mise-action@v5.3.0
 
       - name: Insert changelog sections
         if: steps.pins.outputs.has_pins == 'true'
@@ -160,7 +160,8 @@ jobs:
             new=$(jq -r .new <<<"$pin")
             version=$(jq -r '.version // empty' <<<"$pin")
             if [ -z "$version" ] || [ -z "$old" ]; then
-              echo "::warning::PR #${PR_NUMBER}: no version bump and/or old pin found for app '${app}' – no changelog section for ${pkg}"
+              echo "::warning::PR #${PR_NUMBER}: no version bump and/or old pin found for app '${app}'" \
+                "– no changelog section for ${pkg}"
               continue
             fi
             mise run changelog:apk-bump --app "$app" --pkg "$pkg" --old "$old" --new "$new" --version "$version"
@@ -199,7 +200,9 @@ jobs:
             body=$(jq -r 'map("  - \(.pkg): \(.old) -> \(.new) (app version \(.version))") | join("\n")' <<<"$group")
             {
               printf '%s\n' "$subject"
-              printf 'Post-merge changelog entry for the apk pin bump merged in PR #%s (changelog:apk-bump task template).\n' "$PR_NUMBER"
+              msg="Post-merge changelog entry for the apk pin bump merged in PR #$PR_NUMBER"
+              msg="$msg (changelog:apk-bump task template)"
+              printf '%s\n' "$msg"
               printf '\n%s\n' "$body"
             } > "$RUNNER_TEMP/commitmsg"
             git commit -F "$RUNNER_TEMP/commitmsg"
@@ -236,7 +239,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Check out the repository (the step below imports the shared pin parser from it)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
@@ -358,7 +361,10 @@ jobs:
                       f"({prior}/{MAX_NUDGES_PER_PR}) is reached – skip")
                   continue
               if DRY_RUN:
-                  notes.append(f"PR #{number}: DRY-RUN would comment '@renovate rebase' (prior nudges: {prior}/{MAX_NUDGES_PER_PR})")
+                  notes.append(
+                      f"PR #{number}: DRY-RUN would comment '@renovate rebase'"
+                      f" (prior nudges: {prior}/{MAX_NUDGES_PER_PR})"
+                  )
                   continue
               try:
                   gh.post(f"issues/{number}/comments", {"body": "@renovate rebase"})

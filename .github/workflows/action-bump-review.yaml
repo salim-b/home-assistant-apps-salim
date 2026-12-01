@@ -69,7 +69,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Check out the pull request head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ steps.target.outputs.head }}
           fetch-depth: 0
@@ -115,7 +115,7 @@ jobs:
           fi
 
       - name: Check out the revision this workflow runs at
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.sha }}
           path: review-src
@@ -137,7 +137,7 @@ jobs:
           cp review-src/mise.toml review-src/mise.lock .
 
       - name: Set up mise (provides the pinned Copilot CLI)
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78  # v5.3.0
+        uses: jdx/mise-action@v5.3.0
         with:
           install_args: --include-lazy
 
@@ -396,7 +396,8 @@ jobs:
                 continue
               fi
               if [[ -z "$bsha" ]]; then
-                printf '%s\t\t\treconstruction unavailable: no blob sha in the compare response\n' "$bfile" >> "$blob_manifest"
+                printf '%s\t\t\treconstruction unavailable: no blob sha in the compare response\n' "$bfile" \
+                  >> "$blob_manifest"
                 continue
               fi
               blob_old="$scratch/blob-old-$idx-$blob_n"
@@ -405,7 +406,8 @@ jobs:
               new_f=""
               if [[ "$bstatus" != "added" ]]; then
                 if (( ! tree_ok )); then
-                  printf '%s\t\t\treconstruction unavailable: the old-revision tree listing failed\n' "$bfile" >> "$blob_manifest"
+                  printf '%s\t\t\treconstruction unavailable: the old-revision tree listing failed\n' "$bfile" \
+                    >> "$blob_manifest"
                   continue
                 fi
                 old_sha=$(jq -r --arg f "${bprev:-$bfile}" \
@@ -415,7 +417,8 @@ jobs:
                   old_f="$blob_old"
                 fi
                 if [[ -z "$old_f" ]]; then
-                  printf '%s\t\t\treconstruction unavailable: the old blob could not be fetched\n' "$bfile" >> "$blob_manifest"
+                  printf '%s\t\t\treconstruction unavailable: the old blob could not be fetched\n' "$bfile" \
+                    >> "$blob_manifest"
                   continue
                 fi
               fi
@@ -424,7 +427,8 @@ jobs:
                 new_f="$blob_new"
               fi
               if [[ -z "$new_f" ]]; then
-                printf '%s\t\t\treconstruction unavailable: the new blob could not be fetched\n' "$bfile" >> "$blob_manifest"
+                printf '%s\t\t\treconstruction unavailable: the new blob could not be fetched\n' "$bfile" \
+                  >> "$blob_manifest"
                 continue
               fi
               printf '%s\t%s\t%s\t\n' "$bfile" "$old_f" "$new_f" >> "$blob_manifest"
@@ -459,7 +463,8 @@ jobs:
             if gh api "repos/$repo/tags?per_page=100" > "$scratch/tags-$idx.json" 2>>"$scratch/err-$idx.log"; then
               tags_ok=1
             fi
-            if gh api "repos/$repo/releases?per_page=10" > "$scratch/releases-$idx.json" 2>>"$scratch/err-$idx.log"; then
+            if gh api "repos/$repo/releases?per_page=10" > "$scratch/releases-$idx.json" \
+              2>>"$scratch/err-$idx.log"; then
               rel_ok=1
             fi
 
@@ -571,7 +576,7 @@ jobs:
 
       - name: Upload review diagnostics on failure
         if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: action-bump-review-diagnostics-${{ github.run_id }}
           if-no-files-found: ignore

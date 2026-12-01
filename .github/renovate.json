@@ -3,8 +3,7 @@
   "extends": [
     "config:recommended",
     "default:semanticCommits",
-    "default:timezone(Europe/Zurich)",
-    "helpers:pinGitHubActionDigests"
+    "default:timezone(Europe/Zurich)"
   ],
   "enabledManagers": [
     "dockerfile",
@@ -144,7 +143,7 @@
       ]
     },
     {
-      "description": "Our own actions that follow a branch (like home-assistant/actions@master) float on purpose. Pinning them would open a digest PR in every repository for each change to them. Our own actions on a version tag are pinned like any other.",
+      "description": "Our own actions that follow a branch (like home-assistant/actions@master) float on purpose. Pinning them would open an update PR in every repository for each change to them. Our own actions on a version tag are pinned like any other. Under workflow lockfiles a branch ref in an onboarded workflow runs the commit the lockfile recorded – it no longer floats at runtime; no such ref exists today (every remote ref is a version tag).",
       "matchManagers": [
         "github-actions"
       ],
@@ -245,7 +244,7 @@
       ]
     },
     {
-      "description": "Automerge minor and patch updates of the digest-pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub digest-pinned action the PR-path workflows execute (lint, apk-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on a 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain digest-pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – the branch-following helpers under it float (see the pinDigests rule) and never produce digest bumps; home-assistant/builder is digest-pinned but stays manual (see below). Digest pinning stays; majors keep human review (runtime switches such as node20 → node24 ride major bumps); digest-typed updates (a ref repointed without a release) stay manual for every action – precisely the supply-chain signal a human should review. Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
+      "description": "Automerge minor and patch updates of the digest-pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub digest-pinned action the PR-path workflows execute (lint, apk-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on a 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain digest-pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – the branch-following helpers under it float (see the pinDigests rule) and never produce digest bumps; home-assistant/builder is digest-pinned but stays manual (see below). The lockfile (.github/workflows/actions.lock) pins the commit every tag resolves to, so a tag repointed without a release cannot change what runs – the scheduled lockfile-drift workflow surfaces it instead. Majors keep human review (runtime switches such as node20 → node24 ride major bumps). Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
       "matchManagers": [
         "github-actions"
       ],
@@ -262,7 +261,7 @@
       "automergeStrategy": "rebase"
     },
     {
-      "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. Digest pinning plus human review of every ref change is the mitigation, and a digest-typed update (a ref repointed with no release) is exactly the event a human should see. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens.",
+      "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. The lockfile pins the commit every tag resolves to (a repointed tag cannot change what runs), human review of every lockfile-entry change for this action stays the mitigation, and a tag moved without a release surfaces via the scheduled lockfile-drift workflow. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens.",
       "matchManagers": [
         "github-actions"
       ],
