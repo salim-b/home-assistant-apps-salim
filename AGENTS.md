@@ -28,9 +28,9 @@ Never duplicate information across files. Place it where it belongs and referenc
 - `.agents/skills/<name>/` – **procedures** for coding agents (how to do things), in the
   [agentskills.io](https://agentskills.io/specification) format (`SKILL.md` with YAML frontmatter; optional `scripts/`,
   `references/`, `assets/`). Skills cite facts from the knowledge files by section (`§"..."`), never restate them.
-  Eleven of these skills are vendored from entireio/skills, upstream-verbatim except the mechanical post-sync `entire-`
-  renaming (which also re-renders the rewritten frontmatter), and must be treated read-only; refresh mechanics in root
-  `KNOWLEDGE.md` §"Vendored agent skills".
+  Eleven of these skills are vendored from entireio/skills and must be treated read-only, as must
+  `.entire/agent-guide.md` (synced from upstream verbatim); refresh mechanics in root `KNOWLEDGE.md` §"Vendored agent
+  skills".
 - `<app>/KNOWLEDGE.md` – app-specific cross-session facts (same discipline as the root file). Write a new entry whenever
   you learn something non-obvious about *this app* that outlives the current change; repository-wide facts go to the
   root `KNOWLEDGE.md` instead.
@@ -82,9 +82,8 @@ that only restates a doc section is noise, not knowledge.
 - Facts must be device-generic: never personal setup details (hostnames, IPs, drive labels, topology).
 - Human review surfaces: `entire brain memories files|outline|tree` (Markdown export, hierarchy), `dash`, `verify`,
   `vitality`.
-- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work:
-  `entire brain remember` (top-level), `entire brain memories retract <id>` and `entire brain memories gc` (both nested
-  under `memories` – there are no top-level `retract`/`gc` subcommands).
+- In environments without the brain watcher, run `entire brain memories sync` after any memory-changing work
+  (`entire brain remember`, `entire brain memories retract <id>`, `entire brain memories gc`).
 
 ## Skills
 
@@ -102,27 +101,21 @@ not the lab.
 
 Task usage is not documented here: `mise run <task> --help` is the authoritative usage for every task;
 `mise tasks ls --local` lists the tasks (the `--local` flag excludes your global mise tasks); worked examples of the
-common ones are in repository [`README.md`](./README.md) §"Development". The discipline – always `mise run check` before
-finishing a change, lab-boot every runtime-affecting change – lives in skill `ha-app-workflow`.
-
-## GitHub access
-
-Use the [`gh` CLI](https://cli.github.com/) for all GitHub interactions – issues, pull requests, checks and workflow
-runs, releases, and raw REST/GraphQL calls via `gh api` – instead of hand-rolled `curl` against api.github.com: `gh`
-sends configured credentials, which carry a far higher rate limit than unauthenticated requests ([rate
-limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api)).
-
-`gh` itself is provisioned via mise ([`mise.toml`](./mise.toml) `[tools]`), so it is available after the environment
-setup above. It needs a token: verify with `gh auth status`; if it is missing or unauthenticated, ask the user to run
-`gh auth login` or to export `GH_TOKEN` – do not attempt an interactive login yourself. Never guess subcommands or
-flags: `gh help` and `gh <command> --help` are authoritative, as is the [command
-manual](https://cli.github.com/manual/).
+common ones are in repository [`README.md`](./README.md) §"Development".
 
 ## Workflow rules
 
-Skill `ha-app-workflow` – load it before making any change. It owns the non-negotiables: `agent-<topic>` branches,
-Conventional Commits with the `Assisted-by` trailer, final newlines, version bump + changelog for device-visible app
-changes, CI-as-source-of-truth, device-SSH access policy, and citations for version-sensitive facts.
+Skill `ha-app-workflow` – load it before making any change; it owns the non-negotiables of change and release
+discipline.
+
+## GitHub access
+
+Use the [`gh` CLI](https://cli.github.com/) for all GitHub interactions instead of hand-rolled `curl` against
+api.github.com – it sends configured credentials, which carry a far higher rate limit than unauthenticated requests.
+
+It needs a token: verify with `gh auth status`; if it is missing or unauthenticated, ask the user to run `gh auth login`
+or to export `GH_TOKEN` – do not attempt an interactive login yourself. Never guess subcommands or flags: `gh help` and
+`gh <command> --help` are authoritative.
 
 <!-- entire-agent:begin -->
 Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
