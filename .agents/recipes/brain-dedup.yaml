@@ -104,18 +104,18 @@ instructions: |
   STEP 3 – Classify. Working set of ten or fewer facts: classify them yourself (the inventory is
     already in your context – verify any `DOC:`/`CANON:` claim with your own greps first) and
     write the verdict lines to "{{ delta_file }}.verdicts-1.txt". Bigger sets: classifier
-    delegates – eleven to forty facts: one delegate; more than forty: two slices, one delegate
-    each, writing "{{ delta_file }}.verdicts-1.txt" and "{{ delta_file }}.verdicts-2.txt". Give
+    delegates – eleven to forty facts: one delegate, writing "{{ delta_file }}.verdicts-1.txt";
+    more than forty: two slices, one delegate each, writing "{{ delta_file }}.verdicts-1.txt" and
+    "{{ delta_file }}.verdicts-2.txt". Give
     each delegate the inventory file, the verdict-line format and STEP 2 verbatim (taxonomy +
     guard rules + the SCOPE GUARD). Verdict line, one per fact: `<id> KEEP` or
     `<id> RETRACT-noise|-dup|-doc <extras>` – APPEND-ONLY files, and delegates do nothing else
     (no store writes, no mutating commands). Before merging, verify each verdict file covers its
-    slice's ids exactly
-    once (a delegate that derailed or exhausted its turns leaves gaps – re-run that delegate
-    once; a slice still not covered afterwards is a STOP-AND-ASK condition). Then merge,
-    resolving `XCHECK` cross-references (a RETRACT-dup
-    whose canon is itself retracted in the same pass is re-pointed at the surviving canon, or
-    downgraded to KEEP when no survivor preserves its content).
+    slice's ids exactly once (a delegate that derailed or exhausted its turns leaves gaps –
+    re-run that delegate once; a slice still not covered afterwards is a STOP-AND-ASK condition).
+    Then merge, resolving `XCHECK` cross-references (a RETRACT-dup whose canon is itself
+    retracted in the same pass is re-pointed at the surviving canon, or downgraded to KEEP when
+    no survivor preserves its content).
 
   STEP 4 – Audit every proposed retraction (one auditor delegate; no proposals skips this step).
     Write the merged proposals to "{{ delta_file }}.proposals.txt", fetch their served counts
@@ -124,13 +124,13 @@ instructions: |
     or UNDO with a reason of at most 150 characters; default UNDO when unsure – over-retraction
     is the failure mode, and a proposal without an audit verdict counts as UNDO. Independently
     re-verify each `DOC:` hit and each `CANON:` reference with
-    your own greps/reads; never trust the classifier's verification. Served counts, one loop per
-    proposal (a memory with no receipt has served 0):
+    your own greps/reads; never trust the classifier's verification. Served counts, one call per
+    proposal id (a memory with no receipt has served 0):
       for id in <proposal ids>; do
         n="$(entire brain memories vitality --json --compact --memory "$id" | jq -r '(.facts[0].served // 0)')"
         echo "served=$n $id"
       done
-    served >= 3 is demonstrated utility – only overwhelming evidence retricts such a fact.
+    served >= 3 is demonstrated utility – only overwhelming evidence retracts such a fact.
 
   STEP 5 – Stop-and-ask check, BEFORE any mutation. If any of these holds, write the report with
     the `VERDICT: STOP-AND-ASK: <reason>` first line, include the full proposal detail, and
@@ -138,7 +138,8 @@ instructions: |
     - any authored-fact retraction proposal
     - projected retractions exceed half the working set
     - any audit UNDO
-    - a store-count anomaly (step 1's baseline looked impossible, e.g. live_before > total_before)
+    - a store-count anomaly (step 1's baseline did not add up, e.g. working_set plus the
+      ALREADY-RETRACTED flags not matching the delta's id count)
 
   STEP 6 – Execute the audit-confirmed retraction list. The sequence is mandatory (gc before the
     first sync of a retraction resurrects pruned facts); two commands cover the whole step:

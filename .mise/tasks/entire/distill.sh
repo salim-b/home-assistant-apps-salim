@@ -23,6 +23,12 @@ die() {
   printf 'ERROR: %s\n' "$*" >&2
   exit 1
 }
+## Rollback guidance for a failed/unknown dedup state. The re-derive note matters because the
+## task's pending derivation marks the run's sessions done – it will never re-distill them.
+rollback_hint() {
+  say "       rollback: cp '$PRE_DEDUP_BAK' '$STORE' && entire brain memories sync" >&2
+  say "       (the restore also discards this run's newly distilled facts – re-derive any of them later with: entire brain distill --session <id> --agent=$DISTILL_AGENT --effort=$DISTILL_EFFORT --force)" >&2
+}
 
 command -v entire >/dev/null 2>&1 || die "entire CLI not on PATH"
 command -v goose >/dev/null 2>&1 || die "goose CLI not on PATH"
@@ -32,8 +38,9 @@ command -v jq >/dev/null 2>&1 || die "jq not on PATH"
 ## Single-flight guard: concurrent runs would distill the same pending sessions twice and mint
 ## duplicate facts – the exact flood this task exists to prevent. The lock is held for the whole
 ## run (fd 9 stays open) and auto-released on exit.
-exec 9>"/tmp/entire-distill-$(printf %s "$ROOT" | cksum | cut -d' ' -f1).lock"
-flock -n 9 || die "another entire:distill run appears active (lock held: /tmp/entire-distill-*.lock)"
+LOCK="/tmp/entire-distill-$(printf %s "$ROOT" | cksum | cut -d' ' -f1).lock"
+exec 9>"$LOCK"
+flock -n 9 || die "another entire:distill run appears active (lock held: $LOCK)"
 
 ## Env-relative store discovery (works in whichever environment invokes the task); the CLI is the
 ## only source of truth for the paths – never hardcode them.
@@ -60,17 +67,18 @@ read -r dry_total dry_cached dry_todo < <(
 say "CLI distill view: units=$dry_total cached=$dry_cached to_distill=$dry_todo (cache-blind: see pending derivation below)"
 
 ## Step 2 – derive the pending set at SESSION level.
-##   U: every session id in the manifest (one unit per session x branch).
+##   U: every session id in the manifest (one unit per session × branch).
 ##   D: sessions known distilled – distill-cache keys ('<branch>/<session>', any entry means the
-##      session completed distillation once) plus the provenance of live store facts (a session
-##      whose cache entry vanished but whose facts survive counts as distilled).
+##      session completed distillation once) plus the provenance of store facts, tombstones
+##      included: a session whose every fact was curated away counts as distilled – re-distilling
+##      it would resurrect exactly what the hygiene pass removed.
 ##   P: U minus D – each is distilled by exactly one pinned per-session run (the fast path covers
 ##      all branch units of that session).
 U="$(jq -r '.sessions[] | .session_id' "$MANIFEST" | sort -u | sed '/^$/d')"
 D="$(
   {
     jq -r '.sessions | keys[] | sub(".*/"; "")' "$CACHE"
-    jq -r '.records[] | select(.status != "retracted") | .provenance[]?.session_id // empty' "$STORE"
+    jq -r '.records[] | .provenance[]?.session_id // empty' "$STORE"
   } | sort -u | sed '/^$/d'
 )"
 P="$(comm -23 <(printf '%s\n' "$U") <(printf '%s\n' "$D") | sed '/^$/d')"
@@ -112,7 +120,7 @@ fi
 ## --session sanity: refuse ids the manifest has never heard of (typo protection, zero spend).
 if [ "$ONE_SESSION" != "" ]; then
   if ! printf '%s\n' "$U" | grep -Fxq "$ONE_SESSION"; then
-    die "session '$ONE_SESSION' is not in the manifest - typo? (very new session: run 'entire brain refresh' first)"
+    die "session '$ONE_SESSION' is not in the manifest – typo? (very new session: run 'entire brain refresh' first)"
   fi
   if printf '%s\n' "$D" | grep -Fxq "$ONE_SESSION"; then
     say "WARNING: session '$ONE_SESSION' already looks distilled (cache/provenance) – expect a cache-hit no-op; the dedup pass catches anything that slips through" >&2
@@ -120,16 +128,30 @@ if [ "$ONE_SESSION" != "" ]; then
 fi
 
 ## Recovery surface: a dedup pass that died mid-recipe (crash, turn exhaustion) leaves a delta
-## file without a report – its facts are distilled but never hygiene-checked, and their sessions
-## no longer appear in P. Surface that instead of letting the gap pass silently; a manual re-run
-## over the same delta file is safe (already-retracted ids surface as ALREADY-RETRACTED).
+## file without a report, and a STOP-AND-ASK verdict leaves one unresolved – in both cases the
+## delta's facts are distilled but never fully hygiene-checked, and their sessions no longer
+## appear in P. Surface both instead of letting the gap pass silently; a manual re-run over the
+## same delta file is safe (already-retracted ids surface as ALREADY-RETRACTED).
+warn_stale() { # warn_stale <delta-file> <ts> <reason>
+  say "WARNING: $3: $1 – re-run the dedup pass manually:" >&2
+  say "  GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$1' --params 'store_backup=/tmp/store-backup-$2-pre-dedup.json' --no-session" >&2
+}
 for stale in /tmp/brain-delta-[0-9]*.txt; do
   [ -f "$stale" ] || continue
-  [ -f "${stale%.txt}.dedup-report.md" ] && continue
   stale_ts="${stale#/tmp/brain-delta-}"
   stale_ts="${stale_ts%.txt}"
-  say "WARNING: stale delta without a dedup report: $stale (facts distilled but never hygiene-checked) – re-run the pass manually:" >&2
-  say "  GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$stale' --params 'store_backup=/tmp/store-backup-$stale_ts-pre-dedup.json' --no-session" >&2
+  ## Only the delta file itself (ts = digits plus the 'T' separator); the recipe's artifact
+  ## siblings share the prefix and would otherwise match with garbled reconstructed names.
+  case "$stale_ts" in *[!0-9T]*) continue ;; esac
+  report="${stale%.txt}.dedup-report.md"
+  if [ -f "$report" ] && [ "$(head -1 "$report")" = "VERDICT: OK" ]; then
+    continue
+  fi
+  if [ -f "$report" ]; then
+    warn_stale "$stale" "$stale_ts" "dedup pass ended unresolved ($(head -1 "$report"))"
+  else
+    warn_stale "$stale" "$stale_ts" "stale delta without a dedup report (facts distilled but never hygiene-checked)"
+  fi
 done
 
 ## Step 3 – guard.
@@ -139,7 +161,7 @@ if [ "$DRY_RUN" = "true" ]; then
   fi
   say "pending sessions (P):"
   if [ "$p_count" -eq 0 ]; then
-    say "  (none - everything derivable is distilled)"
+    say "  (none – everything derivable is distilled)"
   else
     sed 's/^/  /' "$P_FILE"
   fi
@@ -219,21 +241,31 @@ if [ "$delta_count" -gt 0 ]; then
     --params "store_backup=$PRE_DEDUP_BAK" \
     --no-session; then
     rc=1
-    say "ERROR: brain-dedup recipe run failed (goose exit != 0) – store backup for rollback: $PRE_DEDUP_BAK" >&2
+    say "ERROR: brain-dedup recipe run failed (goose exit != 0)" >&2
+    rollback_hint
   fi
   if [ "$rc" -eq 0 ]; then
     if [ ! -f "$report" ]; then
       rc=1
-      say "ERROR: recipe wrote no report at $report – treat as failed; store backup: $PRE_DEDUP_BAK" >&2
+      say "ERROR: recipe wrote no report at $report – treat as failed" >&2
+      rollback_hint
     else
       verdict="$(head -1 "$report")"
       case "$verdict" in
         "VERDICT: OK") say "dedup verdict: OK – report: $report" ;;
+        "VERDICT: STOP-AND-ASK"*)
+          rc=1
+          say "ERROR: dedup verdict: $verdict" >&2
+          say "       report: $report" >&2
+          say "       re-run the pass manually once resolved (safe – already-retracted ids surface as ALREADY-RETRACTED):" >&2
+          say "         GOOSE_MODE=auto goose run --recipe '$RECIPE' --params 'delta_file=$delta_file' --params 'store_backup=$PRE_DEDUP_BAK' --no-session" >&2
+          say "       if the stop happened after mutations, the report leads with the restore command – follow it" >&2
+          ;;
         *)
           rc=1
           say "ERROR: dedup verdict: $verdict" >&2
           say "       report: $report" >&2
-          say "       rollback: cp '$PRE_DEDUP_BAK' '$STORE' && entire brain memories sync" >&2
+          rollback_hint
           ;;
       esac
     fi
