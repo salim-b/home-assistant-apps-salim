@@ -1,0 +1,1 @@
+`main-basic-rules` having no bypass actors wasn't intended – I've now added the repo admin role as bypass actor, same as for the other ruleset. Please adjust the doc line.
