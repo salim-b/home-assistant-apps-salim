@@ -1,0 +1,61 @@
+Stop to think. You're working very inefficiently and keep inflating your context with countless tool calls to read files portions etc. Please assess where we stand with the `BRAIN-CLEANUP-PLAN.tmp.md` and immediately report back to me.
+
+---
+
+Ok, but I think your strategy of loading the whole inventory into context is doomed to fail again – your context window is already filled with ~500k tokens, compaction will hit again at 800k (plus performance is degraded anyways at such large context window fills). 
+
+I'd like you to update and refine the `BRAIN-CLEANUP-PLAN.tmp.md`: Come up with a better, more efficient and robust strategy (e.g. using subagents) to finish the remaining `entire brain` cleanup work.
+
+> The rebuilt verdict file `/tmp/phase_cd_verdicts.txt` is also not trustworthy — it only classifies inventory lines 1–70, contains a self-contradiction (L17 flips to RETRACT-C mid-line), and has placeholder cross-references. It needs one clean rewrite.
+
+Do that if it's still needed to finish the remaining work (make sure to mention it the updated plan, so it will actually get used).
+
+Report back to me when you finished updating/refining the `BRAIN-CLEANUP-PLAN.tmp.md`.
+
+---
+
+I will manually trigger compaction before I'll let you continue implementing `BRAIN-CLEANUP-PLAN.tmp.md` – anything else you need to store to persistent memory/file before I do so?
+
+---
+
+/compact
+
+---
+
+Please continue implementing the `BRAIN-CLEANUP-PLAN.tmp.md` (starting at §0a step C1). Report back to me after every finished step.
+
+---
+
+/compact
+
+---
+
+No, I don't want to run phase E. Instead, I want you to make a new plan for another clean-up round of the existing `entire brain` memories/facts. There are still duplicates/redundancies (e.g. `fact:0d2060b67e2642d8d26289b4` and `fact:0f19428f950ddc69421cf8d0`) and there might still exist anecdotal notes without enough value or even outright noise. The new clean-up plan should be super-efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+Leave the host store alone.
+
+---
+
+No, I don't want to run phase E. Instead, I want you to make a new plan for a second clean-up round of the existing `entire brain` memories/facts. Ensure there are no more duplicates/redundancies or anecdotal notes without enough value or even outright noise. The new clean-up plan should be efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+No, I don't want to run phase E, and stopping the daemon is unnecessary (it has never triggered distillation so far; why not is something else to investigate out of scope here).
+
+Instead, I want you to make a new plan for a second clean-up round of the existing `entire brain` memories/facts. Ensure there are no more duplicates/redundancies or anecdotal notes without enough value or even outright noise. The new clean-up plan should be efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+yes
+
+---
+
+Yes, proceed.
+
+---
+
+> Watchlist — 7 kept-with-reservations (for your eyes, no action)
+
+Can you give me the full IDs of these 7 facts (`fact:4fb3b76453625d295a0619c1` instead of `4fb3b764`) etc., please?
