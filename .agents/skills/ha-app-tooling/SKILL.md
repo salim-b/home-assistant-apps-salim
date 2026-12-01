@@ -75,10 +75,9 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   0.29.0).
 - `.ryl.toml` has no `extends`, so it inlines the `default` preset (ryl enables no rules by default) with this repo's
   overrides applied. The override whys: `line-length` at 120/warning, consistent with the other text formats' width
-  (tombi `line-width = 120`) and possible since the Actions lockfile replaced the unwrappable single-line digest pins;
-  `truthy.check-keys = false` because GitHub Actions workflows key their triggers on `on:`; `document-start` off because
-  HA app files use no leading `---`; `.mise/locks/**` excluded (machine-generated minified aube blobs with unwrappable
-  URLs, not prose to lint).
+  (tombi `line-width = 120`); `truthy.check-keys = false` because GitHub Actions workflows key their triggers on `on:`;
+  `document-start` off because HA app files use no leading `---`; `.mise/locks/**` excluded (machine-generated minified
+  aube blobs with unwrappable URLs, not prose to lint).
 - Config is TOML with `[lint.rules]` (`[rules]` is deprecated as of ryl 0.26). A rule with an option table must not also
   appear as a `"<name>" = "enable"` string in the same table – TOML duplicate key, ryl exits `2` loudly.
 
@@ -184,8 +183,8 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   later step pushes, e.g. apk-bump's changelog job) carries an inline `# zizmor: ignore[<audit-id>]` comment stating the
   reason.
 - Local `uses:` references use GitHub's self-repository syntax (`$/.github/workflows/…`), not `./`: `$/` resolves the
-  reference from the running commit by construction, so it counts as digest-pinned (zizmor `self-repository` audit;
-  needs runner 2.336.0+).
+  reference from the running commit by construction, so it needs no pin (zizmor `self-repository` audit; needs runner
+  2.336.0+).
 - Dockerfiles: droast (hadolint-compatible CLI, <https://github.com/immanuwell/dockerfile-roast>; hk builtin) with
   project-level skips in `droast.toml` (DF020/DF036 – the HA base image provides the runtime identity and init via
   s6-overlay). Rule IDs are `DF0xx`; a `# hadolint ignore=DLxxx` pragma is dead weight under droast – inline ignores are

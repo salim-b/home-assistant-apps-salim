@@ -89,12 +89,9 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   "github:reteps/dockerfmt" = "1.0.0"
   editorconfig-checker = "4.0.2"
   entireio-cli = "v0.13.5"
-  # The gh-actions-lock extension generates and verifies .github/workflows/actions.lock (GitHub Actions
-  # workflow lockfiles). The postinstall pins it locally and refreshes on every `mise install`/`mise use`
-  # (when = always), skipping CI: CI never runs the extension (Renovate installs it in its own sandbox,
-  # the lockfile checks are jactionlint/zizmor rules), and an unauthenticated install there risks API
-  # rate limits failing `mise install`. The pin moves together with constraints.ghActionsLock in
-  # .github/renovate.json – one Renovate custom.regex manager updates both.
+  # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
+  # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
+  # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.json.
   gh = {
     version = "2.106.0",
     postinstall = {

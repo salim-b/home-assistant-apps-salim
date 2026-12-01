@@ -174,9 +174,9 @@ def _tag_release_section(
     if releases is None:
         lines.append("(release list unavailable this run)")
 
-    for label, digest in (("previously recorded", old), ("newly recorded", new)):
-        names = tag_names_by_sha.get(digest, [])
-        lines.append(f"- {label} commit {digest[:12]}:")
+    for label, commit in (("previously recorded", old), ("newly recorded", new)):
+        names = tag_names_by_sha.get(commit, [])
+        lines.append(f"- {label} commit {commit[:12]}:")
         lines.append(
             f"  tags: {', '.join(names)}"
             if names
@@ -208,7 +208,7 @@ def _tag_release_section(
         lines.append(f"  release notes for {notes_tag} (upstream text):")
         lines.append(_cut(notes, RELEASE_NOTES_CAP))
     elif tag_names_by_sha.get(new):
-        lines.append("  release notes: none published for the new digest's tags")
+        lines.append("  release notes: none published for the new commit's tags")
     return _section("tag and release context", "\n".join(lines) + "\n")
 
 
@@ -263,8 +263,8 @@ def enrich(args: argparse.Namespace) -> None:
 
     header_lines = [
         f"Action repository: {args.repo} (referenced as {args.slug})",
-        f"Previously pinned commit: {args.old}",
-        f"Newly pinned commit: {args.new}",
+        f"Previously recorded commit: {args.old}",
+        f"Newly recorded commit: {args.new}",
         f"Total commits in compare: {total if isinstance(total, int) else '?'}",
     ]
     if compare.get("truncated"):

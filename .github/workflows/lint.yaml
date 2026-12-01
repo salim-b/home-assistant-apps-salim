@@ -52,8 +52,8 @@ jobs:
 
       - name: ⤵️ Check out the linter source
         # run frenck's app linter natively instead of via its Docker action, whose Docker Hub
-        # image builds flake on transient auth.docker.io outages/429 rate limits; Renovate
-        # digest-pins this checkout.
+        # image builds flake on transient auth.docker.io outages/429 rate limits; the Actions
+        # lockfile pins this checkout.
         uses: actions/checkout@v7.0.1
         with:
           repository: frenck/action-addon-linter

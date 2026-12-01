@@ -15,8 +15,8 @@ rules:
   actions-lock: error
   unpinned-uses:
     policies:
-      # Every remote `uses:` must be hash-pinned; the workflows pin every action by version
-      # tag, and .github/workflows/actions.lock records the commits those tags resolve to
-      # (option actions-lock below accepts a lockfile-backed ref). No floating refs: a branch
-      # ref without a lockfile entry fails here.
+      # Every remote `uses:` must be hash-pinned or covered by .github/workflows/actions.lock –
+      # the workflows pin every action by version tag and the lockfile records the commits those
+      # tags resolve to (unpinned-uses' actions-lock option, on by default, accepts a ref the
+      # lockfile pins). No floating refs: a branch ref without a lockfile entry fails here.
       '*': hash-pin
