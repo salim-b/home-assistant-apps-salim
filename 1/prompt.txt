@@ -1,0 +1,1 @@
+I've added two repository rulesets `main-basic-rules` and `main-required-checks` targeting the `main` branch that should cover all the documented protection rules. Can you verify the rulesets are correct? Then please see whether our documentation needs to be updated.
