@@ -93,15 +93,15 @@ that directory automatically.
 
 ## Environment setup
 
-Same as for human developers – repository [`README.md`](./README.md) §"Development"; `docker` is additionally needed for
-the build/lab/device tasks. For interactive supervisor-integrated testing use the devcontainer (`.devcontainer.json`),
-not the lab.
+Same as for human developers – repository `README.md` §"Development"; `docker` is additionally needed for the
+build/lab/device tasks. For interactive supervisor-integrated testing use the devcontainer (`.devcontainer.json`), not
+the lab.
 
 ## Commands
 
 Task usage is not documented here: `mise run <task> --help` is the authoritative usage for every task;
 `mise tasks ls --local` lists the tasks (the `--local` flag excludes your global mise tasks); worked examples of the
-common ones are in repository [`README.md`](./README.md) §"Development".
+common ones are in repository `README.md` §"Development".
 
 ## Workflow rules
 
