@@ -138,8 +138,7 @@ warn_stale() { # warn_stale <delta-file> <ts> <reason>
 }
 for stale in /tmp/brain-delta-[0-9]*.txt; do
   [ -f "$stale" ] || continue
-  ## An empty delta carries nothing to hygiene-check (defensive – current task runs no longer
-  ## write one, older ones may have).
+  ## An empty delta carries nothing to hygiene-check (defensive – skip, never warn).
   [ -s "$stale" ] || continue
   stale_ts="${stale#/tmp/brain-delta-}"
   stale_ts="${stale_ts%.txt}"
