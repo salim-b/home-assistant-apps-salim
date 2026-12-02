@@ -1,0 +1,22 @@
+The `<!-- entire-agent:begin/end -->` block in `AGENTS.md` and `.entire/agent-guide.md` file's content can change with new `entire` CLI versions, yet they only seem to be updated when `entire brain setup` is re-run. What's the recommended way to keep these entire-generated docs parts in sync with the entire version in use?
+
+Please investigate and report back, do not change any files yet.
+
+---
+
+Ok, I see.
+
+We currently don't manage entire plugins – I think we should install/update all desired plugins (`graph`, `brain` and `investigate`) via mise (via `postinstall` of the `entireio-cli` tool, similar to how we manage `gh` extensions) and manage updates via Renovate (custom regex rule, also similar to how `gh` extensions are updated).
+
+Now https://docs.entire.com/guides/brain/upgrade tells us that we should stop `entire brain` and make a backup before updating it etc., so a simple `entire plugin install brain --pin v0.6.0` would be reckless, I guess. Instead we probably should write a dedicated mise task that handles entire plugin installations (`brain` with special care) and their (re-)setup (`entire graph setup --repo .`, `entire brain setup --no-backfill`) to keep the generated files in sync. The plugin versions could be pinned via mise `[vars]` (vars should be accessible to tasks).
+
+Please assess and make a plan.
+
+---
+
+- Do also include the `run` plugin.
+- Name the tasks `entire:install-plugins` and `entire:setup-plugins`. `validate:entire-plugins` is fine as name.
+- Also create a `bump:entire-plugins` task for convenience (local bumps), similar to `bump-hk`. Rename the `bump-hk` and `bump-entire-agent-goose` tasks to `bump:hk` and `bump:entire-agent-goose`, so we're consistent.
+- I understand that running plugin setup automatically in postinstall is risky. Could we *still* get automatic updates of the plugin-generated files by simply running `entire:setup-plugins` via a Github workflow (needs to run `entire:install_plugins` first of course) that runs e.g. once a week?
+
+The rest of your proposal looks good. Make sure the tasks are robust (`entire:install-plugins`: handle both first-install and upgrade fine etc.). Follow the official upgrade steps within reason, i.e. in spirit and not literally, avoid pointless steps and optimize for simplicity (and possibly efficiency).
