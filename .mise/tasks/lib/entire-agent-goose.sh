@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE hide=true
 #MISE description="⚠️ internal helper (sourced by the entire-agent-goose pin tasks, not runnable on its own)"
-# Sourced by bump-entire-agent-goose.sh and validate/entire-agent-goose-pin.sh (why: .agents/skills/ha-app-tooling,
+# Sourced by bump/entire-agent-goose.sh and validate/entire-agent-goose-pin.sh (why: .agents/skills/ha-app-tooling,
 # Renovate section).
 
 # shellcheck shell=bash

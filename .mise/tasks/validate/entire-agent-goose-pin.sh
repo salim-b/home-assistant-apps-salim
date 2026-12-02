@@ -24,7 +24,7 @@ if [ "$old" = "" ]; then
   echo "ERROR: mise.toml has no entire-agent-goose pseudo-version pin – inspect manually" >&2
   exit 1
 elif [ "$old" != "$target" ]; then
-  echo "ERROR: pinned $old differs from the latest $EAG_PATH commit ($target, ${eag_sha:0:12}): run 'mise run bump-entire-agent-goose'" >&2
+  echo "ERROR: pinned $old differs from the latest $EAG_PATH commit ($target, ${eag_sha:0:12}): run 'mise run bump:entire-agent-goose'" >&2
   exit 1
 fi
 
