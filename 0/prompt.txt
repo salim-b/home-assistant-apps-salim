@@ -1,0 +1,209 @@
+Stop to think. You're working very inefficiently and keep inflating your context with countless tool calls to read files portions etc. Please assess where we stand with the `BRAIN-CLEANUP-PLAN.tmp.md` and immediately report back to me.
+
+---
+
+Ok, but I think your strategy of loading the whole inventory into context is doomed to fail again – your context window is already filled with ~500k tokens, compaction will hit again at 800k (plus performance is degraded anyways at such large context window fills). 
+
+I'd like you to update and refine the `BRAIN-CLEANUP-PLAN.tmp.md`: Come up with a better, more efficient and robust strategy (e.g. using subagents) to finish the remaining `entire brain` cleanup work.
+
+> The rebuilt verdict file `/tmp/phase_cd_verdicts.txt` is also not trustworthy — it only classifies inventory lines 1–70, contains a self-contradiction (L17 flips to RETRACT-C mid-line), and has placeholder cross-references. It needs one clean rewrite.
+
+Do that if it's still needed to finish the remaining work (make sure to mention it the updated plan, so it will actually get used).
+
+Report back to me when you finished updating/refining the `BRAIN-CLEANUP-PLAN.tmp.md`.
+
+---
+
+I will manually trigger compaction before I'll let you continue implementing `BRAIN-CLEANUP-PLAN.tmp.md` – anything else you need to store to persistent memory/file before I do so?
+
+---
+
+/compact
+
+---
+
+Please continue implementing the `BRAIN-CLEANUP-PLAN.tmp.md` (starting at §0a step C1). Report back to me after every finished step.
+
+---
+
+/compact
+
+---
+
+No, I don't want to run phase E. Instead, I want you to make a new plan for another clean-up round of the existing `entire brain` memories/facts. There are still duplicates/redundancies (e.g. `fact:0d2060b67e2642d8d26289b4` and `fact:0f19428f950ddc69421cf8d0`) and there might still exist anecdotal notes without enough value or even outright noise. The new clean-up plan should be super-efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+Leave the host store alone.
+
+---
+
+No, I don't want to run phase E. Instead, I want you to make a new plan for a second clean-up round of the existing `entire brain` memories/facts. Ensure there are no more duplicates/redundancies or anecdotal notes without enough value or even outright noise. The new clean-up plan should be efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+No, I don't want to run phase E, and stopping the daemon is unnecessary (it has never triggered distillation so far; why not is something else to investigate out of scope here).
+
+Instead, I want you to make a new plan for a second clean-up round of the existing `entire brain` memories/facts. Ensure there are no more duplicates/redundancies or anecdotal notes without enough value or even outright noise. The new clean-up plan should be efficient and economic – make sure to plan cleverly ahead.
+
+---
+
+yes
+
+---
+
+Yes, proceed.
+
+---
+
+> Watchlist — 7 kept-with-reservations (for your eyes, no action)
+
+Can you give me the full IDs of these 7 facts (`fact:4fb3b76453625d295a0619c1` instead of `4fb3b764`) etc., please?
+
+---
+
+I've looked through the 7 facts and retracted where indicated. I think our brain memory collection is now in an acceptable state again. `main` moved ahead meanwhile and your `entire brain` state got re-initialized with my host's one, just so you know.
+
+Now I'd like to brainstorm on the best way forward to prevent this whole kind of brain memory pollution from happening again. All the duplicated and noisy facts we retracted in the clean-up were introduced via my (manual) `entire brain distill` calls. Often they wouldn't successfully distill all the pending sessions in the first run and I ran the command again until all distillations succeeded – this probably introduced many duplicates. Additionally I tried running the distillation with different model `--effort`s (`high`, `medium` and `low`), which might have contributed even more duplicates. Finally I always ran the distillation with `--agent=codex` and custom `model_provider = "openrouter"`+`model = "z-ai/glm-5.3-flash"` codex settings, that might have contributed to failed distillations (I still like to keep using these custom codex settings for entire's agent runs, just to be clear).
+
+Generally, `entire brain` is still rather experimental and will likely improve fast (all distillations were run with v0.5.1, while now we're at v0.6.0 which already ships [a lot of changes](https://github.com/entireio/entire-brain/blob/main/CHANGELOG.md)), so we should find a pragmatic way forward and not over-engineer workarounds etc.
+
+I think we could define a mise task `entire:distill` or the like that on demand runs `entire brain distill --agent=codex --effort=low` until all pending sessions are distilled, followed by an **efficient and economic** verification/deduplication of the newly added facts via a [Goose recipe](https://goose-docs.ai/docs/guides/recipes/recipe-reference), and finally `entire brain memories sync` (+ `entire brain memories gc --force` + `entire brain refresh --agent=none` for convenience, or whatever makes sense) if the clean-up succeeded and all verification passes.
+
+We also might want to configure `entire brain` to never run distillations automatically in the background (they currently don't although `entire brain status` on my host outputs `Daemon     · running (last tick 4m0s ago) · watching 1 workspace (default) every 5m0s`; I'm unsure whether this is expected or not) but I dunno about the specific config options here.
+
+Please assess and advise.
+
+---
+
+I've ran `entire brain setup --agent=none` to disable background-distillation.
+
+entire brain's cache apparently got invalidated on my host with update to v0.6.0:
+
+```
+❯ entire brain distill --dry-run --json | jq '.cached_sessions'
+0
+```
+
+This is a real issue. I think we should only distill the sessions that are actually pending distillation via `entire brain distill --session=...`; alternatively `--newest-first` together with `--max-sessions` could achieve the same (might be faster due to (controlled) parallelism, I dunno).
+
+The rest of your proposed workflow looks good.
+
+---
+
+I've ran `entire brain setup --agent=none` to disable background-distillation.
+
+entire brain's cache apparently got invalidated on my host with update to v0.6.0:
+
+```
+❯ entire brain distill --dry-run --json | jq '.cached_sessions'
+0
+```
+
+This is a real issue. I think we should only distill the sessions that are actually pending distillation via `entire brain distill --session=...`; alternatively `--newest-first` together with `--max-sessions` could achieve the same (might be faster (and safer) due to (controlled) parallelism, I dunno).
+
+The rest of your proposed workflow looks good. Please write the refined plan to a temp file in the repo, so I can trigger compaction before you start implementation.
+
+---
+
+The `.entire/agent-guide.md` changes (introduced by my `entire brain setup --agent=none` call) are now committed and pushed. The entire watch plan now is synced back into your Distrobox with `agent: none`.
+
+---
+
+Please implement the `BRAIN-DISTILL-PLAN.tmp.md` now.
+
+---
+
+/compact
+
+---
+
+> **`--no-session` is only half-effective**: it skips goose's session file, but the entire-goose wrapper records every goose run anyway (observed: `.entire/metadata/20261201_8/`).
+
+Please add an item to our `TODO.md` to report/fix this upstream in `entire-agent-goose`.
+
+---
+
+Then please review the current branch's changes for correctness, consistency and pristine code quality – hunting for bugs and security issues and simplifying/streamlining code and config where sensible. Ensure our documentation authoring rules are fully respected (within reason) and rework/overhaul docs and comments where a rephrasing substantially improves readability, clarity, etc.
+
+---
+
+Good.
+
+Another question: Is `max_turns: 40` not too restrictive for `.agents/recipes/brain-dedup.yaml`?
+
+---
+
+Now please review the `.agents/recipes/brain-dedup.yaml` recipe for possible efficiency/economy optimizations (avoiding unnecessary extra turns, tool call batching etc.).
+
+---
+
+Run another review round of `.agents/recipes/brain-dedup.yaml` for possible optimizations. Optimizations must not harm the recipe's tangibility/intelligibility and robustness.
+
+---
+
+> --limit 500 → 5000 for the vitality served-count fetch — as the served set outgrows 500, the "absent from output means served 0" premise would invert for the oldest facts (a served fact looking unserved → weaker scrutiny → over-retraction risk). Zero context cost since the output is filtered to proposal ids.
+
+Couldn't also a 5000 limit be hit eventually with time? Why a limit if there's "zero context cost" anyways?
+
+---
+
+Question regarding
+
+```
+## Hard rule (root cause of the 2026-11 duplicate flood): never vary agent/model/effort across
+## distill runs of the same corpus – the cache keys encode run parameters, so varying them
+## re-distills overlapping sessions. Pin codex + low here and in any manual run.
+DISTILL_AGENT=codex
+DISTILL_EFFORT=low
+```
+
+in `.mise/tasks/entire/distill.sh`: Is this actually still true? We run explicit `entire brain distill --session`, not the broad `entire brain distill`, so varying the model and effort might actually be fine now? (I dunno, it would just be nice if it were)
+
+---
+
+/compact
+
+---
+
+Now run a fresh review of the current branch's changes.
+
+---
+
+Add another review round.
+
+---
+
+Add another review round.
+
+---
+
+Now run a final review round.
+
+---
+
+Ok, let's do the first real run.
+
+---
+
+a)
+
+---
+
+Retract the two facts from the cleanup backlog and then review all active facts from `## Watchlist — facts kept with reservations (KEEP NOTEs)` and drop ones not worth keeping (e.g. low future value).
+
+---
+
+Anything else learned from/since the first `entire:distill` mise task run that we could improve in our `.mise/tasks/entire/distill.sh` and/or `.agents/recipes/brain-dedup.yaml` files?
+
+---
+
+Let's do the next run.
+
+---
+
+/compact
+
+---
+
+Please ensure the current branch's changes follow our docs hygiene rules.
