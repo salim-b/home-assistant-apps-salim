@@ -1,0 +1,23 @@
+> # Tool caches (ruff/rumdl/ryl self-ignore via nested .gitignore for git's sake;
+> # restated so search stays clean regardless of tool behavior)
+
+I think ripgrep also respects nested `.gitignore`s, so restating is unnecessary, right?
+
+> # Binary images (app icons and logos – never text-searchable)
+
+I think ripgrep ignores binary files anyways, no?
+
+---
+
+```
+# Tool caches (ruff/rumdl/ryl self-ignore via nested .gitignore for git's sake;
+# restated so search stays clean regardless of tool behavior)
+```
+
+I think ripgrep also respects nested `.gitignore`s, so restating is unnecessary, right?
+
+```
+# Binary images (app icons and logos – never text-searchable)
+```
+
+I think ripgrep ignores binary files anyways, no?
