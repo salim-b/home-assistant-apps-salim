@@ -1,0 +1,25 @@
+# Search-noise complement to .gitignore for ripgrep (and tools honoring .rgignore):
+# what version control deliberately tracks – or tools create transiently outside
+# git's view – but code search should skip.
+
+# Generated lockfiles: URLs, hashes, checksums – pure search noise
+mise.lock
+vendir.lock.yml
+.mise/locks/
+
+# Git internals (with --hidden, ripgrep descends into .git otherwise)
+.git/
+
+# Entire session-data store (checkpoints, transcripts): large and untrusted to
+# search – excluded wholesale as defense in depth beyond .entire/.gitignore;
+# its tracked files (agent-guide.md, settings.json) are surfaced through
+# AGENTS.md and the brain tooling instead
+.entire/
+
+# Transient working-tree artifacts (self-ignoring tool caches like .ruff_cache/
+# and ripgrep's own NUL-based binary filtering need no entries here)
+node_modules/
+.DS_Store
+Thumbs.db
+*.swp
+*~
