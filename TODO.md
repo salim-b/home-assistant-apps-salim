@@ -128,15 +128,12 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   [entireio/external-agents](https://github.com/entireio/external-agents) for a per-run recording opt-out in the goose
   adapter (`agents/entire-agent-goose`): `goose run --no-session` only skips goose's own session file, while the
   adapter's project plugin hooks (`.agents/plugins/entire/hooks/hooks.json`) record every goose run regardless, so
-  headless automation lands in `.entire/metadata/` as an ordinary session (observed 2026-12-01: this repo's headless
-  `brain-dedup` recipe test run was recorded as session 20261201_8; every `entire:distill` dedup run adds more – see
-  `.mise/tasks/entire/distill.sh`). Desired: a documented knob that suppresses recording for a single run – honoring
-  `--no-session` itself would conflate goose's session persistence with entire's capture, so a dedicated adapter flag or
-  environment variable is the cleaner shape. Impact note (observed 2026-12-02, after the first real pipeline run): the
-  recorded automation sessions never join the brain distill corpus – corpus membership follows checkpoint refs, which a
-  headless no-commit run does not create – so the distillation-pollution risk this item feared has not materialized; the
-  ask stands for metadata hygiene and session-listing noise. Drop once recording can be suppressed per-run (or once
-  corpus membership starts including uncommitted sessions).
+  headless automation lands in `.entire/metadata/` as an ordinary session and every `entire:distill` run adds another
+  (see `.mise/tasks/entire/distill.sh`, step 6 – such sessions stay out of the distill corpus, so the ask is about
+  metadata hygiene and session-listing noise, not distillation pollution). Desired: a documented knob that suppresses
+  recording for a single run – honoring `--no-session` itself would conflate goose's session persistence with entire's
+  capture, so a dedicated adapter flag or environment variable is the cleaner shape. Drop once recording can be
+  suppressed per-run.
 
 - Upstream: file an issue against [entireio/entire-brain](https://github.com/entireio/entire-brain) (and likely a second
   one against [entireio/cli](https://github.com/entireio/cli)) – together they pin `entire brain distill --agent codex`
