@@ -145,6 +145,8 @@ instructions: |
         echo "served=$n $id"
       done
     served >= 3 is demonstrated utility – only overwhelming evidence retracts such a fact.
+    Finally write the audit-confirmed list to "{{ delta_file }}.confirmed-ids.txt" (one id per
+    line, fact: prefix) – the single input of step 6 and, on a stop, of the human resume.
 
   STEP 5 – Stop-and-ask check, BEFORE any mutation. If any of these holds, write the report with
     the `VERDICT: STOP-AND-ASK: <reason>` first line, include the full proposal detail, and
@@ -154,10 +156,15 @@ instructions: |
     - any audit UNDO
     - a store-count anomaly (step 1's baseline did not add up, e.g. working_set plus the
       ALREADY-RETRACTED flags not matching the delta's id count)
+    A stop report ends with a resume block: the confirmed-ids file path, the two step 6 commands
+    verbatim (any ids the human sides with an UNDO on struck from the file first), and the
+    expected live_after.
 
-  STEP 6 – Execute the audit-confirmed retraction list. The sequence is mandatory (gc before the
-    first sync of a retraction resurrects pruned facts); two commands cover the whole step:
-      for id in <confirmed ids>; do entire brain memories retract "$id" || echo "RETRACT-FAILED $id"; done
+  STEP 6 – Execute the audit-confirmed retraction list ({{ delta_file }}.confirmed-ids.txt from
+    step 4). The sequence is mandatory (gc before the first sync of a retraction resurrects
+    pruned facts); two commands cover the whole step:
+      while read -r id; do entire brain memories retract "$id" \
+        || echo "RETRACT-FAILED $id"; done < "{{ delta_file }}.confirmed-ids.txt"
       entire brain memories sync && entire brain memories gc --force && entire brain memories sync
     ids exactly as stored, with the fact: prefix; retract works on candidates too – there is no
     accept subcommand. Capture all output for the report. No confirmed retractions: skip the

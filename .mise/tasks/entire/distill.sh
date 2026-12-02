@@ -185,6 +185,7 @@ PRE_DISTILL_BAK="/tmp/store-backup-$ts-pre-distill.json"
 cp "$STORE" "$PRE_DISTILL_BAK"
 say "pre-distill store backup: $PRE_DISTILL_BAK"
 before_ids="$(jq -r '.records[] | select(.status != "retracted") | .id' "$STORE" | sort | sed '/^$/d')"
+before_retracted="$(jq -r '.records[] | select(.status == "retracted") | .id' "$STORE" | sort | sed '/^$/d')"
 
 mapfile -t P_IDS < <(sed '/^$/d' "$P_FILE")
 if [ "$ONE_SESSION" != "" ]; then
@@ -226,6 +227,15 @@ after_ids="$(jq -r '.records[] | select(.status != "retracted") | .id' "$STORE" 
 delta_file="/tmp/brain-delta-$ts.txt"
 comm -13 <(printf '%s\n' "$before_ids") <(printf '%s\n' "$after_ids") >"$delta_file"
 delta_count="$(sed '/^$/d' "$delta_file" | wc -l)"
+## Upstream's reconcile adjudication retracts pre-existing cluster losers during distillation –
+## invisible in the delta (which captures new live ids only). Surface them for transparency.
+after_retracted="$(jq -r '.records[] | select(.status == "retracted") | .id' "$STORE" | sort | sed '/^$/d')"
+reconcile_retracted="$(comm -13 <(printf '%s\n' "$before_retracted") <(printf '%s\n' "$after_retracted") | sed '/^$/d')"
+reconcile_count="$(printf '%s\n' "$reconcile_retracted" | sed '/^$/d' | wc -l)"
+if [ "$reconcile_count" -gt 0 ]; then
+  printf '%s\n' "$reconcile_retracted" | sed '/^$/d' >"/tmp/brain-reconcile-retracted-$ts.txt"
+  say "note: $reconcile_count pre-existing fact(s) retracted during distillation (upstream reconcile adjudication, outside the dedup delta) -> /tmp/brain-reconcile-retracted-$ts.txt"
+fi
 if [ "$delta_count" -eq 0 ]; then
   ## An empty delta must not linger: the recovery loop would flag it as report-less forever.
   rm -f "$delta_file"
