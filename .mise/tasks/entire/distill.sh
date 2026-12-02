@@ -248,9 +248,12 @@ else
 fi
 
 ## Step 6 – dedup/hygiene pass over the delta only, headless. --no-session skips goose's own
-## session file but not entire's recording (the wrapper records every goose run) – the dedup
-## session joins a later pending set and is handled like any other. The recipe's report file
-## carries a VERDICT first line; the task gates on both the goose exit code and that verdict.
+## session file but not entire's recording (the wrapper records every goose run in
+## .entire/metadata) – those sessions never join the distill corpus, though: corpus membership
+## follows checkpoint refs, which a headless no-commit run does not create (observed 2026-12-02:
+## the first run's meta-sessions are recorded but absent from the manifest after a full
+## refresh). The recipe's report file carries a VERDICT first line; the task gates on both the
+## goose exit code and that verdict.
 rc=0
 report="${delta_file%.txt}.dedup-report.md"
 if [ "$delta_count" -gt 0 ]; then
