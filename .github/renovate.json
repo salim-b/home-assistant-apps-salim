@@ -39,7 +39,7 @@
     },
     {
       "customType": "regex",
-      "description": "The hk@X.Y.Z pkl package that hk.pkl imports (amends + Builtins lines) must move together with the hk pin in mise.toml [tools] and mise.lock – the package provides the builtin step definitions the binary executes. The mise manager owns mise.toml + mise.lock; this manager keeps hk.pkl in the SAME update: same depName, datasource and currentValue as the mise manager's hk dep, so Renovate folds both into one branch and one PR bumps all three files. Two matchStrings because each import line carries the version twice (path segment and hk@X# marker) and both occurrences must be rewritten – the same invariant bump-hk.sh enforces for manual bumps. The CI check catches partial desyncs regardless: mise install --locked errors when mise.toml and mise.lock disagree.",
+      "description": "The hk@X.Y.Z pkl package that hk.pkl imports (amends + Builtins lines) must move together with the hk pin in mise.toml [tools] and mise.lock – the package provides the builtin step definitions the binary executes. The mise manager owns mise.toml + mise.lock; this manager keeps hk.pkl in the SAME update: same depName, datasource and currentValue as the mise manager's hk dep, so Renovate folds both into one branch and one PR bumps all three files. Two matchStrings because each import line carries the version twice (path segment and hk@X# marker) and both occurrences must be rewritten – the same invariant the bump:hk task enforces for manual bumps. The CI check catches partial desyncs regardless: mise install --locked errors when mise.toml and mise.lock disagree.",
       "managerFilePatterns": [
         "/^hk\\.pkl$/"
       ],
@@ -66,6 +66,58 @@
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "gh-actions-lock",
       "packageNameTemplate": "github/gh-actions-lock"
+    },
+    {
+      "customType": "regex",
+      "description": "The entire-graph plugin pin (mise.toml [vars].entire_graph_version). Tracks entireio/entire-graph GitHub releases; the pin feeds entire:install-plugins ('entire plugin install graph --pin …') and the weekly entire-plugins workflow, which refreshes the plugin-generated agent instruction files in the rolling PR. Stays manual like gh-actions-lock – the release notes are the only review a bump gets (CI never runs the plugins).",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "entire_graph_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "entire-graph",
+      "packageNameTemplate": "entireio/entire-graph"
+    },
+    {
+      "customType": "regex",
+      "description": "The entire-brain plugin pin (mise.toml [vars].entire_brain_version) – same mechanism as the entire-graph manager; entire:install-plugins gives brain version changes over an existing store the upgrade guide's stop/backup/start care.",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "entire_brain_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "entire-brain",
+      "packageNameTemplate": "entireio/entire-brain"
+    },
+    {
+      "customType": "regex",
+      "description": "The entire-investigate plugin pin (mise.toml [vars].entire_investigate_version) – same mechanism as the entire-graph manager.",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "entire_investigate_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "entire-investigate",
+      "packageNameTemplate": "entireio/entire-investigate"
+    },
+    {
+      "customType": "regex",
+      "description": "The entire-run plugin pin (mise.toml [vars].entire_run_version) – same mechanism as the entire-graph manager.",
+      "managerFilePatterns": [
+        "/^mise\\.toml$/"
+      ],
+      "matchStrings": [
+        "entire_run_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "entire-run",
+      "packageNameTemplate": "entireio/entire-run"
     }
   ],
   "packageRules": [
@@ -226,6 +278,29 @@
       "addLabels": [
         "github_actions",
         "mise_tools"
+      ],
+      "schedule": [
+        "after 8pm on sunday",
+        "before 8am on monday"
+      ]
+    },
+    {
+      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the weekly entire-plugins workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review); the post-merge ritual is in the PR body.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "entire-graph",
+        "entire-brain",
+        "entire-investigate",
+        "entire-run"
+      ],
+      "groupName": "entire plugins",
+      "addLabels": [
+        "mise_tools"
+      ],
+      "prBodyNotes": [
+        "After merging, the scheduled entire-plugins workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block within a week (or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff)."
       ],
       "schedule": [
         "after 8pm on sunday",

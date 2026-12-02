@@ -88,7 +88,17 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   "github:immanuwell/dockerfile-roast" = "1.8.0"
   "github:reteps/dockerfmt" = "1.0.0"
   editorconfig-checker = "4.0.2"
-  entireio-cli = "v0.13.5"
+  # The postinstall keeps the entire plugins (graph, brain, investigate, run) at the [vars] pins on
+  # every mise install/use – a no-op at pin, the careful upgrade path otherwise (brain stop/backup/
+  # start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management") – the entire-plugins
+  # workflow installs the pinned plugins explicitly.
+  entireio-cli = {
+    version = "v0.13.5",
+    postinstall = {
+      run = '[ -n "${CI:-}" ] || { mise run entire:install-plugins || echo "entire:install-plugins failed – run it manually in the repo"; }',
+      when = "always",
+    },
+  }
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.json.
@@ -102,7 +112,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # Toolchain for the go:-backend build below (mise builds go: tools with the project's go pin).
   go = { version = "1.26", lazy = true }
   # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version.
-  # Renovate can't bump it (package-path dep of an untagged module) – bump via `mise run bump-entire-agent-goose`,
+  # Renovate can't bump it (package-path dep of an untagged module) – bump via `mise run bump:entire-agent-goose`,
   # drift alarms via `mise run validate:entire-agent-goose-pin` (main pushes and the daily cron).
   "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
     version = "v0.0.0-20260912195008-9b268b339e17",
@@ -139,3 +149,10 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
 [vars]
   # The supervisor-ref pin validate:apps fetches schemas from (Renovate bumps + automerges it).
   supervisor_ref = "2026.11.1"
+  # Entire-plugin pins: the single source of truth, applied by entire:install-plugins (careful brain
+  # upgrade path) and bumped by the Renovate custom managers / bump:entire-plugins. Facts: root
+  # KNOWLEDGE.md §"Entire: plugin management".
+  entire_graph_version = "v0.6.0"
+  entire_brain_version = "v0.6.0"
+  entire_investigate_version = "v0.1.0"
+  entire_run_version = "v0.1.0"
