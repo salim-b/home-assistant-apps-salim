@@ -19,6 +19,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
         - 'tj-actions/changed-files@v47.0.0'
+    '.github/workflows/entire-plugins.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.3.0'
     '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
