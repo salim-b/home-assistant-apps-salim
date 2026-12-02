@@ -29,8 +29,8 @@ Never duplicate information across files. Place it where it belongs and referenc
   [agentskills.io](https://agentskills.io/specification) format (`SKILL.md` with YAML frontmatter; optional `scripts/`,
   `references/`, `assets/`). Skills cite facts from the knowledge files by section (`§"..."`), never restate them.
   Eleven of these skills are vendored from entireio/skills and must be treated read-only, as must
-  `.entire/agent-guide.md` (synced from upstream verbatim); refresh mechanics in root `KNOWLEDGE.md` §"Vendored agent
-  skills".
+  `.entire/agent-guide.md` (plugin-generated; its refresh mechanics live in root `KNOWLEDGE.md` §"Entire: plugin
+  management").
 - `<app>/KNOWLEDGE.md` – app-specific cross-session facts (same discipline as the root file). Write a new entry whenever
   you learn something non-obvious about *this app* that outlives the current change; repository-wide facts go to the
   root `KNOWLEDGE.md` instead.
