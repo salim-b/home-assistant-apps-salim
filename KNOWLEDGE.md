@@ -770,6 +770,36 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
   manual review; the drift check surfaces the same event on main), `added`/`removed`, and `malformed` (a commit that is
   not a 40-hex SHA-1; fail closed).
 
+## Entire: plugin management
+
+The four entire plugins (graph, brain, investigate, run) are pinned in mise.toml `[vars]` (`entire_<name>_version` – the
+single source of truth). Renovate's custom regex managers bump the four pins as one grouped weekly PR without automerge
+(the release notes are the review, as for gh-actions-lock – CI never runs the plugins); `bump:entire-plugins` is the
+manual local equivalent. `entireio-cli`'s mise postinstall runs `entire:install-plugins` on every install/use (skipped
+in CI like the gh extension postinstall); pinned plugins are skipped by `entire plugin upgrade`, so the task is the only
+sanctioned update path.
+
+`entire:install-plugins` makes the installed plugins match the pins
+(`entire plugin install <name> --pin <v> --yes --force`, dependency order graph before brain – brain declares Requires:
+graph). A brain version change over an existing store follows the [upgrade
+guide](https://docs.entire.com/guides/brain/upgrade) in spirit: record the pre-state, `entire brain stop`, tar the store
+into `~/.local/state/entire-brain-backups/<repo-hash>/<UTC-timestamp>/` (keep-last-3, `tar -tzf`-verified, separate from
+the active directory), swap the binary, and `entire brain start` from an EXIT trap that also fires on failure. The doc's
+checkpoint-refs backup is deliberately dropped – plugin swaps never rewrite those refs (the git hooks write them;
+migration touches only the store) – and the global memory store is skipped while it holds zero records. Brain downgrades
+over an existing store are refused (older clients cannot reopen a migrated store); the downgrade check degrades to a
+no-op when the brain plugin itself is absent, since only the CLI can name the store path.
+
+`entire:setup-plugins` re-runs the generator commands (`entire graph setup --repo .`,
+`entire brain setup --no-backfill`) so `.entire/agent-guide.md` (regenerated in full by every setup run) and the
+`entire-agent:begin/end` blocks in AGENTS.md/CLAUDE.md match the installed plugins, then reports the git diff without
+committing. Its `--ci` mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runners (no prompts,
+no hosted sync, no watcher install). The weekly `entire-plugins` workflow runs both tasks on main and opens a rolling
+`entire-plugins-update` PR when the generated files drifted (skills-update pattern).
+
+`validate:entire-plugins` alarms on installed ≠ pin; it is local-only because CI installs no plugins. Verified against
+entireio-cli v0.13.5 with graph/brain v0.6.0 and investigate/run v0.1.0, 2026-12-03.
+
 ## Entire: session data on entire.com
 
 Entire stores agent checkpoints as git refs (`refs/entire/checkpoints/<2-char shard>/<ULID>`; backend in

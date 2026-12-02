@@ -198,11 +198,11 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
 - Renovate also manages the mise.toml `[tools]` pins (manager `mise`; weekly, Monday, like the other managers) and keeps
   `mise.lock` in sync – including `hk`: a custom regex manager (`.github/renovate.json`) rewrites the `hk@X.Y.Z` package
   imports in `hk.pkl` with the same depName/datasource/currentValue as the mise manager's hk dep, so both land in one
-  branch and one PR bumps all three files. Manual bumps use `mise run bump-hk <version>`; the CI check catches partial
+  branch and one PR bumps all three files. Manual bumps use `mise run bump:hk <version>`; the CI check catches partial
   desyncs (`mise install --locked` errors on a mise.toml/mise.lock disagreement). The one exception is the
   `entire-agent-goose` pin: Renovate's go datasource resolves `go:`-backend deps by package path against the Go module
   proxy (verified 2026-11-14 in Renovate's `lib/modules/manager/mise/`), which serves nothing for a main-package path
-  inside an untagged module, so the pin drifts silently. Two tasks own it instead: `mise run bump-entire-agent-goose`
+  inside an untagged module, so the pin drifts silently. Two tasks own it instead: `mise run bump:entire-agent-goose`
   (latest upstream commit touching `agents/entire-agent-goose` → pseudo-version from the UTC commit time + 12-char SHA →
   rewrite the pin, `mise lock` – validated via `go list` first, since `mise lock` does not verify go: pseudo-versions)
   and `mise run validate:entire-agent-goose-pin` (drift alarm; main pushes and the daily cron, like apk-pins). If
@@ -212,6 +212,10 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   otherwise blocks the tool tree) and `allow_builds` for `re2` (renovate's optional regex accelerator; its install
   script downloads a prebuilt native binary that aube's default-deny lifecycle policy would skip, leaving the module
   absent and renovate logging a verbose RegExp-fallback stack trace on every gate run).
+
+Four `entire-*` plugin pins (mise.toml `[vars]`; four custom regex managers, one grouped weekly manual-review PR) feed
+`entire:install-plugins`/`entire:setup-plugins` and the weekly entire-plugins workflow; facts: root `KNOWLEDGE.md`
+§"Entire: plugin management".
 
 ## bashio shebang note
 
