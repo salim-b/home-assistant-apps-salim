@@ -1,0 +1,42 @@
+In our `AGENTS.md`, we include the following snippet managed by the `entire` CLI:
+
+```md
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->
+```
+
+The `@.entire/agent-guide.md` instructs compatible agents to automatically inject the file's contents into `AGENTS.md` at this place. IIUC, Goose does that and hence it's right now already loaded into your context (since `AGENTS.md` gets automatically loaded on session start).
+
+What I wonder now is whether the sentence before, "Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.", is *also" left as-is or whether it (or the whole `<!-- entire-agent:begin-end -->` block) got *replaced* with `.entire/agent-guide.md` content. The former would be subpar/confusing I think, since you might not realize that the whole file already got injected 1:1 into `AGENTS.md` and hence already is present in your context and you might read the file on your own, effectively duplicating it in your context.
+
+Do not change any files, just report back with your answers/assessment.
+
+---
+
+<turn-context>
+<current-time>2026-12-01 21:03:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/own/salim-b/home-assistant-apps-salim</working-directory>
+
+Current tasks and notes:
+(none)
+
+</turn-context>
+
+---
+
+In our `AGENTS.md`, we include the following snippet managed by the `entire` CLI:
+
+```md
+<!-- entire-agent:begin -->
+Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
+@.entire/agent-guide.md
+<!-- entire-agent:end -->
+```
+
+The `@.entire/agent-guide.md` instructs compatible agents to automatically inject the file's contents into `AGENTS.md` at this place. IIUC, Goose does that and hence it's right now already loaded into your context (since `AGENTS.md` gets automatically loaded on session start).
+
+What I wonder now is whether the sentence before, "Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.", is *also" left as-is or whether it (or the whole `<!-- entire-agent:begin-end -->` block) got *replaced* with `.entire/agent-guide.md` content. The former would be subpar/confusing I think, since you might not realize that the whole file already got injected 1:1 into `AGENTS.md` and hence already is present in your context and you might read the file on your own, effectively duplicating it in your context.
+
+Do not change any files, just report back with your answers/assessment.
