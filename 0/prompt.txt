@@ -1,0 +1,1 @@
+Let's create an [`.rgignore` file](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md#automatic-filtering) covering everything that `.gitignore` doesn't yet cover *but ripgrep should usually ignore* and then retract entire brain `fact:247569cedab059c90e41fb53`.
