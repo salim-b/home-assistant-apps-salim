@@ -1,0 +1,5 @@
+Please check whether the current branch's changes follow our docs hygiene rules.
+
+---
+
+Apply 1-3, please.
