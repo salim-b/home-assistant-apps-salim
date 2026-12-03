@@ -317,18 +317,18 @@ jobs:
 
             # Popular GitHub-owned actions are excluded from AI review by
             # policy: their bumps gate on Renovate's minimum release age
-            # instead (see .github/renovate.json) – an AI verdict would
+            # instead (see .github/renovate.jsonc) – an AI verdict would
             # systematically fail closed on their minified dist bundles,
             # whose diffs the compare API does not provide, blocking
             # automerge without adding signal. Keep the slug list in sync
-            # with .github/renovate.json's release-age rules.
+            # with .github/renovate.jsonc's release-age rules.
             case "$slug" in
               actions/* | jdx/mise-action)
                 {
                   echo "### $idx. \`$slug\`"
                   echo
                   echo "- ℹ️ **Excluded from AI review by policy** – \`${slug}\` bumps gate on Renovate's"
-                  echo "  minimum release age instead (see \`.github/renovate.json\`)."
+                  echo "  minimum release age instead (see \`.github/renovate.jsonc\`)."
                 } > "$section"
                 {
                   cat "$section"

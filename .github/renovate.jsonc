@@ -1,4 +1,6 @@
 {
+  // Renovate repository config (JSONC). Rule `description`s render on the Dependency Dashboard and carry
+  // the KNOWLEDGE citations – keep rationale there; comments here are only for notes that must not render.
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
@@ -6,6 +8,9 @@
     "default:timezone(Europe/Zurich)"
   ],
   "enabledManagers": [
+    // devcontainer covers .devcontainer.json's image pin (ghcr.io/home-assistant/devcontainer:5-apps); the
+    // mise:latest feature is unversioned and stays unmanaged. No automerge rule matches the manager, so its
+    // bumps stay manual in the weekly strip.
     "dockerfile",
     "github-actions",
     "mise",
@@ -16,7 +21,12 @@
     "ghActionsLock": "v0.5.1"
   },
   "platformAutomerge": true,
+  // Uniform merge method for every automerged PR: platform-native automerge passes it to GitHub as the
+  // merge method (rebase-and-merge – linear history, one conventional commit replayed onto the tip at
+  // merge time), which requires the repository setting "Allow rebase merging" to stay enabled.
+  // Facts: root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge".
   "automergeStrategy": "rebase",
+  // The schema default is 2/hour – lifted here for the apk fast lane and the weekly batch.
   "prHourlyLimit": 0,
   "prConcurrentLimit": 50,
   "rebaseWhen": "conflicted",
@@ -60,7 +70,7 @@
       "description": "The gh-actions-lock extension version, owned in two places that must move together: the gh tool's postinstall pin in mise.toml installs it locally (the GitHub Actions workflow lockfile tooling – it generates and verifies .github/workflows/actions.lock), and the top-level constraints.ghActionsLock tells the hosted Renovate app which version to install in its sandbox before regenerating the lockfile on update branches. One manager owns both spellings so a bump folds mise.toml and this file into one branch/PR – same depName, datasource and currentValue, the hk pair pattern. Both places keep the release tag's v prefix: Renovate passes the constraint verbatim to `gh extension install --pin`, which resolves a tag (facts: repository-root KNOWLEDGE.md §\"CI: GitHub Actions workflow lockfiles\"). Manual review instead of automerge: the lockfile schema is still pre-1.0 and CI never runs the extension, so the release notes are the only review a bump gets.",
       "managerFilePatterns": [
         "/^mise\\.toml$/",
-        "/\\.github/renovate\\.json$/"
+        "/\\.github/renovate\\.jsonc$/"
       ],
       "matchStrings": [
         "gh-actions-lock --pin (?<currentValue>v\\d+\\.\\d+\\.\\d+)",

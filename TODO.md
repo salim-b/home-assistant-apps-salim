@@ -8,7 +8,7 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
 - Flip the AI supply-chain review from shadow to gating (skill/citation: root `KNOWLEDGE.md` §"CI: AI supply-chain
   review of action bumps", §"CI: Branch protection and platform-native automerge"): once
   `.github/workflows/action-bump-review.yaml` verdicts have been validated over a few real Renovate lockfile entry bumps
-  (`.github/renovate.json` package rules), make the review check a required context and set `automerge: true`
+  (`.github/renovate.jsonc` package rules), make the review check a required context and set `automerge: true`
   (minor/patch, rebase strategy) for `tj-actions/changed-files` and `nick-fields/retry`. Under platform-native automerge
   the merge gate is the branch protection required-check set alone – the review job's conclusion blocks a merge only as
   a required context, and required contexts must report on every PR, so the flip needs the review job to run-and-report

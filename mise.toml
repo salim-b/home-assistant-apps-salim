@@ -101,7 +101,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   }
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
-  # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.json.
+  # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.
   gh = {
     version = "2.106.0",
     postinstall = {

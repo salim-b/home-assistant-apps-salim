@@ -386,7 +386,7 @@ of silent image drift.
 
 **Renovate opens the update PRs, grouped by update type, including the `config.yaml` version bumps**: the Dockerfile
 manager extracts `apk add pkg=version` pins into the `apk` datasource, and the apk packageRule in
-`.github/renovate.json` supplies the dl-cdn APKINDEX `registryUrls` (branch plus arch pinned – without them Renovate
+`.github/renovate.jsonc` supplies the dl-cdn APKINDEX `registryUrls` (branch plus arch pinned – without them Renovate
 silently skips the pins, it cannot infer the Alpine branch from the base-image ARG) plus a `bumpVersions` entry that
 bumps the app's `config.yaml` in the same PR (bumpType templated
 `{{#if isMajor}}major{{else}}{{#if isMinor}}minor{{else}}patch{{/if}}{{/if}}`, so the app's semver mirrors the apk
@@ -403,7 +403,7 @@ not `\s*`, which would cross newlines and swallow the next line into the capture
 so trailing spaces stay out of the capture, and consumes the remainder of the line as the match tail (RE2 forbids the
 lookahead that would do it cleanly). Accepted relaxation: unclosed/mismatched quotes bump the value inside a line that
 is invalid YAML (RE2 has no backreferences to enforce quote pairing); the supervisor rejects such configs anyway.
-Verified 2026-11-29 by compiling every regex in `.github/renovate.json` and running a 19-case matrix under the real RE2
+Verified 2026-11-29 by compiling every regex in `.github/renovate.jsonc` and running a 19-case matrix under the real RE2
 engine (re2 1.27.1 from the pinned Renovate install) against all three `config.yaml` files plus quoted (both
 styles)/commented/malformed variants; also verified in a trace-level dry-run of the pinned Renovate that the config
 resolves with `isPatch` present in the branch context (note local-platform dry-runs stop before the branch pipeline and
@@ -426,7 +426,7 @@ registryUrls branch value must be updated together with the Dockerfile's `BUILD_
 validate:apk-pins task derives the branch dynamically and remains the config-independent net. Floating apk packages are
 skipped (`unspecified-version`), as intended.
 
-**Release automation**, chained apk rules in `.github/renovate.json`: apk updates are unscheduled – the repo's only
+**Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – the repo's only
 Renovate fast lane, PRs open on the next run at any time of week – and are classified by the apk versioning, which
 treats the FIRST version segment as semver: patch = pkgrel-only rebuilds (`1.22-r7` → `1.22-r8`, CLI unchanged) and
 upstream patch releases (`0.26.3-r0` → `0.26.4-r0`, third pkgver segment) – patch-class bumps **automerge once CI is
@@ -611,12 +611,12 @@ every sync). hk passes staged files explicitly, bypassing the tools' own config 
 `main-required-checks` carries the status gate: required status checks with no review requirement, every context pinned
 to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules` carries the
 integrity rules – deletion, non-fast-forward and linear-history enforcement. Dependency-bump PRs merge via GitHub's
-**native auto-merge**: `.github/renovate.json` sets `platformAutomerge: true`, the repository setting "Allow auto-merge"
-is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green on the PR
-head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only* merge gate in
-this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own warning) – so
-the required set below must stay in sync with the workflows: renaming a job, adding an app (its `Lint app <name>` leg),
-or dropping a check needs the same change in the `main-required-checks` ruleset.
+**native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
+auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green
+on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only*
+merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own
+warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
+`Lint app <name>` leg), or dropping a check needs the same change in the `main-required-checks` ruleset.
 
 Required set (contexts are the job `name:` strings):
 
@@ -635,7 +635,7 @@ Protection specifics: `strict_required_status_checks_policy: false` – no "requ
 every merge invalidates every other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without
 it, a PR's CI certifies its head against the `main` of that moment and the merge lands on a newer tip. Accepted trade
 for dependency bumps: file-disjoint updates re-validated against a slightly newer tip add no signal (per-dep rationale
-in renovate.json's rule descriptions). `main-basic-rules`' `required_linear_history` rule pairs with the top-level
+in renovate.jsonc's rule descriptions). `main-basic-rules`' `required_linear_history` rule pairs with the top-level
 `automergeStrategy: rebase` (one uniform merge method for every automerged PR: one conventional commit per bump, no
 merge bubbles; GitHub replays the branch's single commit onto the tip at merge time – which also requires the repository
 setting "Allow rebase merging" to stay enabled). `rebaseWhen: conflicted` keeps Renovate from force-push-rebasing
@@ -661,7 +661,7 @@ rebased before the rule applies.
 
 ## CI: Renovate release-age floor
 
-`.github/renovate.json` sets a repo-wide `minimumReleaseAge` of `3 days` with `internalChecksFilter: flexible`
+`.github/renovate.jsonc` sets a repo-wide `minimumReleaseAge` of `3 days` with `internalChecksFilter: flexible`
 (mechanics verified against the [minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/)
 and [configuration options](https://docs.renovatebot.com/configuration-options/#internalchecksfilter) docs, 2026-11-29).
 Every release younger than 3 days is "pending": Renovate still opens branch and PR immediately inside the schedule
@@ -683,9 +683,9 @@ extra latency at the floor itself.
   applies to them); none occur here – actions pin by tag under the lockfile (§"CI: GitHub Actions workflow lockfiles")
   and the Dockerfiles pin base images by tag.
 - The dockerfile manager (base-image ARG defaults, apk pins) overrides the floor to `0 days`: rationale in
-  renovate.json's dockerfile rule description – in short, ghcr.io reports no release timestamps and the apk datasource's
-  support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending indefinitely,
-  while the multi-arch build and human review gate them instead.
+  renovate.jsonc's dockerfile rule description – in short, ghcr.io reports no release timestamps and the apk
+  datasource's support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending
+  indefinitely, while the multi-arch build and human review gate them instead.
 
 ## CI: Renovate package-rule matching
 
@@ -741,7 +741,7 @@ reusable-workflow calls are not lockable (upstream: github/gh-actions-lock#179).
 `.github/workflows/action-bump-review.yaml` has a read-only Copilot agent
 (`.github/agents/action-supply-chain-review.md`, pinned model, strict JSON verdict) assess the upstream diff of every
 changed lockfile entry on `renovate/*` PRs (a Renovate version bump moves the entry's ref and recorded commit together)
-– except bumps of the popular actions that gate on Renovate's minimum release age instead (`.github/renovate.json`'s
+– except bumps of the popular actions that gate on Renovate's minimum release age instead (`.github/renovate.jsonc`'s
 release-age rule: GitHub's `actions/*` and `jdx/mise-action`) – and post the verdict as a PR comment; the job's
 conclusion is the check a later automerge policy gates on (shadow phase until then). The Copilot CLI comes from mise
 (`[tools] copilot`, backend `aqua:github/copilot-cli`, pinned in `mise.lock`) – the mise manager bumps it and the

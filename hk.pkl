@@ -107,7 +107,7 @@ local linters = new Mapping<String, Step> {
   }
   // Official Renovate config validation (why the flags: .agents/skills/ha-app-tooling).
   ["renovate-config-validator"] {
-    glob = List(".github/renovate.json", ".github/renovate.json5")
+    glob = List(".github/renovate.jsonc")
     check = "renovate-config-validator --no-global --strict {{files}}"
   }
   // ryl format (same .ryl.toml selection/exclusions); its fixes supersede the ryl-lint fix step's,

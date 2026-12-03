@@ -47,14 +47,14 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
 
 - Fetches supervisor schemas from the ref pinned in `mise.toml` `[vars].supervisor_ref` (cached under `~/.cache/`).
 - Renovate bumps that pin to the newest supervisor release and automerges the bump once CI `check` is green (rebase
-  merge strategy, `.github/renovate.json`) – green means the new schemas validate our app configs. Renovate does not
+  merge strategy, `.github/renovate.jsonc`) – green means the new schemas validate our app configs. Renovate does not
   track schema-*behavior* changes: re-verify version-sensitive supervisor facts against the new ref before relying on
   them (skill `ha-app-workflow`).
 - apk pin drift is a separate task: `mise run validate:apk-pins` (`.mise/tasks/validate/apk-pins.py`) compares pinned
   apk package versions in app Dockerfiles against the Alpine binary indexes (drift = guided release – root
   `KNOWLEDGE.md` §"apk package version policy"); CI runs it only on main pushes and the daily cron (lint workflow),
   never in the PR gate – the indexes are Alpine's publishing state, not the PR's. TOML config schemas are validated by
-  the hk `tombi-lint` step instead (section below); `.github/renovate.json` is gated by the official
+  the hk `tombi-lint` step instead (section below); `.github/renovate.jsonc` is gated by the official
   renovate-config-validator hk step (see the linting section below).
 
 ## YAML linting: ryl
@@ -191,15 +191,15 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   `# droast ignore=DFxxx reason="…"`, and `droast --hadolint-compatible --hadolint-compatibility-report` maps old DL IDs
   to their DF equivalents. Formatting: dockerfmt (<https://github.com/reteps/dockerfmt>; hk custom step), reading its
   style from `.editorconfig`.
-- `.github/renovate.json` is validated by the official `renovate-config-validator` via a custom hk step
+- `.github/renovate.jsonc` is validated by the official `renovate-config-validator` via a custom hk step
   (`--no-global --strict`). `--no-global` matters: bare file args are otherwise validated as a GLOBAL self-hosted
   config, which a repo config is not. `--strict` also fails while the installed Renovate flags a pending config
   migration, so Renovate bumps that deprecate config keys surface immediately.
 - Renovate also manages the mise.toml `[tools]` pins (manager `mise`; weekly, Monday, like the other managers) and keeps
-  `mise.lock` in sync – including `hk`: a custom regex manager (`.github/renovate.json`) rewrites the `hk@X.Y.Z` package
-  imports in `hk.pkl` with the same depName/datasource/currentValue as the mise manager's hk dep, so both land in one
-  branch and one PR bumps all three files. Manual bumps use `mise run bump:hk <version>`; the CI check catches partial
-  desyncs (`mise install --locked` errors on a mise.toml/mise.lock disagreement). The one exception is the
+  `mise.lock` in sync – including `hk`: a custom regex manager (`.github/renovate.jsonc`) rewrites the `hk@X.Y.Z`
+  package imports in `hk.pkl` with the same depName/datasource/currentValue as the mise manager's hk dep, so both land
+  in one branch and one PR bumps all three files. Manual bumps use `mise run bump:hk <version>`; the CI check catches
+  partial desyncs (`mise install --locked` errors on a mise.toml/mise.lock disagreement). The one exception is the
   `entire-agent-goose` pin: Renovate's go datasource resolves `go:`-backend deps by package path against the Go module
   proxy (verified 2026-11-14 in Renovate's `lib/modules/manager/mise/`), which serves nothing for a main-package path
   inside an untagged module, so the pin drifts silently. Two tasks own it instead: `mise run bump:entire-agent-goose`
