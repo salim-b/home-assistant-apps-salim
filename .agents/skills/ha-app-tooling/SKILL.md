@@ -212,6 +212,10 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   otherwise blocks the tool tree) and `allow_builds` for `re2` (renovate's optional regex accelerator; its install
   script downloads a prebuilt native binary that aube's default-deny lifecycle policy would skip, leaving the module
   absent and renovate logging a verbose RegExp-fallback stack trace on every gate run).
+- Renovate executes no custom post-upgrade commands (`postUpgradeTasks` are operator-allowlisted; the hosted app
+  pre-approves only a fixed set) – anything that must run as part of an upgrade is a CI workflow instead (the apk
+  changelog fill, the entire-plugin agent-file refresh); facts: root `KNOWLEDGE.md` §"CI: Renovate post-upgrade command
+  execution".
 
 Four `entire-*` plugin pins (mise.toml `[vars]`; four custom regex managers, one grouped weekly manual-review PR) feed
 `entire:install-plugins`/`entire:setup-plugins` and the refresh-entire-managed-files workflow (mise.toml pushes); facts:
