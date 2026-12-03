@@ -12,7 +12,7 @@
   "enabledManagers": [
     // devcontainer covers .devcontainer.json's image pin (ghcr.io/home-assistant/devcontainer:5-apps); the
     // mise:latest feature is unversioned and stays unmanaged. No automerge rule matches the manager, so its
-    // bumps stay manual in the weekly strip.
+    // bumps stay manual in the weekly strip. Facts: root KNOWLEDGE.md §"CI: Renovate devcontainer manager".
     "custom.regex",
     "devcontainer",
     "dockerfile",

@@ -216,12 +216,9 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   pre-approves only a fixed set) – anything that must run as part of an upgrade is a CI workflow instead (the apk
   changelog fill, the entire-plugin agent-file refresh); facts: root `KNOWLEDGE.md` §"CI: Renovate post-upgrade command
   execution".
-- The `devcontainer` manager covers `.devcontainer.json`'s `image` pin (`ghcr.io/home-assistant/devcontainer:5-apps`);
-  the `mise:latest` feature is unversioned and stays unmanaged. The image's discrete tags form an `N-<variant>` series
-  (`-supervisor` 1–5, `-addons` 1–3, `-apps` 3–5); docker versioning reads the leading integer as the major, so a
-  successor tag like `6-apps` is a major bump, while the sha-suffixed rolling tags (`apps-<sha>`) and the bare floating
-  tags are not versions and yield nothing (verified 2026-12-03 in Renovate 45.3.0's docker versioning and against the
-  GHCR tag list). No automerge rule matches the manager, so its bumps stay manual in the weekly strip.
+- The `devcontainer` manager covers `.devcontainer.json`'s `image` pin (the `mise:latest` feature is unversioned and
+  stays unmanaged) and its bumps stay manual in the weekly strip; facts: root `KNOWLEDGE.md` §"CI: Renovate devcontainer
+  manager".
 
 The four `entire-*` plugin pins (mise.toml `[vars]`; one custom regex manager templating depName and packageName from
 the captured pin name, one grouped weekly manual-review PR) feed `entire:install-plugins`/`entire:setup-plugins` and the
