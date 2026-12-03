@@ -1,0 +1,3 @@
+"a day after skills-update (Monday 04:30)" is a completely irrelevant connection you make there, I think.
+
+Another question: Would it be possible to run `.github/workflows/refresh-entire-managed-files.yaml` specifically on (after) a merge of a entire skill bump instead of a "dumb" fixed recurrence?
