@@ -1,0 +1,5 @@
+Yes, please also do the clean-up in `.mise/tasks/validate/apps.py`.
+
+Plus a minor tweak: Name the workflow `refresh-entire-managed-files.yaml`.
+
+Then run a third review round.
