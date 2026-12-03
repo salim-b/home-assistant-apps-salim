@@ -11,9 +11,9 @@ name: Refresh entire-managed agent files
 # verification runs.
 #
 # Triggers: every main push touching mise.toml – pin bumps move the [vars] pins and CLI bumps move
-# the entireio-cli the setups run under, both live there; the drift check turns already-in-sync
-# pushes into no-ops. The Tuesday 05:30 Europe/Zurich schedule is a retry backstop for failed or
-# lost push runs, away from the daily crons (lint 00:00, apk-bump 01:30, publish-reconcile 03:15).
+# the entireio-cli the setups run under, both live there. The drift check turns already-in-sync
+# pushes into no-ops; the weekly Renovate tool batch keeps the trigger firing at least weekly, so no
+# cron backstop is needed.
 
 on:
   push:
@@ -21,9 +21,6 @@ on:
       - main
     paths:
       - mise.toml
-  schedule:
-    - cron: '30 5 * * 2'
-      timezone: Europe/Zurich
   workflow_dispatch:
 
 permissions:
