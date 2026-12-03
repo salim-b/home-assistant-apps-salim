@@ -1,0 +1,1 @@
+Actually, I think we should run `.github/workflows/refresh-entire-managed-files.yaml` on Tuesday, not Monday, same time. I'll likely have merged plugin bumps opened in the Sunday/Monday-window before by then.
