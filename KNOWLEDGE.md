@@ -798,10 +798,10 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
 ## Entire: plugin management
 
 The four entire plugins (graph, brain, investigate, run) are pinned in mise.toml `[vars]` (`entire_<name>_version` – the
-single source of truth). Renovate's custom regex managers bump the four pins as one grouped weekly PR without automerge
-(the release notes are the review, as for gh-actions-lock – CI never runs the plugins); `bump:entire-plugins` is the
-manual local equivalent. `entireio-cli`'s mise postinstall runs `entire:install-plugins` on every install/use (skipped
-in CI like the gh extension postinstall); pinned plugins are skipped by `entire plugin upgrade`, so the task is the only
+single source of truth). One custom regex manager bumps all four pins as one grouped weekly PR without automerge (the
+release notes are the review, as for gh-actions-lock – CI never runs the plugins); `bump:entire-plugins` is the manual
+local equivalent. `entireio-cli`'s mise postinstall runs `entire:install-plugins` on every install/use (skipped in CI
+like the gh extension postinstall); pinned plugins are skipped by `entire plugin upgrade`, so the task is the only
 sanctioned update path. The `entireio-cli` tool pin itself keeps the mise rule's minor/patch automerge – accepted for
 now that no gate executes `entire`, so a bump lands release-notes-reviewed only and the push-triggered refresh workflow
 is its first real execution.
