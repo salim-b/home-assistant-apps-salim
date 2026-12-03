@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Drift alarm: every entire plugin's installed version must equal its mise.toml [vars] pin. Local-only – CI installs no plugins (the entireio-cli postinstall's CI guard), so this never runs in the CI gate; the weekly entire-plugins workflow covers the generated-file side there instead."
+#MISE description="Drift alarm: every entire plugin's installed version must equal its mise.toml [vars] pin. Local-only – CI installs no plugins (the entireio-cli postinstall's CI guard), so this never runs in the CI gate; the weekly refresh-entire-agent-files workflow covers the generated-file side there instead."
 
 set -euo pipefail
 

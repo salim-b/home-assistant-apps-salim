@@ -214,8 +214,8 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   absent and renovate logging a verbose RegExp-fallback stack trace on every gate run).
 
 Four `entire-*` plugin pins (mise.toml `[vars]`; four custom regex managers, one grouped weekly manual-review PR) feed
-`entire:install-plugins`/`entire:setup-plugins` and the weekly entire-plugins workflow; facts: root `KNOWLEDGE.md`
-§"Entire: plugin management".
+`entire:install-plugins`/`entire:setup-plugins` and the weekly refresh-entire-agent-files workflow; facts: root
+`KNOWLEDGE.md` §"Entire: plugin management".
 
 ## bashio shebang note
 

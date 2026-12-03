@@ -90,8 +90,8 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   editorconfig-checker = "4.0.2"
   # The postinstall keeps the entire plugins (graph, brain, investigate, run) at the [vars] pins on
   # every mise install/use – a no-op at pin, the careful upgrade path otherwise (brain stop/backup/
-  # start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management") – the entire-plugins
-  # workflow installs the pinned plugins explicitly.
+  # start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management") – the weekly
+  # refresh-entire-agent-files workflow installs the pinned plugins explicitly.
   entireio-cli = {
     version = "v0.13.5",
     postinstall = {

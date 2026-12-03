@@ -19,9 +19,6 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
         - 'tj-actions/changed-files@v47.0.0'
-    '.github/workflows/entire-plugins.yaml':
-        - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.3.0'
     '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
@@ -32,6 +29,9 @@ workflows:
     '.github/workflows/publish-reconcile.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
+    '.github/workflows/refresh-entire-agent-files.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.3.0'
     '.github/workflows/skills-update.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.3.0'
