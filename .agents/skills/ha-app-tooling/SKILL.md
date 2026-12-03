@@ -216,6 +216,11 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   pre-approves only a fixed set) – anything that must run as part of an upgrade is a CI workflow instead (the apk
   changelog fill, the entire-plugin agent-file refresh); facts: root `KNOWLEDGE.md` §"CI: Renovate post-upgrade command
   execution".
+- The `devcontainer` manager covers `.devcontainer.json`'s `image` pin (`ghcr.io/home-assistant/devcontainer:5-apps`);
+  the `mise:latest` feature is unversioned and stays unmanaged. The image's discrete tags form the `1–5` `-apps`/
+  `-supervisor` series and sort correctly under the docker versioning – a successor tag like `6-apps` is a major bump
+  (manual review, weekly strip); the sha-suffixed rolling tags (`supervisor-<sha>`) are not versions and yield nothing.
+  No automerge rule matches the manager, so its bumps stay manual.
 
 The four `entire-*` plugin pins (mise.toml `[vars]`; one custom regex manager templating depName and packageName from
 the captured pin name, one grouped weekly manual-review PR) feed `entire:install-plugins`/`entire:setup-plugins` and the

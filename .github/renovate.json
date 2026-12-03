@@ -9,7 +9,8 @@
     "dockerfile",
     "github-actions",
     "mise",
-    "custom.regex"
+    "custom.regex",
+    "devcontainer"
   ],
   "constraints": {
     "ghActionsLock": "v0.5.1"
@@ -148,7 +149,8 @@
       "matchManagers": [
         "github-actions",
         "mise",
-        "custom.regex"
+        "custom.regex",
+        "devcontainer"
       ],
       "schedule": [
         "after 8pm on sunday",
