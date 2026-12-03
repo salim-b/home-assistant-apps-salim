@@ -52,8 +52,10 @@ for name in "${selected[@]}"; do
       exit 1
     }
     target=$(jq -r .tag_name <<<"$meta")
-    [ "$target" != "null" ] || {
-      echo "ERROR: GitHub returned no latest entire-$name release" >&2
+    ## Same shape the explicit-version path enforces – an off-shape tag here would be written to
+    ## mise.toml by the sed below and pass its post-conditions.
+    [[ "$target" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+      echo "ERROR: latest entire-$name release tag is '${target:-empty}', expected vX.Y.Z" >&2
       exit 1
     }
     jq -e 'any(.assets[]; .name != "")' <<<"$meta" >/dev/null || {
