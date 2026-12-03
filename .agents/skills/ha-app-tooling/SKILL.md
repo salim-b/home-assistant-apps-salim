@@ -217,9 +217,9 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   changelog fill, the entire-plugin agent-file refresh); facts: root `KNOWLEDGE.md` §"CI: Renovate post-upgrade command
   execution".
 
-Four `entire-*` plugin pins (mise.toml `[vars]`; four custom regex managers, one grouped weekly manual-review PR) feed
-`entire:install-plugins`/`entire:setup-plugins` and the refresh-entire-managed-files workflow (mise.toml pushes); facts:
-root `KNOWLEDGE.md` §"Entire: plugin management".
+The four `entire-*` plugin pins (mise.toml `[vars]`; one custom regex manager templating depName and packageName from
+the captured pin name, one grouped weekly manual-review PR) feed `entire:install-plugins`/`entire:setup-plugins` and the
+refresh-entire-managed-files workflow (mise.toml pushes); facts: root `KNOWLEDGE.md` §"Entire: plugin management".
 
 ## bashio shebang note
 

@@ -71,55 +71,16 @@
     },
     {
       "customType": "regex",
-      "description": "The entire-graph plugin pin (mise.toml [vars].entire_graph_version). Tracks entireio/entire-graph GitHub releases; the pin feeds entire:install-plugins ('entire plugin install graph --pin …') and the refresh-entire-managed-files workflow, which refreshes the plugin-generated agent instruction files in the rolling PR. Stays manual like gh-actions-lock – the release notes are the only review a bump gets (CI never runs the plugins).",
+      "description": "The entire-plugin pins (mise.toml [vars].entire_<name>_version): one manager extracts all four plugins – depName (entire-<name>) and packageName (entireio/entire-<name>) are templated from the captured pin name. The pins feed entire:install-plugins ('entire plugin install <name> --pin …' – brain version changes over an existing store get the upgrade guide's stop/backup/start care) and the refresh-entire-managed-files workflow, which refreshes the plugin-generated agent instruction files in the rolling PR.",
       "managerFilePatterns": [
         "/^mise\\.toml$/"
       ],
       "matchStrings": [
-        "entire_graph_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
+        "entire_(?<name>graph|brain|investigate|run)_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
       ],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "entire-graph",
-      "packageNameTemplate": "entireio/entire-graph"
-    },
-    {
-      "customType": "regex",
-      "description": "The entire-brain plugin pin (mise.toml [vars].entire_brain_version) – same mechanism as the entire-graph manager; entire:install-plugins gives brain version changes over an existing store the upgrade guide's stop/backup/start care.",
-      "managerFilePatterns": [
-        "/^mise\\.toml$/"
-      ],
-      "matchStrings": [
-        "entire_brain_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "entire-brain",
-      "packageNameTemplate": "entireio/entire-brain"
-    },
-    {
-      "customType": "regex",
-      "description": "The entire-investigate plugin pin (mise.toml [vars].entire_investigate_version) – same mechanism as the entire-graph manager.",
-      "managerFilePatterns": [
-        "/^mise\\.toml$/"
-      ],
-      "matchStrings": [
-        "entire_investigate_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "entire-investigate",
-      "packageNameTemplate": "entireio/entire-investigate"
-    },
-    {
-      "customType": "regex",
-      "description": "The entire-run plugin pin (mise.toml [vars].entire_run_version) – same mechanism as the entire-graph manager.",
-      "managerFilePatterns": [
-        "/^mise\\.toml$/"
-      ],
-      "matchStrings": [
-        "entire_run_version\\s*=\\s*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
-      ],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "entire-run",
-      "packageNameTemplate": "entireio/entire-run"
+      "depNameTemplate": "entire-{{{name}}}",
+      "packageNameTemplate": "entireio/entire-{{{name}}}"
     }
   ],
   "packageRules": [
@@ -277,7 +238,7 @@
       "automerge": false
     },
     {
-      "description": "entire-plugin pins (custom.regex, four managers above): grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
+      "description": "entire-plugin pins (custom.regex, the manager above): grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
       "matchManagers": [
         "custom.regex"
       ],
