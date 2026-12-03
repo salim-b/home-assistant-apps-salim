@@ -217,10 +217,11 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   changelog fill, the entire-plugin agent-file refresh); facts: root `KNOWLEDGE.md` §"CI: Renovate post-upgrade command
   execution".
 - The `devcontainer` manager covers `.devcontainer.json`'s `image` pin (`ghcr.io/home-assistant/devcontainer:5-apps`);
-  the `mise:latest` feature is unversioned and stays unmanaged. The image's discrete tags form the `1–5` `-apps`/
-  `-supervisor` series and sort correctly under the docker versioning – a successor tag like `6-apps` is a major bump
-  (manual review, weekly strip); the sha-suffixed rolling tags (`supervisor-<sha>`) are not versions and yield nothing.
-  No automerge rule matches the manager, so its bumps stay manual.
+  the `mise:latest` feature is unversioned and stays unmanaged. The image's discrete tags form an `N-<variant>` series
+  (`-supervisor` 1–5, `-addons` 1–3, `-apps` 3–5); docker versioning reads the leading integer as the major, so a
+  successor tag like `6-apps` is a major bump, while the sha-suffixed rolling tags (`apps-<sha>`) and the bare floating
+  tags are not versions and yield nothing (verified 2026-12-03 in Renovate 45.3.0's docker versioning and against the
+  GHCR tag list). No automerge rule matches the manager, so its bumps stay manual in the weekly strip.
 
 The four `entire-*` plugin pins (mise.toml `[vars]`; one custom regex manager templating depName and packageName from
 the captured pin name, one grouped weekly manual-review PR) feed `entire:install-plugins`/`entire:setup-plugins` and the

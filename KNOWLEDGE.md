@@ -694,20 +694,19 @@ extra latency at the floor itself.
 managers, `packageName` is the `packageNameTemplate` expansion when the manager defines one, else it defaults to
 `depName`. Matching packageRules merge, and later rules override only the fields they set – a rule that omits a field
 inherits it from any broader matching rule. Hence the discipline in this config: custom.regex rules match the
-packageName spelling (the `packageNameTemplate` expansion when the manager defines one, else the `depName`) and keep no
-dual spellings; manager-wide rules are scoped by package; merge-critical fields (`automerge`, labels) are set explicitly
-in each rule rather than left to inheritance; `automergeStrategy` is uniform, so it lives once at top level; the weekly
-schedule strip is owned by one dedicated rule – a schedule mismatch across managers would open one-sided desync PRs, so
-the strip must not be spread over per-manager copies.
+packageName spelling and keep no dual spellings; manager-wide rules are scoped by package; merge-critical fields
+(`automerge`, labels) are set explicitly in each rule rather than left to inheritance; `automergeStrategy` is uniform,
+so it lives once at top level; the weekly schedule strip is owned by one dedicated rule – a schedule mismatch across
+managers would open one-sided desync PRs, so the strip must not be spread over per-manager copies.
 
 ## CI: Renovate post-upgrade command execution
 
 Renovate can run custom commands inside an upgrade PR (`postUpgradeTasks`), but only commands the Renovate operator
 allowlists: `allowedCommands` in the self-hosted configuration (formerly `allowedPostUpgradeCommands`; an empty
 allowlist runs none). The Mend-hosted app allowlists only its own fixed set of pre-approved commands – undocumented,
-discoverable from the app's log output – and Free plans can neither modify nor request any
-(docs.renovatebot.com/mend-hosted/faq, verified 2026-12-03). Anything that must execute as part of an upgrade is
-therefore a CI workflow: the apk changelog fill (apk-bump) and the entire-plugin agent-file refresh
+discoverable from the app's log output – and Free plans can neither modify nor request any ([Mend-hosted
+FAQ](https://docs.renovatebot.com/mend-hosted/faq), verified 2026-12-03). Anything that must execute as part of an
+upgrade is therefore a CI workflow: the apk changelog fill (apk-bump) and the entire-plugin agent-file refresh
 (refresh-entire-managed-files).
 
 ## CI: GitHub Actions workflow lockfiles
