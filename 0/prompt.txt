@@ -1,0 +1,7 @@
+Remarks:
+
+- `.mise/tasks/entire/setup-plugins.sh`: It's unclear what "(the upgrade guide's step 4)" in the task description refers to – drop or rephrase. Plus add `env="CI"` to the `--ci` flag definition.
+- `.github/workflows/entire-plugins.yaml`: Ignore `CLAUDE.md`. The file's a symlink to `AGENTS.md` in our repo.
+- `.github/workflows/entire-plugins.yaml`: Name the workflow "Refresh entire-managed agent files" and run it on `timezone: "Europe/Zurich"`; also add this timezone to other `cron` workflows that currently lack an explicit one.
+
+Plus please review all changes on the current branch for correctness and consistency as well as possible simplifications and streamlining and ensure our docs hygiene rules are fully adhered to (within reason).
