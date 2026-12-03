@@ -1,0 +1,3 @@
+> On the Mend-hosted app (what we use), arbitrary command execution through `postUpgradeTasks` is not allowed at all. The hosted FAQ states this verbatim ("we still do not allow arbitrary command execution through `postUpgradeTasks`"); only a small, undocumented set of pre-approved commands is allowed, discoverable from the app's log output, and Free-plan users can neither modify nor request any.
+
+This is useful to know for future Renovate config edits – is it adequately reflected in our `KNOWLEDGE.md`?
