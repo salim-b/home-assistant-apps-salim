@@ -1,0 +1,5 @@
+We don't need the weekly cron anymore, `mise.toml` changes at least weekly alone due to the weekly tool bumps.
+
+---
+
+Plus a question (no implementation call): Am I right in assuming we can't let Renovate run mise tasks (or shell scripts in general), so its entire-plugins bump PR directly includes the entire-plugin-managed file changes?
