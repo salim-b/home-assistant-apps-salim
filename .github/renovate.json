@@ -69,7 +69,7 @@
     },
     {
       "customType": "regex",
-      "description": "The entire-graph plugin pin (mise.toml [vars].entire_graph_version). Tracks entireio/entire-graph GitHub releases; the pin feeds entire:install-plugins ('entire plugin install graph --pin …') and the weekly refresh-entire-agent-files workflow, which refreshes the plugin-generated agent instruction files in the rolling PR. Stays manual like gh-actions-lock – the release notes are the only review a bump gets (CI never runs the plugins).",
+      "description": "The entire-graph plugin pin (mise.toml [vars].entire_graph_version). Tracks entireio/entire-graph GitHub releases; the pin feeds entire:install-plugins ('entire plugin install graph --pin …') and the weekly refresh-entire-managed-files workflow, which refreshes the plugin-generated agent instruction files in the rolling PR. Stays manual like gh-actions-lock – the release notes are the only review a bump gets (CI never runs the plugins).",
       "managerFilePatterns": [
         "/^mise\\.toml$/"
       ],
@@ -285,7 +285,7 @@
       ]
     },
     {
-      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the weekly refresh-entire-agent-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review); the post-merge ritual is in the PR body.",
+      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the weekly refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review); the post-merge ritual is in the PR body.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -300,7 +300,7 @@
         "mise_tools"
       ],
       "prBodyNotes": [
-        "After merging, the scheduled refresh-entire-agent-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block within a week (or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff)."
+        "After merging, the scheduled refresh-entire-managed-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block within a week (or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff)."
       ],
       "schedule": [
         "after 8pm on sunday",

@@ -797,7 +797,7 @@ degrades to a no-op when the brain plugin itself is absent, since only the CLI c
 CLAUDE.md is a symlink to AGENTS.md (the setups write through it), so the refresh flow tracks AGENTS.md only. Its `--ci`
 mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runners (no prompts, no hosted sync, no
 watcher install) and auto-sets when the `CI` environment variable is defined. The weekly
-`refresh-entire-agent-files.yaml` workflow runs both tasks on main and opens a rolling `entire-plugins-update` PR when
+`refresh-entire-managed-files.yaml` workflow runs both tasks on main and opens a rolling `entire-plugins-update` PR when
 the generated files drifted (skills-update pattern).
 
 `validate:entire-plugins` alarms on installed ≠ pin; it is local-only because CI installs no plugins. Verified against
