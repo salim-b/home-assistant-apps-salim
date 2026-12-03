@@ -15,6 +15,7 @@
     "ghActionsLock": "v0.5.1"
   },
   "platformAutomerge": true,
+  "automergeStrategy": "rebase",
   "prHourlyLimit": 0,
   "prConcurrentLimit": 50,
   "rebaseWhen": "conflicted",
@@ -148,7 +149,7 @@
       ]
     },
     {
-      "description": "Automerge patch-class apk pin bumps: the apk versioning treats the FIRST version segment as semver, so BOTH pkgrel-only rebuilds (1.22-r7 → 1.22-r8: Alpine rebuild of the same upstream release, CLI unchanged) and upstream PATCH releases of the CLI (third pkgver segment, e.g. hickory-dns 0.26.3-r0 → 0.26.4-r0) classify as patch and automerge once CI is green – by design: an app release PR with a green multi-arch build gates the pin either way. First/second-segment pkgver changes (0.27.x, 1.x) classify minor/major and stay manual via the next rule. Grouped into one branch (groupName): split packages built from one APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the sibling pin stale in each PR's own tree – the build's apk add cannot resolve it and the automerge deadlocks against the sibling PR; one grouped PR per upstream event carries every drifted pin and stays self-consistent. The changelog entry is added post-merge by the apk-bump workflow. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\") – merges do not wait for the hosted Renovate app's run cadence. automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases (same rationale as the supervisor-pin rule).",
+      "description": "Automerge patch-class apk pin bumps: the apk versioning treats the FIRST version segment as semver, so BOTH pkgrel-only rebuilds (1.22-r7 → 1.22-r8: Alpine rebuild of the same upstream release, CLI unchanged) and upstream PATCH releases of the CLI (third pkgver segment, e.g. hickory-dns 0.26.3-r0 → 0.26.4-r0) classify as patch and automerge once CI is green – by design: an app release PR with a green multi-arch build gates the pin either way. First/second-segment pkgver changes (0.27.x, 1.x) classify minor/major and stay manual via the next rule. Grouped into one branch (groupName): split packages built from one APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the sibling pin stale in each PR's own tree – the build's apk add cannot resolve it and the automerge deadlocks against the sibling PR; one grouped PR per upstream event carries every drifted pin and stays self-consistent. The changelog entry is added post-merge by the apk-bump workflow. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\") – merges do not wait for the hosted Renovate app's run cadence.",
       "matchDatasources": [
         "apk"
       ],
@@ -157,8 +158,7 @@
       ],
       "groupName": "apk patch version pins",
       "groupSlug": "apk-patch-version-pins",
-      "automerge": true,
-      "automergeStrategy": "rebase"
+      "automerge": true
     },
     {
       "description": "apk pin bumps classified minor/major (FIRST/second-segment pkgver changes: 0.27.x, 1.x upstream releases; third-segment bumps classify as patch and automerge via the previous rule) may change CLI semantics – cf. hd-idle-genargs – so they keep human review: label and leave automerge off (the app config version bump mirrors the scale via the bumpType template). Grouped like the patch rule: one reviewed release per upstream event, all drifted pins in one self-consistent tree.",
@@ -183,33 +183,37 @@
       "minimumReleaseAge": "0 days"
     },
     {
-      "description": "GitHub Actions: weekly",
+      "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin updates are the unscheduled fast lane. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs (the failure mode the hk and gh-actions-lock pair rules exist for), so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
+      "matchManagers": [
+        "github-actions",
+        "mise",
+        "custom.regex"
+      ],
+      "schedule": [
+        "after 8pm on sunday",
+        "before 8am on monday"
+      ]
+    },
+    {
+      "description": "GitHub Actions: the `github_actions` label – the cadence comes from the schedule-strip rule above.",
       "matchManagers": [
         "github-actions"
       ],
       "addLabels": [
         "github_actions"
-      ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
       ]
     },
     {
-      "description": "mise [tools] pins (mise manager; registry-backed: github/aqua/npm/core backends): weekly, same cadence as the actions manager. Renovate updates the pinned version and runs `mise lock` in safe mode so mise.lock stays in sync; the CI check job (hk lint gate + validate) validates the bumped toolset before merge.",
+      "description": "mise [tools] pins (mise manager; registry-backed: github/aqua/npm/core backends; weekly cadence via the schedule-strip rule): Renovate updates the pinned version and runs `mise lock` in safe mode so mise.lock stays in sync; the CI check job (hk lint gate + validate) validates the bumped toolset before merge.",
       "matchManagers": [
         "mise"
       ],
       "addLabels": [
         "mise_tools"
-      ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
       ]
     },
     {
-      "description": "hk pkl-package manager (custom.regex): same weekly Monday cadence and label as the mise [tools] rule so BOTH hk deps of the pair update together (mise manager owns mise.toml + mise.lock, this one hk.pkl) – a schedule mismatch would open one-sided desync PRs on off-Monday runs. Matched by the resolved packageName jdx/hk (the packageNameTemplate expansion) – matchPackageNames matches packageName only, never the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
+      "description": "hk pkl-package manager (custom.regex): the `mise_tools` label mirrors the mise [tools] rule so BOTH hk deps of the pair (mise manager owns mise.toml + mise.lock, this one hk.pkl) carry it; the cadence comes from the schedule-strip rule. Matched by the resolved packageName jdx/hk (the packageNameTemplate expansion) – matchPackageNames matches packageName only, never the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
       "matchManagers": [
         "custom.regex"
       ],
@@ -218,14 +222,10 @@
       ],
       "addLabels": [
         "mise_tools"
-      ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
       ]
     },
     {
-      "description": "Supervisor schema pin: weekly batch cadence (same schedule strip as the tool/action rules – every manager except apk, which runs unscheduled as the fast lane), so the weekly dependency batch opens Sunday evening and is merged before Monday 8am. The Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases – same as manual. Scoped by package: as a manager-wide custom.regex rule it would set this automerge and label for every other custom.regex dep too (hk majors, gh-actions-lock, the entire-plugin pins).",
+      "description": "Supervisor schema pin: automerged once CI is green – the Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). Scoped by package: as a manager-wide custom.regex rule it would set this automerge and label for every other custom.regex dep too (hk majors, gh-actions-lock, the entire-plugin pins).",
       "matchManagers": [
         "custom.regex"
       ],
@@ -235,12 +235,7 @@
       "addLabels": [
         "supervisor_pin"
       ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
-      ],
-      "automerge": true,
-      "automergeStrategy": "rebase"
+      "automerge": true
     },
     {
       "description": "Automerge minor and patch mise [tools] bumps once CI is green: the PR's check job runs the lint gate plus validate:apps on the toolset it installs, so green certifies the eagerly-installed tools against the repo exactly as they will run after merge – a release that newly fires rules fails the bump PR's own gate instead of landing, and later PRs run the same gate, so nothing slips through post-merge. mise-action's bare install skips lazy-declared tools (copilot, go, the go:-backend agent, vendir) – their bumps ride on the install's lockfile gate (mise-action adds --locked when a lockfile is present, so a mise.toml/mise.lock desync fails the check) rather than on tool execution. Majors keep human review: they can redefine semantics the config was verified against (hk's hk.pkl contract, renovate config flags, runtime majors like node/python/go).",
@@ -251,8 +246,7 @@
         "minor",
         "patch"
       ],
-      "automerge": true,
-      "automergeStrategy": "rebase"
+      "automerge": true
     },
     {
       "description": "Automerge minor and patch hk bumps for the mise-custom pair: Renovate folds mise.toml, mise.lock and hk.pkl into one branch anyway, and the check job runs hk itself – a green PR certifies the bumped hk plus the desync invariant (mise install --locked). Majors keep human review – hk majors may redefine the hk.pkl step contract this repo's lint gate is built on.",
@@ -266,11 +260,10 @@
         "minor",
         "patch"
       ],
-      "automerge": true,
-      "automergeStrategy": "rebase"
+      "automerge": true
     },
     {
-      "description": "gh-actions-lock extension pin (custom.regex): weekly Monday cadence – every manager except apk batches in the dependency strip (repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"), and both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName, so a schedule mismatch would open one-sided desync PRs on off-Monday runs – same rationale as the hk pair. Stays manual via an explicit automerge:false – matching packageRules merge, so without it the supervisor rule's manager-wide match would supply automerge (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\"). Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
+      "description": "gh-actions-lock extension pin (custom.regex): both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName – the hk pair pattern. Stays manual via an explicit automerge:false – matching packageRules merge, so without it the supervisor rule's manager-wide match would supply automerge (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\"). Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -281,14 +274,10 @@
         "github_actions",
         "mise_tools"
       ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
-      ],
       "automerge": false
     },
     {
-      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
+      "description": "entire-plugin pins (custom.regex, four managers above): grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -305,14 +294,10 @@
       "prBodyNotes": [
         "After merging, the push-triggered refresh-entire-managed-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block automatically – or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff."
       ],
-      "schedule": [
-        "after 8pm on sunday",
-        "before 8am on monday"
-      ],
       "automerge": false
     },
     {
-      "description": "Automerge minor and patch updates of the pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub pinned action the PR-path workflows execute (lint, apk-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on a 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – its build-path actions keep human review (see below). The lockfile (.github/workflows/actions.lock) pins the commit every tag resolves to, so a tag repointed without a release cannot change what runs – the scheduled lockfile-drift workflow surfaces it instead. Majors keep human review (runtime switches such as node20 → node24 ride major bumps). Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
+      "description": "Automerge minor and patch updates of the pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub pinned action the PR-path workflows execute (lint, apk-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on the repo-wide 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – its build-path actions keep human review (see below). The lockfile (.github/workflows/actions.lock) pins the commit every tag resolves to, so a tag repointed without a release cannot change what runs – the scheduled lockfile-drift workflow surfaces it instead. Majors keep human review (runtime switches such as node20 → node24 ride major bumps). Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
       "matchManagers": [
         "github-actions"
       ],
@@ -324,9 +309,7 @@
         "minor",
         "patch"
       ],
-      "minimumReleaseAge": "3 days",
-      "automerge": true,
-      "automergeStrategy": "rebase"
+      "automerge": true
     },
     {
       "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. The lockfile pins the commit every tag resolves to (a repointed tag cannot change what runs), human review of every lockfile-entry change for this action stays the mitigation, and a tag moved without a release surfaces via the scheduled lockfile-drift workflow. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens.",

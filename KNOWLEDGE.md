@@ -635,27 +635,29 @@ Protection specifics: `strict_required_status_checks_policy: false` – no "requ
 every merge invalidates every other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without
 it, a PR's CI certifies its head against the `main` of that moment and the merge lands on a newer tip. Accepted trade
 for dependency bumps: file-disjoint updates re-validated against a slightly newer tip add no signal (per-dep rationale
-in renovate.json's rule descriptions). `main-basic-rules`' `required_linear_history` rule keeps the
-`automergeStrategy: rebase` property (one conventional commit per bump, no merge bubbles; GitHub replays the branch's
-single commit onto the tip at merge time). `rebaseWhen: conflicted` keeps Renovate from force-push-rebasing
+in renovate.json's rule descriptions). `main-basic-rules`' `required_linear_history` rule pairs with the top-level
+`automergeStrategy: rebase` (one uniform merge method for every automerged PR: one conventional commit per bump, no
+merge bubbles; GitHub replays the branch's single commit onto the tip at merge time – which also requires the repository
+setting "Allow rebase merging" to stay enabled). `rebaseWhen: conflicted` keeps Renovate from force-push-rebasing
 behind-but-clean branches: green check runs stay attached to the unchanged head, so a batch opens in one window and
 drains in parallel – the apk-bump nudge's explicit `@renovate rebase` comments still force rebase when the Alpine index
 race requires fresh runs.
 
-Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich) on every manager's rules EXCEPT
-apk – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class ones automerge, on the next Renovate run
-at any time of week). The hosted app's runs are irregular and `updateNotScheduled` (default `true`) suppresses branch/PR
-creation outside the window, so a missed run pushes a whole week's other bumps out by a week. Batch intent: non-apk PRs
-open Sunday evening, required checks run in parallel, releases already old enough for the release-age floor (§"CI:
-Renovate release-age floor") merge before Monday 8am, younger ones automerge mid-week once their floor elapses; apk PRs
-bypass the batch entirely. `automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should
-still land instead of waiting a week. When changing this setup, apply the rulesets (and "Allow auto-merge") *before*
-flipping `platformAutomerge` on. The GitHub-side wait exists only for an *armed* PR: with no required contexts, GitHub
-merges an armed PR the moment Renovate arms it – even while its checks are still pending or yet to start – so in that
-window Renovate's own observed-green is the only validation. Arming is Renovate's act: at its run cadence, and only once
-its own conditions pass (release-age floor, observed green checks) – a green but unarmed PR merges nothing, however live
-`platformAutomerge` is, until the next run arms it. And once a required context is added, heads that predate it can
-never report it – they must be merged or rebased before the rule applies.
+Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich), owned by one packageRule matching
+every manager EXCEPT the dockerfile manager – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class
+ones automerge, on the next Renovate run at any time of week). The hosted app's runs are irregular and
+`updateNotScheduled` (default `true`) suppresses branch/PR creation outside the window, so a missed run pushes a whole
+week's other bumps out by a week. Batch intent: non-apk PRs open Sunday evening, required checks run in parallel,
+releases already old enough for the release-age floor (§"CI: Renovate release-age floor") merge before Monday 8am,
+younger ones automerge mid-week once their floor elapses; apk PRs bypass the batch entirely. `automergeSchedule` stays
+unset ("at any time"): a batch whose CI finishes after 8am should still land instead of waiting a week. When changing
+this setup, apply the rulesets (and "Allow auto-merge") *before* flipping `platformAutomerge` on. The GitHub-side wait
+exists only for an *armed* PR: with no required contexts, GitHub merges an armed PR the moment Renovate arms it – even
+while its checks are still pending or yet to start – so in that window Renovate's own observed-green is the only
+validation. Arming is Renovate's act: at its run cadence, and only once its own conditions pass (release-age floor,
+observed green checks) – a green but unarmed PR merges nothing, however live `platformAutomerge` is, until the next run
+arms it. And once a required context is added, heads that predate it can never report it – they must be merged or
+rebased before the rule applies.
 
 ## CI: Renovate release-age floor
 
@@ -693,8 +695,10 @@ managers, `packageName` is the `packageNameTemplate` expansion when the manager 
 `depName`. Matching packageRules merge, and later rules override only the fields they set – a rule that omits a field
 inherits it from any broader matching rule. Hence the discipline in this config: custom.regex rules match the
 packageName spelling (the `packageNameTemplate` expansion when the manager defines one, else the `depName`) and keep no
-dual spellings; manager-wide rules are scoped by package; merge-critical fields (`automerge`, schedule, labels) are set
-explicitly in each rule rather than left to inheritance.
+dual spellings; manager-wide rules are scoped by package; merge-critical fields (`automerge`, labels) are set explicitly
+in each rule rather than left to inheritance; `automergeStrategy` is uniform, so it lives once at top level; the weekly
+schedule strip is owned by one dedicated rule – a schedule mismatch across managers would open one-sided desync PRs, so
+the strip must not be spread over per-manager copies.
 
 ## CI: Renovate post-upgrade command execution
 
