@@ -38,9 +38,6 @@ ROOT = pathlib.Path(os.environ.get("MISE_PROJECT_ROOT", "."))
 
 def _supervisor_ref() -> str:
     """Ref pin (single source: [vars] in mise.toml)."""
-    ref = os.environ.get("MISE_VAR_supervisor_ref")
-    if ref:
-        return ref
     try:
         import tomllib
 
