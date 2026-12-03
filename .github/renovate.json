@@ -34,7 +34,8 @@
         "supervisor_ref\\s*=\\s*\"(?<currentValue>[^\"]+)\""
       ],
       "datasourceTemplate": "github-tags",
-      "depNameTemplate": "home-assistant/supervisor",
+      "depNameTemplate": "supervisor",
+      "packageNameTemplate": "home-assistant/supervisor",
       "versioningTemplate": "semver-coerced"
     },
     {
@@ -208,12 +209,11 @@
       ]
     },
     {
-      "description": "hk pkl-package manager (custom.regex): same weekly Monday cadence and label as the mise [tools] rule so BOTH hk deps of the pair update together (mise manager owns mise.toml + mise.lock, this one hk.pkl) – a schedule mismatch would open one-sided desync PRs on off-Monday runs. Listed for both match spellings – matchPackageNames matches the resolved packageName jdx/hk (the packageNameTemplate expansion), not the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
+      "description": "hk pkl-package manager (custom.regex): same weekly Monday cadence and label as the mise [tools] rule so BOTH hk deps of the pair update together (mise manager owns mise.toml + mise.lock, this one hk.pkl) – a schedule mismatch would open one-sided desync PRs on off-Monday runs. Matched by the resolved packageName jdx/hk (the packageNameTemplate expansion) – matchPackageNames matches packageName only, never the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
       "matchManagers": [
         "custom.regex"
       ],
       "matchPackageNames": [
-        "hk",
         "jdx/hk"
       ],
       "addLabels": [
@@ -260,7 +260,6 @@
         "custom.regex"
       ],
       "matchPackageNames": [
-        "hk",
         "jdx/hk"
       ],
       "matchUpdateTypes": [
@@ -276,7 +275,6 @@
         "custom.regex"
       ],
       "matchPackageNames": [
-        "gh-actions-lock",
         "github/gh-actions-lock"
       ],
       "addLabels": [
@@ -295,10 +293,6 @@
         "custom.regex"
       ],
       "matchPackageNames": [
-        "entire-graph",
-        "entire-brain",
-        "entire-investigate",
-        "entire-run",
         "entireio/entire-graph",
         "entireio/entire-brain",
         "entireio/entire-investigate",

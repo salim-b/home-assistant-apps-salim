@@ -691,9 +691,10 @@ extra latency at the floor itself.
 (source-verified in the pinned Renovate 45.3.0, `dist/util/package-rules/package-names.js`, 2026-12-03). For custom
 managers, `packageName` is the `packageNameTemplate` expansion when the manager defines one, else it defaults to
 `depName`. Matching packageRules merge, and later rules override only the fields they set – a rule that omits a field
-inherits it from any broader matching rule. Hence the discipline in this config: custom.regex rules spell both names
-defensively (hk pair, gh-actions-lock, the four entire-plugin pins), manager-wide rules are scoped by package, and
-merge-critical fields (`automerge`, schedule, labels) are set explicitly in each rule rather than left to inheritance.
+inherits it from any broader matching rule. Hence the discipline in this config: custom.regex rules match the
+packageName spelling (the `packageNameTemplate` expansion when the manager defines one, else the `depName`) and keep no
+dual spellings; manager-wide rules are scoped by package; merge-critical fields (`automerge`, schedule, labels) are set
+explicitly in each rule rather than left to inheritance.
 
 ## CI: Renovate post-upgrade command execution
 
