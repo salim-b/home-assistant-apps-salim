@@ -685,6 +685,16 @@ extra latency at the floor itself.
   support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending indefinitely,
   while the multi-arch build and human review gate them instead.
 
+## CI: Renovate package-rule matching
+
+`matchPackageNames` matches a dependency's resolved `packageName` only – never the `depName` PR titles show
+(source-verified in the pinned Renovate 45.3.0, `dist/util/package-rules/package-names.js`, 2026-12-03). For custom
+managers, `packageName` is the `packageNameTemplate` expansion when the manager defines one, else it defaults to
+`depName`. Matching packageRules merge, and later rules override only the fields they set – a rule that omits a field
+inherits it from any broader matching rule. Hence the discipline in this config: custom.regex rules spell both names
+defensively (hk pair, gh-actions-lock, the four entire-plugin pins), manager-wide rules are scoped by package, and
+merge-critical fields (`automerge`, schedule, labels) are set explicitly in each rule rather than left to inheritance.
+
 ## CI: Renovate post-upgrade command execution
 
 Renovate can run custom commands inside an upgrade PR (`postUpgradeTasks`), but only commands the Renovate operator
@@ -787,7 +797,9 @@ single source of truth). Renovate's custom regex managers bump the four pins as 
 (the release notes are the review, as for gh-actions-lock – CI never runs the plugins); `bump:entire-plugins` is the
 manual local equivalent. `entireio-cli`'s mise postinstall runs `entire:install-plugins` on every install/use (skipped
 in CI like the gh extension postinstall); pinned plugins are skipped by `entire plugin upgrade`, so the task is the only
-sanctioned update path.
+sanctioned update path. The `entireio-cli` tool pin itself keeps the mise rule's minor/patch automerge – accepted for
+now that no gate executes `entire`, so a bump lands release-notes-reviewed only and the push-triggered refresh workflow
+is its first real execution.
 
 `entire:install-plugins` makes the installed plugins match the pins
 (`entire plugin install <name> --pin <v> --yes --force`, dependency order graph before brain – brain declares Requires:

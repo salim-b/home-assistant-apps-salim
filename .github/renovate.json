@@ -208,7 +208,7 @@
       ]
     },
     {
-      "description": "hk pkl-package manager (custom.regex): same weekly Monday cadence and label as the mise [tools] rule so BOTH hk deps of the pair update together (mise manager owns mise.toml + mise.lock, this one hk.pkl) – a schedule mismatch would open one-sided desync PRs on off-Monday runs. Listed for both match spellings because the mise manager's dep matches packageRules by its resolved packageName jdx/hk, not the depName hk that PR titles show (verified against Renovate 44.235.0, 2026-11-12, local reproduction), and which side wins for custom-manager deps is not pinned down.",
+      "description": "hk pkl-package manager (custom.regex): same weekly Monday cadence and label as the mise [tools] rule so BOTH hk deps of the pair update together (mise manager owns mise.toml + mise.lock, this one hk.pkl) – a schedule mismatch would open one-sided desync PRs on off-Monday runs. Listed for both match spellings – matchPackageNames matches the resolved packageName jdx/hk (the packageNameTemplate expansion), not the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
       "matchManagers": [
         "custom.regex"
       ],
@@ -225,9 +225,12 @@
       ]
     },
     {
-      "description": "Supervisor schema pin: weekly batch cadence (same schedule strip as the tool/action rules – every manager except apk, which runs unscheduled as the fast lane), so the weekly dependency batch opens Sunday evening and is merged before Monday 8am. The Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases – same as manual.",
+      "description": "Supervisor schema pin: weekly batch cadence (same schedule strip as the tool/action rules – every manager except apk, which runs unscheduled as the fast lane), so the weekly dependency batch opens Sunday evening and is merged before Monday 8am. The Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). automergeStrategy rebase: linear history, one conventional commit per bump (GitHub replays the branch's single commit onto the tip at merge time); conflicts block the merge until Renovate rebases – same as manual. Scoped by package: as a manager-wide custom.regex rule it would set this automerge and label for every other custom.regex dep too (hk majors, gh-actions-lock, the entire-plugin pins).",
       "matchManagers": [
         "custom.regex"
+      ],
+      "matchPackageNames": [
+        "home-assistant/supervisor"
       ],
       "addLabels": [
         "supervisor_pin"
@@ -268,12 +271,13 @@
       "automergeStrategy": "rebase"
     },
     {
-      "description": "gh-actions-lock extension pin (custom.regex): weekly Monday cadence – every manager except apk batches in the dependency strip (repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"), and both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName, so a schedule mismatch would open one-sided desync PRs on off-Monday runs – same rationale as the hk pair. Stays manual: the custom.regex manager rule above explains why. Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
+      "description": "gh-actions-lock extension pin (custom.regex): weekly Monday cadence – every manager except apk batches in the dependency strip (repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"), and both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName, so a schedule mismatch would open one-sided desync PRs on off-Monday runs – same rationale as the hk pair. Stays manual via an explicit automerge:false – matching packageRules merge, so without it the supervisor rule's manager-wide match would supply automerge (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\"). Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
       "matchManagers": [
         "custom.regex"
       ],
       "matchPackageNames": [
-        "gh-actions-lock"
+        "gh-actions-lock",
+        "github/gh-actions-lock"
       ],
       "addLabels": [
         "github_actions",
@@ -282,10 +286,11 @@
       "schedule": [
         "after 8pm on sunday",
         "before 8am on monday"
-      ]
+      ],
+      "automerge": false
     },
     {
-      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – automerge:false is explicit because the supervisor rule's manager-wide custom.regex match would otherwise leak automerge:true; the post-merge ritual is in the PR body.",
+      "description": "entire-plugin pins (custom.regex, four managers above): weekly Monday cadence, grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
       "matchManagers": [
         "custom.regex"
       ],
