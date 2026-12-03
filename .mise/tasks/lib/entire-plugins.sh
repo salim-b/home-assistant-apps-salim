@@ -11,16 +11,12 @@
 # shellcheck disable=SC2034
 ENTIRE_PLUGINS=(graph investigate run brain)
 
-## Pin for one plugin from mise.toml [vars] (empty when unset). Prefers the task-exported MISE_VAR_* and
-## falls back to `mise cfg get`, so direct non-task invocations (the entireio-cli postinstall fallback
-## path) resolve pins too. `mise cfg get` exits 1 on a missing key – hence the guarded fallback.
+## Pin for one plugin from mise.toml [vars] (empty when unset). `mise cfg get` reads the config
+## directly, so it resolves pins under both `mise run` and direct invocations (the entireio-cli
+## postinstall fallback path). It exits 1 on a missing key – hence the `|| v=""` guard.
 entire_pin() {
   local name="$1" v
-  local var="MISE_VAR_entire_${name}_version"
-  v="${!var:-}"
-  if [ "$v" = "" ]; then
-    v=$(mise cfg get "vars.entire_${name}_version" 2>/dev/null) || v=""
-  fi
+  v=$(mise cfg get "vars.entire_${name}_version" 2>/dev/null) || v=""
   printf '%s' "$v"
 }
 

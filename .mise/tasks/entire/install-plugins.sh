@@ -61,8 +61,9 @@ done
 ## Brain upgrade care – only when the brain binary changes over an existing store: the store migration is
 ## one-way and runs on the new client's writes, so the store must be paused and backed up before the
 ## swap. Checkpoint refs are deliberately NOT backed up – plugin swaps never rewrite them (the git hooks
-## write them; migration touches only the store); the global memory store is skipped while it holds zero
-## records (both facts: root KNOWLEDGE.md §"Entire: plugin management").
+## write them; migration touches only the store); the global memory store is not backed up at all (it
+## held zero records at verification – revisit if it is ever used). Both facts: root KNOWLEDGE.md
+## §"Entire: plugin management".
 brain_store=$(entire_brain_store)
 brain_care=0
 if [ "$brain_store" != "" ] && [[ " ${actions[*]} " == *" brain "* ]]; then
@@ -82,7 +83,7 @@ if [ "$dry_run" = "true" ]; then
     say "  entire plugin install $name --pin ${PIN[$name]} --yes --force"
   done
   if [ "$brain_care" = 1 ]; then
-    say "  entire brain start (EXIT trap, also on failure)"
+    say "  entire brain start, then the store-format check (EXIT trap re-runs the start on failure)"
   fi
   say "then: mise run entire:setup-plugins"
   exit 0
@@ -130,6 +131,10 @@ for name in "${actions[@]}"; do
 done
 
 if [ "$brain_care" = 1 ]; then
+  say "resuming background brain work (entire brain start)"
+  ## The store-format check follows the upgrade doc's order (start, then verify). stopped=0 disarms the
+  ## EXIT trap on success; on failure the trap re-runs the start, so the paused brain is never stranded.
+  entire brain start && stopped=0
   fmt=$(entire brain memories storage status --json 2>/dev/null | jq -r '.format // empty') || fmt=""
   if [ "$fmt" != "repository" ]; then
     printf 'WARNING: brain store format is %q (expected repository post-migration) – check entire brain memories storage status --json and keep the backup\n' "$fmt" >&2

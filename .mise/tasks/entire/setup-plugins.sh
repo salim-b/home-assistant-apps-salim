@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Refresh the entire-generated agent instruction files: runs 'entire graph setup --repo .' and 'entire brain setup --no-backfill', then reports the git state of .entire/agent-guide.md and the managed AGENTS.md block. Never commits – review and commit the diff yourself. Facts: root KNOWLEDGE.md §'Entire: plugin management'."
+#MISE description="Refresh the entire-generated agent instruction files: runs 'entire graph setup --repo <repo root>' and 'entire brain setup --no-backfill', then reports the git state of .entire/agent-guide.md and the managed AGENTS.md block. Never commits – review and commit the diff yourself. Facts: root KNOWLEDGE.md §'Entire: plugin management'."
 #USAGE flag "--ci" env="CI" help="Unattended mode (auto-set when the CI environment variable is defined): graph setup with --no-claude-hook, brain setup with --local-only --no-daemon (no prompts, no hosted sync, no watcher install)"
 
 set -euo pipefail

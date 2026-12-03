@@ -784,13 +784,14 @@ sanctioned update path.
 graph). A brain version change over an existing store follows the [upgrade
 guide](https://docs.entire.com/guides/brain/upgrade) in spirit: record the pre-state, `entire brain stop`, tar the store
 into `~/.local/state/entire-brain-backups/<repo-hash>/<UTC-timestamp>/` (keep-last-3, `tar -tzf`-verified, separate from
-the active directory), swap the binary, and `entire brain start` from an EXIT trap that also fires on failure. The doc's
-checkpoint-refs backup is deliberately dropped – plugin swaps never rewrite those refs (the git hooks write them;
-migration touches only the store) – and the global memory store is skipped while it holds zero records. Brain downgrades
-over an existing store are refused (older clients cannot reopen a migrated store); the downgrade check degrades to a
-no-op when the brain plugin itself is absent, since only the CLI can name the store path.
+the active directory), swap the binary, and `entire brain start` before the storage checks (an EXIT trap re-runs the
+start on failure, so the paused brain is never stranded). The doc's checkpoint-refs backup is deliberately dropped –
+plugin swaps never rewrite those refs (the git hooks write them; migration touches only the store) – and the global
+memory store is not backed up (it held zero records at verification; revisit if the global store is used). Brain
+downgrades over an existing store are refused (older clients cannot reopen a migrated store); the downgrade check
+degrades to a no-op when the brain plugin itself is absent, since only the CLI can name the store path.
 
-`entire:setup-plugins` re-runs the generator commands (`entire graph setup --repo .`,
+`entire:setup-plugins` re-runs the generator commands (`entire graph setup --repo <repo root>`,
 `entire brain setup --no-backfill`) so `.entire/agent-guide.md` (regenerated in full by every setup run) and the managed
 `entire-agent:begin/end` block in AGENTS.md match the installed plugins, then reports the git diff without committing.
 CLAUDE.md is a symlink to AGENTS.md (the setups write through it), so the refresh flow tracks AGENTS.md only. Its `--ci`

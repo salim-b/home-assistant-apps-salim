@@ -56,14 +56,6 @@ for name in "${selected[@]}"; do
       echo "ERROR: GitHub returned no latest entire-$name release" >&2
       exit 1
     }
-    [ "$(jq -r .draft <<<"$meta")" = "false" ] || {
-      echo "ERROR: $target is a draft release" >&2
-      exit 1
-    }
-    [ "$(jq -r .prerelease <<<"$meta")" = "false" ] || {
-      echo "ERROR: $target is a prerelease release" >&2
-      exit 1
-    }
     jq -e 'any(.assets[]; .name != "")' <<<"$meta" >/dev/null || {
       echo "ERROR: release $target ships no assets (plugin install would fail)" >&2
       exit 1
@@ -103,20 +95,21 @@ fi
 
 for name in "${plan[@]}"; do
   ## Pre-condition: exactly one canonical pin line (tombi keeps the shape stable).
-  count=$(rg -F -c "entire_${name}_version = " mise.toml || true)
+  count=$(rg -c "^\s*entire_${name}_version = " mise.toml || true)
   [ "$count" = "1" ] || {
-    echo "ERROR: mise.toml has $count entire_${name}_version lines - reconcile manually first" >&2
+    echo "ERROR: mise.toml has ${count:-no} entire_${name}_version lines – reconcile manually first" >&2
     exit 1
   }
   echo "Rewriting pin: $name ${OLD[$name]} -> ${TARGET[$name]}"
-  sed -i "s|^entire_${name}_version = .*|entire_${name}_version = \"${TARGET[$name]}\"|" mise.toml
+  ## The capture preserves the [vars] entry's indentation.
+  sed -i "s|^\([[:space:]]*\)entire_${name}_version = .*|\1entire_${name}_version = \"${TARGET[$name]}\"|" mise.toml
   ## Post-conditions: the new pin present exactly once, the old one gone.
   [ "$(rg -F -c "entire_${name}_version = \"${TARGET[$name]}\"" mise.toml || true)" = "1" ] || {
-    echo "ERROR: the new $name pin is not present exactly once after the rewrite - inspect manually" >&2
+    echo "ERROR: the new $name pin is not present exactly once after the rewrite – inspect manually" >&2
     exit 1
   }
   if rg -F -q "entire_${name}_version = \"${OLD[$name]}\"" mise.toml; then
-    echo "ERROR: mise.toml still references the old $name pin after the rewrite - inspect manually" >&2
+    echo "ERROR: mise.toml still references the old $name pin after the rewrite – inspect manually" >&2
     exit 1
   fi
 done
