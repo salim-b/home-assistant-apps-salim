@@ -13,7 +13,7 @@ name: Apk pin bump
 # count as red) once ALL arch indexes serve the pin; while an index lags it does nothing.
 # workflow_dispatch accepts dry_run for log-only verification runs.
 #
-# Cron offset: 01:30 UTC – away from the lint cron (00:00) and publish-reconcile (03:15).
+# Cron offset: 01:30 Europe/Zurich – away from the lint cron (00:00) and publish-reconcile (03:15).
 
 on:
   pull_request:
@@ -23,6 +23,7 @@ on:
       - closed
   schedule:
     - cron: '30 1 * * *'
+      timezone: Europe/Zurich
   workflow_dispatch:
     inputs:
       dry_run:

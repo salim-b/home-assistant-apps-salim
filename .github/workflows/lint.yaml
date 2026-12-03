@@ -9,6 +9,7 @@ on:
       - main
   schedule:
     - cron: '0 0 * * *'
+      timezone: Europe/Zurich
 
 permissions:
   # Read-only gate: checkout + the linters; no GITHUB_TOKEN writes needed.

@@ -11,6 +11,7 @@ name: Actions lockfile drift
 on:
   schedule:
     - cron: '0 5 * * *'
+      timezone: Europe/Zurich
   workflow_dispatch: {}
 
 permissions: {}

@@ -9,12 +9,13 @@ name: Skills update
 # on every refresh, so the PR rolls until merged. No drift means no PR; workflow_dispatch is safe
 # for manual verification runs.
 #
-# Cron offset: Monday 04:30 UTC – away from the daily crons (lint 00:00, apk-bump 01:30,
+# Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, apk-bump 01:30,
 # publish-reconcile 03:15).
 
 on:
   schedule:
     - cron: '30 4 * * 1'
+      timezone: Europe/Zurich
   workflow_dispatch:
 
 permissions:
