@@ -803,8 +803,8 @@ release notes are the review, as for gh-actions-lock – CI never runs the plugi
 local equivalent. `entireio-cli`'s mise postinstall runs `entire:install-plugins` on every install/use (skipped in CI
 like the gh extension postinstall); pinned plugins are skipped by `entire plugin upgrade`, so the task is the only
 sanctioned update path. The `entireio-cli` tool pin itself keeps the mise rule's minor/patch automerge – accepted for
-now that no gate executes `entire`, so a bump lands release-notes-reviewed only and the push-triggered refresh workflow
-is its first real execution.
+now that no gate executes `entire`, so a minor/patch bump lands effectively untested and the push-triggered refresh
+workflow is its first real execution.
 
 `entire:install-plugins` makes the installed plugins match the pins
 (`entire plugin install <name> --pin <v> --yes --force`, dependency order graph before brain – brain declares Requires:
