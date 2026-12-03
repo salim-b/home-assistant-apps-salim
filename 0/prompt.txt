@@ -1,0 +1,5 @@
+/compact
+
+---
+
+Please rename also the `.github/workflows/entire-plugins.yaml` workflow file itself to reflect its new `name:`. Then run another review round.
