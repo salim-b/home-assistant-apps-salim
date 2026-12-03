@@ -1,0 +1,191 @@
+{
+  "cli_version": "dev",
+  "checkpoint_id": "01M8WV8ED4NK0007PTKRKQEJNY",
+  "session_id": "20261130_1",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-03T02:20:43.147460724Z",
+  "branch": "agent-brain-distill-hygiene",
+  "checkpoints_count": 1,
+  "save_step_count": 1,
+  "files_touched": [
+    ".git/info/exclude"
+  ],
+  "agent": "Goose",
+  "model": "z-ai/glm-5.3-flash",
+  "turn_id": "26ab268ff96f",
+  "compact_transcript_start": 0,
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 2,
+      "credentialed_uri": 0,
+      "entropy": 0,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "skill_events_version": 1,
+  "skill_events": [
+    {
+      "id": "prompt-skill-goose-compact-2026-11-30T14:19:34Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "7b3c8905bc41",
+      "timestamp": "2026-11-30T14:19:34Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-11-30T15:39:59Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "3341b3be73e4",
+      "timestamp": "2026-11-30T15:39:59Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-11-30T19:56:01Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "653760c0a22e",
+      "timestamp": "2026-11-30T19:56:01Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-11-30T22:38:53Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "df6e868b5985",
+      "timestamp": "2026-11-30T22:38:53Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-12-01T21:25:47Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "a482c0bca4b3",
+      "timestamp": "2026-12-01T21:25:47Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-12-01T23:04:40Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "6cf5c293c697",
+      "timestamp": "2026-12-01T23:04:40Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    },
+    {
+      "id": "prompt-skill-goose-compact-2026-12-02T01:39:36Z",
+      "event_type": "prompt_invocation",
+      "skill": {
+        "name": "compact"
+      },
+      "source": {
+        "agent": "goose",
+        "signal": "prompt_slash_command",
+        "confidence": "explicit"
+      },
+      "turn_id": "8d770c11843d",
+      "timestamp": "2026-12-02T01:39:36Z",
+      "native": {
+        "command": "/compact"
+      },
+      "collapse": {
+        "target": "user_message",
+        "label": "/compact",
+        "default_collapsed": true
+      }
+    }
+  ],
+  "session_metrics": {
+    "turn_count": 5
+  }
+}
