@@ -10,12 +10,13 @@ name: Refresh entire-managed agent files
 # it), so the flow tracks AGENTS.md only. No drift means no PR; workflow_dispatch is safe for manual
 # verification runs.
 #
-# Cron offset: Monday 05:30 Europe/Zurich – after the skills-update cron (04:30), away from the daily
-# crons (lint 00:00, apk-bump 01:30, publish-reconcile 03:15).
+# Cron offset: Tuesday 05:30 Europe/Zurich – a day after skills-update (Monday 04:30) and typically
+# after the plugin bumps from Renovate's Sunday/Monday strip are merged, so their regenerated files
+# land the next morning; away from the daily crons (lint 00:00, apk-bump 01:30, publish-reconcile 03:15).
 
 on:
   schedule:
-    - cron: '30 5 * * 1'
+    - cron: '30 5 * * 2'
       timezone: Europe/Zurich
   workflow_dispatch:
 

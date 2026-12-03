@@ -300,7 +300,7 @@
         "mise_tools"
       ],
       "prBodyNotes": [
-        "After merging, the scheduled refresh-entire-managed-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block within a week (or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff)."
+        "After merging, the scheduled refresh-entire-managed-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block on its next run (Tuesdays 05:30 Europe/Zurich – or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff)."
       ],
       "schedule": [
         "after 8pm on sunday",
