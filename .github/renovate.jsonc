@@ -157,12 +157,12 @@
       "minimumReleaseAge": "0 days"
     },
     {
-      "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin updates are the unscheduled fast lane. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs (the failure mode the hk and gh-actions-lock pair rules exist for), so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
+      "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin updates are the unscheduled fast lane. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs, so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
       "matchManagers": [
-        "github-actions",
-        "mise",
         "custom.regex",
-        "devcontainer"
+        "devcontainer",
+        "github-actions",
+        "mise"
       ],
       "schedule": [
         "after 8pm on sunday",
