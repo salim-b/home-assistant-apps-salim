@@ -1,6 +1,6 @@
 name: Refresh entire-managed agent files
 
-# Weekly refresh of the entire-generated agent instruction files against the mise.toml [vars] plugin
+# Refresh of the entire-generated agent instruction files against the mise.toml [vars] plugin
 # pins: `entire:install-plugins` installs the pinned plugin releases (no brain store on the runner, so
 # the stop/backup care never triggers) and `entire:setup-plugins` regenerates .entire/agent-guide.md
 # plus the managed AGENTS.md block – its --ci mode auto-activates under CI (no prompts, no hosted sync,
@@ -10,11 +10,17 @@ name: Refresh entire-managed agent files
 # it), so the flow tracks AGENTS.md only. No drift means no PR; workflow_dispatch is safe for manual
 # verification runs.
 #
-# Cron offset: Tuesday 05:30 Europe/Zurich – a day after skills-update (Monday 04:30) and typically
-# after the plugin bumps from Renovate's Sunday/Monday strip are merged, so their regenerated files
-# land the next morning; away from the daily crons (lint 00:00, apk-bump 01:30, publish-reconcile 03:15).
+# Triggers: every main push touching mise.toml – pin bumps move the [vars] pins and CLI bumps move
+# the entireio-cli the setups run under, both live there; the drift check turns already-in-sync
+# pushes into no-ops. The Tuesday 05:30 Europe/Zurich schedule is a retry backstop for failed or
+# lost push runs, away from the daily crons (lint 00:00, apk-bump 01:30, publish-reconcile 03:15).
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - mise.toml
   schedule:
     - cron: '30 5 * * 2'
       timezone: Europe/Zurich

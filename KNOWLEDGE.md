@@ -796,9 +796,10 @@ degrades to a no-op when the brain plugin itself is absent, since only the CLI c
 `entire-agent:begin/end` block in AGENTS.md match the installed plugins, then reports the git diff without committing.
 CLAUDE.md is a symlink to AGENTS.md (the setups write through it), so the refresh flow tracks AGENTS.md only. Its `--ci`
 mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runners (no prompts, no hosted sync, no
-watcher install) and auto-sets when the `CI` environment variable is defined. The weekly
-`refresh-entire-managed-files.yaml` workflow runs both tasks on main and opens a rolling `entire-plugins-update` PR when
-the generated files drifted (skills-update pattern).
+watcher install) and auto-sets when the `CI` environment variable is defined. The `refresh-entire-managed-files.yaml`
+workflow runs both tasks on every main push touching mise.toml (pin and CLI bumps alike – in-sync pushes are no-ops)
+plus a weekly Tuesday backstop for failed push runs, and opens a rolling `entire-plugins-update` PR when the generated
+files drifted (skills-update pattern).
 
 `validate:entire-plugins` alarms on installed ≠ pin; it is local-only because CI installs no plugins. Verified against
 entireio-cli v0.13.5 with graph/brain v0.6.0 and investigate/run v0.1.0, 2026-12-03.
