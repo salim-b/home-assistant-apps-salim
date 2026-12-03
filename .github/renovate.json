@@ -33,7 +33,7 @@
       "matchStrings": [
         "supervisor_ref\\s*=\\s*\"(?<currentValue>[^\"]+)\""
       ],
-      "datasourceTemplate": "github-tags",
+      "datasourceTemplate": "github-releases",
       "depNameTemplate": "supervisor",
       "packageNameTemplate": "home-assistant/supervisor",
       "versioningTemplate": "semver-coerced"
