@@ -63,8 +63,7 @@ done
 ## swap. Checkpoint refs are deliberately NOT backed up – plugin swaps never rewrite them (the git hooks
 ## write them; migration touches only the store); the global memory store is skipped while it holds zero
 ## records (both facts: root KNOWLEDGE.md §"Entire: plugin management").
-brain_store=$(entire brain status --json 2>/dev/null | jq -r '.brain.path // empty') || brain_store=""
-[ -d "$brain_store" ] || brain_store=""
+brain_store=$(entire_brain_store)
 brain_care=0
 if [ "$brain_store" != "" ] && [[ " ${actions[*]} " == *" brain "* ]]; then
   entire_refuse_brain_downgrade "${OLD[brain]}" "${PIN[brain]}" "$brain_store" || exit 1
@@ -75,14 +74,16 @@ backup_root="$HOME/.local/state/entire-brain-backups/$(printf %s "$ROOT" | cksum
 backup_dir="$backup_root/$(date -u +%Y%m%dT%H%M%SZ)"
 
 if [ "$dry_run" = "true" ]; then
-  say "DRY RUN - no changes made. Planned:"
+  say "DRY RUN – no changes made. Planned:"
   if [ "$brain_care" = 1 ]; then
     say "  record pre-state, entire brain stop, tar the store to $backup_dir (keep-last-3), verify"
   fi
   for name in "${actions[@]}"; do
     say "  entire plugin install $name --pin ${PIN[$name]} --yes --force"
   done
-  [ "$brain_care" = 1 ] && say "  entire brain start (EXIT trap, also on failure)"
+  if [ "$brain_care" = 1 ]; then
+    say "  entire brain start (EXIT trap, also on failure)"
+  fi
   say "then: mise run entire:setup-plugins"
   exit 0
 fi
@@ -108,8 +109,9 @@ if [ "$brain_care" = 1 ]; then
     entire brain status --json
   } >"$backup_dir/pre-upgrade.txt" 2>&1
   say "pausing background brain work (entire brain stop)"
-  entire brain stop
+  ## Armed before the call: a failed or partial stop must still be undone by the EXIT trap.
   stopped=1
+  entire brain stop
   ## One restorable artifact, verified by listing before anything is touched.
   tar czf "$backup_dir/brain-store.tar.gz" -C "$(dirname "$brain_store")" "$(basename "$brain_store")"
   tar -tzf "$backup_dir/brain-store.tar.gz" >/dev/null || die "brain store backup failed to read back – aborting before any install"

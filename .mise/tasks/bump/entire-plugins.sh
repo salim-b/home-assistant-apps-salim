@@ -23,11 +23,7 @@ if [ "$target_version" != "" ] && [ "$target_plugin" = "" ]; then
 fi
 selected=("${ENTIRE_PLUGINS[@]}")
 if [ "$target_plugin" != "" ]; then
-  ok=0
-  for name in "${ENTIRE_PLUGINS[@]}"; do
-    [ "$target_plugin" = "$name" ] && ok=1
-  done
-  [ "$ok" = 1 ] || {
+  [[ " ${ENTIRE_PLUGINS[*]} " == *" $target_plugin "* ]] || {
     echo "ERROR: unknown plugin '$target_plugin' (choose from: ${ENTIRE_PLUGINS[*]})" >&2
     exit 1
   }
@@ -50,7 +46,7 @@ for name in "${selected[@]}"; do
   }
   target="$target_version"
   if [ "$target" = "" ]; then
-    echo "No version given for $name - looking up the latest stable release"
+    echo "No version given for $name – looking up the latest stable release"
     meta=$(curl -fsSL --max-time 30 "$(api "$name")/latest") || {
       echo "ERROR: could not query GitHub for the latest entire-$name release" >&2
       exit 1
@@ -77,13 +73,12 @@ for name in "${selected[@]}"; do
     ## Downgrades over an existing store are refused (older clients cannot reopen a migrated store).
     ## Without the brain plugin the store cannot be discovered (the CLI is the only source of truth
     ## for its paths), and the check degrades to a no-op.
-    store=$(entire brain status --json 2>/dev/null | jq -r '.brain.path // empty') || store=""
-    [ -d "$store" ] || store=""
+    store=$(entire_brain_store)
     entire_refuse_brain_downgrade "${OLD[$name]}" "$target" "$store" || exit 1
   fi
   TARGET[$name]="$target"
   if [ "${OLD[$name]}" = "$target" ]; then
-    echo "$name is already pinned to $target - skipping"
+    echo "$name is already pinned to $target – skipping"
   fi
 done
 
@@ -93,12 +88,12 @@ for name in "${selected[@]}"; do
   plan+=("$name")
 done
 if [ "${#plan[@]}" = 0 ]; then
-  echo "nothing to bump - all selected plugins already at their targets"
+  echo "nothing to bump – all selected plugins already at their targets"
   exit 0
 fi
 
 if [ "$dry_run" = "true" ]; then
-  echo "DRY RUN - no files changed. Would apply:"
+  echo "DRY RUN – no files changed. Would apply:"
   for name in "${plan[@]}"; do
     echo "  mise.toml: entire_${name}_version = \"${OLD[$name]}\"  ->  \"${TARGET[$name]}\""
   done

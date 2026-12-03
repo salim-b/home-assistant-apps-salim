@@ -11,9 +11,11 @@ command -v entire >/dev/null 2>&1 || {
 }
 
 fail=0
+summary=""
 for name in "${ENTIRE_PLUGINS[@]}"; do
   pin=$(entire_pin "$name")
   got=$(entire_installed_version "$name")
+  summary+=" $name=${got:-(missing)}"
   if [ "$pin" = "" ]; then
     echo "ERROR: mise.toml has no entire_${name}_version pin" >&2
     fail=1
@@ -26,9 +28,4 @@ for name in "${ENTIRE_PLUGINS[@]}"; do
   fi
 done
 [ "$fail" = 0 ] || exit 1
-
-printf 'validate:entire-plugins OK:'
-for name in "${ENTIRE_PLUGINS[@]}"; do
-  printf ' %s=%s' "$name" "$(entire_installed_version "$name")"
-done
-printf '\n'
+printf 'validate:entire-plugins OK:%s\n' "$summary"

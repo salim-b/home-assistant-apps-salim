@@ -44,3 +44,12 @@ entire_refuse_brain_downgrade() {
     return 1
   fi
 }
+
+## Path of the repository's brain store ("" when there is none – including when the brain plugin itself is
+## absent, since only the CLI can name the path).
+entire_brain_store() {
+  local store
+  store=$(entire brain status --json 2>/dev/null | jq -r '.brain.path // empty') || store=""
+  [ -d "$store" ] || store=""
+  printf '%s' "$store"
+}

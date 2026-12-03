@@ -791,11 +791,13 @@ over an existing store are refused (older clients cannot reopen a migrated store
 no-op when the brain plugin itself is absent, since only the CLI can name the store path.
 
 `entire:setup-plugins` re-runs the generator commands (`entire graph setup --repo .`,
-`entire brain setup --no-backfill`) so `.entire/agent-guide.md` (regenerated in full by every setup run) and the
-`entire-agent:begin/end` blocks in AGENTS.md/CLAUDE.md match the installed plugins, then reports the git diff without
-committing. Its `--ci` mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runners (no prompts,
-no hosted sync, no watcher install). The weekly `entire-plugins` workflow runs both tasks on main and opens a rolling
-`entire-plugins-update` PR when the generated files drifted (skills-update pattern).
+`entire brain setup --no-backfill`) so `.entire/agent-guide.md` (regenerated in full by every setup run) and the managed
+`entire-agent:begin/end` block in AGENTS.md match the installed plugins, then reports the git diff without committing.
+CLAUDE.md is a symlink to AGENTS.md (the setups write through it), so the refresh flow tracks AGENTS.md only. Its `--ci`
+mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runners (no prompts, no hosted sync, no
+watcher install) and auto-sets when the `CI` environment variable is defined. The weekly `entire-plugins.yaml` workflow
+runs both tasks on main and opens a rolling `entire-plugins-update` PR when the generated files drifted (skills-update
+pattern).
 
 `validate:entire-plugins` alarms on installed ≠ pin; it is local-only because CI installs no plugins. Verified against
 entireio-cli v0.13.5 with graph/brain v0.6.0 and investigate/run v0.1.0, 2026-12-03.
