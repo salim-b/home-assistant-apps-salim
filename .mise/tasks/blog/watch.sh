@@ -224,7 +224,7 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
   for attempt in 1 2; do
     say "   recipe run (attempt $attempt of 2)"
     if ! timeout 900 goose run --recipe "$RECIPE" --no-session --quiet --output-format=json \
-      --params "md_file=$postdir/post.md" \
+      --params "markdown_file=$postdir/post.md" \
       --params "post_url=$link" \
       --params "post_title=$title" \
       >"$postdir/result.json" 2>"$postdir/goose.err"; then
