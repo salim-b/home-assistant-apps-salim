@@ -87,17 +87,9 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   copilot = { version = "v1.0.117", lazy = true }
   "github:immanuwell/dockerfile-roast" = "1.8.0"
   "github:reteps/dockerfmt" = "1.0.0"
-  # HTML→Markdown converter for the blog:watch task (converts contributors-blog posts for the
-  # ha-blog-apps-review recipe). Renovate: github-releases datasource.
-  "github:letmutex/htmd-cli" = "0.5.6"
-  # XPath CLI for the blog:watch task's RSS 'apps'-category filter; only the xpath subcommand is
-  # used (XSLT panics). conda: backend because the github: backend would build from source.
-  # Renovate: conda datasource.
-  "conda:xee-rust" = "0.1.6"
-  editorconfig-checker = "4.0.2"                                                                                                               # The postinstall keeps the entire plugins (graph, brain, investigate, run) at the [vars] pins on
-  # every mise install/use – a no-op at pin, the careful upgrade path otherwise (brain stop/backup/
-  # start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management") – the
-  # refresh-entire-managed-files workflow installs the pinned plugins explicitly.
+  editorconfig-checker = "4.0.2"
+  # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
+  # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
   entireio-cli = {
     version = "v0.13.5",
     postinstall = {
@@ -115,7 +107,6 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
       when = "always",
     },
   }
-  # Toolchain for the go:-backend build below (mise builds go: tools with the project's go pin).
   go = {
     version = "1.26",
     lazy = true
@@ -125,11 +116,10 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
     version = "v0.0.0-20260912195008-9b268b339e17",
     lazy = true,
-    lazy_bins = [ "entire-agent-goose" ]
+    lazy_bins = [ "entire-agent-goose" ],
   }
-  # goose CLI for headless recipe runs (blog:watch task; local entire:distill runs use it too).
-  # Renovate: github-releases datasource on the AAIF fork.
-  "github:aaif-goose/goose" = "1.61.1"
+  "github:aaif-goose/goose" = { version = "1.61.1", lazy = true }
+  "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true }
   jactionlint = { version = "v2.7.0", workflow = "release.yaml" }
   jq = "1.8.2"
   # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
@@ -148,11 +138,12 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   ty = "0.0.113"
   uv = "0.13.10"
   vendir = { version = "0.47.0", lazy = true }
+  "conda:xee-rust" = "0.1.6"                                                                                                                   # We use the conda package because `github:Paligo/xee` builds from source since xee upstream doesn't publish prebuilt binaries (anymore)
   yq = "4.54.3"
   zizmor = "1.33.1"
-  # aube policy exemptions for renovate's tool tree (whys: .agents/skills/ha-app-tooling, Renovate section).
   "npm:renovate" = {
     version = "45.3.0",
+    # aube policy exemptions for renovate's tool tree (whys: .agents/skills/ha-app-tooling, Renovate section).
     trust_policy_excludes = [ "@yarnpkg/libzip@3.2.2" ],
     allow_builds = [ "re2" ],
   }
@@ -163,7 +154,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # Entire-plugin pins: the single source of truth, applied by entire:install-plugins (careful brain
   # upgrade path) and bumped by the Renovate custom managers / bump:entire-plugins. Facts: root
   # KNOWLEDGE.md §"Entire: plugin management".
-  entire_graph_version = "v0.6.0"
   entire_brain_version = "v0.6.0"
+  entire_graph_version = "v0.6.0"
   entire_investigate_version = "v0.1.0"
   entire_run_version = "v0.1.0"
