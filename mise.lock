@@ -2,6 +2,70 @@
 
 lockfile_version = 3
 
+[conda-packages.linux-arm64."_openmp_mutex-4.5-20_gnu@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda"
+checksum = "sha256:a2527b1d81792a0ccd2c05850960df119c2b6d8f5fdec97f2db7d25dc23b1068"
+
+[conda-packages.linux-arm64."libgcc-16.2.0-h205dda4_7@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/libgcc-16.2.0-h205dda4_7.conda"
+checksum = "sha256:eae7a3449d5a3b5351c5427137c076cc3fc826645c7bfc42dc10772b783826f1"
+
+[conda-packages.linux-arm64."libgomp-16.2.0-h8acb6b2_7@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/libgomp-16.2.0-h8acb6b2_7.conda"
+checksum = "sha256:4406fd67c5beeb99b9372f9bf07aa3e40ca141e337eceebac3ff64aa72799494"
+
+[conda-packages.linux-arm64-musl."_openmp_mutex-4.5-20_gnu@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/_openmp_mutex-4.5-20_gnu.conda"
+checksum = "sha256:a2527b1d81792a0ccd2c05850960df119c2b6d8f5fdec97f2db7d25dc23b1068"
+
+[conda-packages.linux-arm64-musl."libgcc-16.2.0-h205dda4_7@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/libgcc-16.2.0-h205dda4_7.conda"
+checksum = "sha256:eae7a3449d5a3b5351c5427137c076cc3fc826645c7bfc42dc10772b783826f1"
+
+[conda-packages.linux-arm64-musl."libgomp-16.2.0-h8acb6b2_7@c0a10c7ebd82c33a94bf80669094e8e6"]
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/libgomp-16.2.0-h8acb6b2_7.conda"
+checksum = "sha256:4406fd67c5beeb99b9372f9bf07aa3e40ca141e337eceebac3ff64aa72799494"
+
+[conda-packages.linux-x64."_openmp_mutex-4.5-20_gnu@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda"
+checksum = "sha256:1dd3fffd892081df9726d7eb7e0dea6198962ba775bd88842135a4ddb4deb3c9"
+
+[conda-packages.linux-x64."libgcc-16.2.0-ha9f2e26_7@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_7.conda"
+checksum = "sha256:e031634c3a928f9594eba868bc46ef5230d6571a364a0c63215b06c4563bfcea"
+
+[conda-packages.linux-x64."libgomp-16.2.0-he0feb66_7@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_7.conda"
+checksum = "sha256:92a0bb350c7be6a4eedcb4e111c60aefd176018e6b1c009a6e025dbe9bbcd758"
+
+[conda-packages.linux-x64-musl."_openmp_mutex-4.5-20_gnu@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/_openmp_mutex-4.5-20_gnu.conda"
+checksum = "sha256:1dd3fffd892081df9726d7eb7e0dea6198962ba775bd88842135a4ddb4deb3c9"
+
+[conda-packages.linux-x64-musl."libgcc-16.2.0-ha9f2e26_7@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/libgcc-16.2.0-ha9f2e26_7.conda"
+checksum = "sha256:e031634c3a928f9594eba868bc46ef5230d6571a364a0c63215b06c4563bfcea"
+
+[conda-packages.linux-x64-musl."libgomp-16.2.0-he0feb66_7@5ccb58a007fe5626d5765256a0c18b6f"]
+url = "https://conda.anaconda.org/conda-forge/linux-64/libgomp-16.2.0-he0feb66_7.conda"
+checksum = "sha256:92a0bb350c7be6a4eedcb4e111c60aefd176018e6b1c009a6e025dbe9bbcd758"
+
+[conda-packages.windows-x64."ucrt-10.0.26100.0-h57928b3_0@ad2b2c719e3bc119b59a76c9f466fc27"]
+url = "https://conda.anaconda.org/conda-forge/win-64/ucrt-10.0.26100.0-h57928b3_0.conda"
+checksum = "sha256:3005729dce6f3d3f5ec91dfc49fc75a0095f9cd23bab49efb899657297ac91a5"
+
+[conda-packages.windows-x64."vc-14.5-h17caf24_45@ad2b2c719e3bc119b59a76c9f466fc27"]
+url = "https://conda.anaconda.org/conda-forge/win-64/vc-14.5-h17caf24_45.conda"
+checksum = "sha256:e83597d881e95543a990396fb619a622c722f05e1e3c3371d248c74950659233"
+
+[conda-packages.windows-x64."vc14_runtime-14.52.37029-hfcedb63_45@ad2b2c719e3bc119b59a76c9f466fc27"]
+url = "https://conda.anaconda.org/conda-forge/win-64/vc14_runtime-14.52.37029-hfcedb63_45.conda"
+checksum = "sha256:fc56758530ae98573f0caf9a1270a4e2c77f3c53a2662bac5a6ccd0998f5c94b"
+
+[conda-packages.windows-x64."vcomp14-14.52.37029-h54d7a3b_45@ad2b2c719e3bc119b59a76c9f466fc27"]
+url = "https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3b_45.conda"
+checksum = "sha256:8307d1893da5f6b56bac3c8068e775c08875f3569a97ab9219d33eb3c4015d36"
+
 [[tools."aqua:jolars/panache"]]
 version = "3.20.0"
 backend = "aqua:jolars/panache"
@@ -90,6 +154,70 @@ checksum = "sha256:4debe78d5945908c2d561230e3b60c2a960ea153e1d9684a4ecec5a8608d9
 url = "https://github.com/owenlamont/ryl/releases/download/v0.30.0/ryl-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/owenlamont/ryl/releases/assets/757823676"
 provenance = "github-attestations"
+
+[[tools."conda:xee-rust"]]
+version = "0.1.6"
+backend = "conda:xee-rust"
+specifiers = ["0.1.6"]
+
+[tools."conda:xee-rust".options]
+channel = "conda-forge"
+
+[tools."conda:xee-rust"."platforms.linux-arm64"]
+checksum = "sha256:cdb5cf08b1a011d958df226b2660fc721945b60a891c187f909fab7ee874f205"
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/xee-rust-0.1.6-h328a733_1.conda"
+conda_deps = [
+    "libgcc-16.2.0-h205dda4_7@c0a10c7ebd82c33a94bf80669094e8e6",
+    "_openmp_mutex-4.5-20_gnu@c0a10c7ebd82c33a94bf80669094e8e6",
+    "libgomp-16.2.0-h8acb6b2_7@c0a10c7ebd82c33a94bf80669094e8e6",
+]
+
+[tools."conda:xee-rust"."platforms.linux-arm64-musl"]
+checksum = "sha256:cdb5cf08b1a011d958df226b2660fc721945b60a891c187f909fab7ee874f205"
+url = "https://conda.anaconda.org/conda-forge/linux-aarch64/xee-rust-0.1.6-h328a733_1.conda"
+conda_deps = [
+    "libgcc-16.2.0-h205dda4_7@c0a10c7ebd82c33a94bf80669094e8e6",
+    "_openmp_mutex-4.5-20_gnu@c0a10c7ebd82c33a94bf80669094e8e6",
+    "libgomp-16.2.0-h8acb6b2_7@c0a10c7ebd82c33a94bf80669094e8e6",
+]
+
+[tools."conda:xee-rust"."platforms.linux-x64"]
+checksum = "sha256:147c4b6aea87b4d3be33587a0d8ca8790dcbfed03228f238fb64b06e67544096"
+url = "https://conda.anaconda.org/conda-forge/linux-64/xee-rust-0.1.6-hf19af3b_1.conda"
+conda_deps = [
+    "libgcc-16.2.0-ha9f2e26_7@5ccb58a007fe5626d5765256a0c18b6f",
+    "_openmp_mutex-4.5-20_gnu@5ccb58a007fe5626d5765256a0c18b6f",
+    "libgomp-16.2.0-he0feb66_7@5ccb58a007fe5626d5765256a0c18b6f",
+]
+
+[tools."conda:xee-rust"."platforms.linux-x64-musl"]
+checksum = "sha256:147c4b6aea87b4d3be33587a0d8ca8790dcbfed03228f238fb64b06e67544096"
+url = "https://conda.anaconda.org/conda-forge/linux-64/xee-rust-0.1.6-hf19af3b_1.conda"
+conda_deps = [
+    "libgcc-16.2.0-ha9f2e26_7@5ccb58a007fe5626d5765256a0c18b6f",
+    "_openmp_mutex-4.5-20_gnu@5ccb58a007fe5626d5765256a0c18b6f",
+    "libgomp-16.2.0-he0feb66_7@5ccb58a007fe5626d5765256a0c18b6f",
+]
+
+[tools."conda:xee-rust"."platforms.macos-arm64"]
+checksum = "sha256:940ca686f2efe118252f960f22d7139307dc9de92fb412c888443e91c1f35fc9"
+url = "https://conda.anaconda.org/conda-forge/osx-arm64/xee-rust-0.1.6-hc2d82ec_1.conda"
+conda_deps = []
+
+[tools."conda:xee-rust"."platforms.macos-x64"]
+checksum = "sha256:1f44f1698e3933bf6fb8741b25632de842abc449913939224c36290e1c93fc47"
+url = "https://conda.anaconda.org/conda-forge/osx-64/xee-rust-0.1.6-he704061_1.conda"
+conda_deps = []
+
+[tools."conda:xee-rust"."platforms.windows-x64"]
+checksum = "sha256:d2a143c0cb925b0827c9f840a0df521334bedf95138afa891175d4c07c5ed4c9"
+url = "https://conda.anaconda.org/conda-forge/win-64/xee-rust-0.1.6-h18a1a76_1.conda"
+conda_deps = [
+    "vc-14.5-h17caf24_45@ad2b2c719e3bc119b59a76c9f466fc27",
+    "vc14_runtime-14.52.37029-hfcedb63_45@ad2b2c719e3bc119b59a76c9f466fc27",
+    "vcomp14-14.52.37029-h54d7a3b_45@ad2b2c719e3bc119b59a76c9f466fc27",
+    "ucrt-10.0.26100.0-h57928b3_0@ad2b2c719e3bc119b59a76c9f466fc27",
+]
 
 [[tools.copilot]]
 version = "v1.0.117"
@@ -279,6 +407,53 @@ url = "https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_windows_
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/793445150"
 provenance = "github-attestations"
 
+[[tools."github:aaif-goose/goose"]]
+version = "1.61.1"
+backend = "github:aaif-goose/goose"
+specifiers = ["1.61.1"]
+
+[tools."github:aaif-goose/goose"."platforms.linux-arm64"]
+checksum = "sha256:f1ce19c3358df0b0270c844908bb08f5ca246f64692c5b95aeecbaa783dd925f"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793718113"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.linux-arm64-musl"]
+checksum = "sha256:fdfe76b53d8aae72753328fe83fef6431b7b1e5847f18e796c989758f7883355"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793718027"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.linux-x64"]
+checksum = "sha256:f578c76447adf07f561201f1984318accc8f907f53e8bc07c350fe31b9c4264b"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793717161"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.linux-x64-musl"]
+checksum = "sha256:d7e11ce10a3b0ff51ae4d5aacd9e5dd9f874f9cafddee651374b20ed310c7c00"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793716959"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.macos-arm64"]
+checksum = "sha256:e9e697504fbf0df389ebff883fd12cc675da654239b1d2d9825addcfa373f6c8"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793718333"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.macos-x64"]
+checksum = "sha256:9e8b22ed662464357f7af6c1cf88863eb4543fe9c68ed1a61194aa48105427c2"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793717346"
+provenance = "github-attestations"
+
+[tools."github:aaif-goose/goose"."platforms.windows-x64"]
+checksum = "sha256:960d884257d107fafb5dd46170ade1dc07cfd9d0e5562949e9b1d8a31cf14055"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.61.1/goose-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/793718454"
+provenance = "github-attestations"
+
 [[tools."github:immanuwell/dockerfile-roast"]]
 version = "1.8.0"
 backend = "github:immanuwell/dockerfile-roast"
@@ -325,6 +500,45 @@ checksum = "sha256:4c321205ad97d748e5b9f7577be7946c41620d75211b1618a99ac2e7b3c8e
 checksum_source = "mise-versions"
 url = "https://github.com/immanuwell/dockerfile-roast/releases/download/1.8.0/droast-windows-x86_64.exe"
 url_api = "https://api.github.com/repos/immanuwell/dockerfile-roast/releases/assets/805750151"
+
+[[tools."github:letmutex/htmd-cli"]]
+version = "0.5.6"
+backend = "github:letmutex/htmd-cli"
+specifiers = ["0.5.6"]
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+]
+
+[tools."github:letmutex/htmd-cli"."platforms.linux-x64"]
+checksum = "sha256:8f3ec03565eb00a89a7420b9620ba93aec54c3d648b7045fa81c7f7213dbea99"
+checksum_source = "mise-versions"
+url = "https://github.com/letmutex/htmd-cli/releases/download/v0.5.6/htmd-cli-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/letmutex/htmd-cli/releases/assets/642614222"
+
+[tools."github:letmutex/htmd-cli"."platforms.linux-x64-musl"]
+checksum = "sha256:8f3ec03565eb00a89a7420b9620ba93aec54c3d648b7045fa81c7f7213dbea99"
+checksum_source = "mise-versions"
+url = "https://github.com/letmutex/htmd-cli/releases/download/v0.5.6/htmd-cli-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/letmutex/htmd-cli/releases/assets/642614222"
+
+[tools."github:letmutex/htmd-cli"."platforms.macos-arm64"]
+checksum = "sha256:c12ab7fa35e09baa12c95481bc818b7e331852ca6b29c59d38f72462656d91da"
+checksum_source = "mise-versions"
+url = "https://github.com/letmutex/htmd-cli/releases/download/v0.5.6/htmd-cli-darwin-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/letmutex/htmd-cli/releases/assets/642614214"
+
+[tools."github:letmutex/htmd-cli"."platforms.macos-x64"]
+checksum = "sha256:11637d2af67ec1ad4e37a0f319e762990e1a06f4351bc915db1ccadaf793772e"
+checksum_source = "mise-versions"
+url = "https://github.com/letmutex/htmd-cli/releases/download/v0.5.6/htmd-cli-darwin-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/letmutex/htmd-cli/releases/assets/642614213"
+
+[tools."github:letmutex/htmd-cli"."platforms.windows-x64"]
+checksum = "sha256:b75a2430c80a34cfe1dc9626905b77f94fdfa70002070bda00103a7519f6209a"
+checksum_source = "mise-versions"
+url = "https://github.com/letmutex/htmd-cli/releases/download/v0.5.6/htmd-cli-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/letmutex/htmd-cli/releases/assets/642614216"
 
 [[tools."github:reteps/dockerfmt"]]
 version = "1.0.0"
