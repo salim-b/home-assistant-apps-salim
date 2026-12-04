@@ -1,0 +1,3 @@
+Review the blog post "Apps will lose four default Linux capabilities" (https://contributors.home-assistant.io/blog/2026/11/06/apps-fewer-default-capabilities/) now. Its converted Markdown is at
+/tmp/tmp.XMVfN2VBMM/post-2/post.md. Follow the instructions field exactly; your final act is the structured
+output.
