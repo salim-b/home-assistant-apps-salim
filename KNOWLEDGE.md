@@ -803,6 +803,41 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
   manual review; the drift check surfaces the same event on main), `added`/`removed`, and `malformed` (a commit that is
   not a 40-hex SHA-1; fail closed).
 
+## CI: HA contributors blog watch
+
+The `ha-blog-watch` workflow tracks the contributors blog's `apps` category weekly (Monday 05:00 Europe/Zurich, plus
+`workflow_dispatch`) so app-relevant upstream changes surface early. Facts verified 2026-12-04 against the live feed and
+goose 1.61.1:
+
+- `mise run blog:watch` (`.mise/tasks/blog/watch.sh`) fetches `https://contributors.home-assistant.io/blog/rss.xml` –
+  one complete RSS document, no pagination – filters `//item[category = 'apps']` via `xee` XPath and diffs the items
+  (newest first) against the processed URLs in `.github/ha-blog-watch.json` (keys = post URLs; entries carry title,
+  published, processed_at, a `seeded` marker and the verdict). Zero LLM spend when nothing is new.
+- Each new post is downloaded, converted to Markdown with `htmd` (`--ignored-tags head,script,style,header`,
+  `--heading-style setex`) and reviewed headless by `.agents/recipes/ha-blog-apps-review.yaml`
+  (`GOOSE_MODE=auto goose run --no-session --quiet --output-format=json`). The structured verdict is extracted through
+  the jq gate `metadata.status == "completed"` → `.messages[-1].content[0].text` → `fromjson` (the validated JSON is
+  appended to the agent's final message, not a line of its own); goose enforces the recipe's `response.json_schema`,
+  while the task re-checks the contract (actionable ⇒ relevant; relevant ⇒ non-empty report and at least one affected
+  app) with one retry. A post is marked processed only after a recorded verdict – failed reviews stay pending and are
+  retried next run (task exit code 1).
+- Findings surface as `::error`/`::warning` annotations (actionable / relevant-only; review failures are `::error` too)
+  and in the job summary with per-post reports; the job itself stays green – a red scheduled run is reserved for
+  infrastructure failure.
+- Two-job split: the review job runs the agent with `persist-credentials: false`; only the state-commit job (gated on
+  `state_changed`, partial state included) holds `contents: write` and commits
+  `chore: record processed HA contributors blog posts` to main (push races retried via rebase).
+- The recipe pins provider/model in its `settings` (openrouter, `z-ai/glm-5.3-flash`); the task exports them as
+  `GOOSE_PROVIDER`/`GOOSE_MODEL` read back from the recipe file (single source of truth), and CI supplies the
+  `OPENROUTER_API_KEY` repo secret.
+- Tooling in mise.toml `[tools]`: `github:aaif-goose/goose` and `github:letmutex/htmd-cli` (Renovate: github-releases
+  datasource) plus `conda:xee-rust` (Renovate: conda datasource; the github: backend would build from source). xee's
+  `xslt` subcommand panics even on XSLT 1.0 stylesheets – only `xpath` is used, whose sequence output is a JSONiq-style
+  parenthesized list with raw control-character delimiters (escape the tabs for jq validity, never strip the trailing
+  commas – they are the element separators) and a `count()` query cross-checks the extraction.
+- Local flags: `--dry-run` (diff only, no writes), `--seed` (mark all unprocessed as processed without reviews; also
+  creates the state file), `--limit <n>`, `--verdicts-out <file>` (verdict array for tooling).
+
 ## Entire: plugin management
 
 The four entire plugins (graph, brain, investigate, run) are pinned in mise.toml `[vars]` (`entire_<name>_version` – the

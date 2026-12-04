@@ -83,6 +83,10 @@ mise run apply-options hd-idle root@homeassistant.local options.json
 # get app logs from HAOS device (`--follow` continuously prints new log entries until
 # you abort; app slug is `local_<config.yaml slug>`)
 ssh root@homeassistant.local 'ha apps logs --follow local_nfs-server'
+
+# review new HA contributors blog posts ('apps' category; no-op without news,
+# `--dry-run` for a diff-only pass)
+mise run blog:watch
 ```
 
 ### Testing on a device
