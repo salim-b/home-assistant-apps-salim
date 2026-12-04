@@ -1,0 +1,3 @@
+Review the blog post "Migrating app builds to Docker BuildKit" (https://contributors.home-assistant.io/blog/2026/04/02/builder-migration/) now. Its converted Markdown is at
+/tmp/tmp.XMVfN2VBMM/post-3/post.md. Follow the instructions field exactly; your final act is the structured
+output.
