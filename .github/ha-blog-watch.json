@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "posts": {
+    "https://contributors.home-assistant.io/blog/2020/04/12/s6-overlay/": {
+      "title": "S6 Overlay for our Docker containers",
+      "published": "Sun, 12 Apr 2020 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2020/10/29/supervisor-update/": {
+      "title": "Upcoming changes to add-ons",
+      "published": "Thu, 29 Oct 2020 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2021/08/24/supervisor_update/": {
+      "title": "Supervisor update",
+      "published": "Tue, 24 Aug 2021 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2022/05/12/s6-overlay-base-images/": {
+      "title": "S6-Overlay 3.x update on our docker base images",
+      "published": "Thu, 12 May 2022 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2023/04/13/new_limits_for_add_ons/": {
+      "title": "New limits for Supervisor Add-ons",
+      "published": "Thu, 13 Apr 2023 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2023/11/06/public-addon-config/": {
+      "title": "Public Addon Config",
+      "published": "Mon, 06 Nov 2023 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2025/07/14/home-assistant-os-16-open-file-limit/": {
+      "title": "Handling open file limit in add-ons since OS 16",
+      "published": "Mon, 14 Jul 2025 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:46:24Z",
+      "seeded": true
+    },
+    "https://contributors.home-assistant.io/blog/2026/04/02/builder-migration/": {
+      "title": "Migrating app builds to Docker BuildKit",
+      "published": "Thu, 02 Apr 2026 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:50:23Z",
+      "is_relevant": true,
+      "is_actionable": false,
+      "apps": [
+        "hd-idle",
+        "hickory-dns",
+        "nfs-server"
+      ]
+    },
+    "https://contributors.home-assistant.io/blog/2026/11/06/apps-fewer-default-capabilities/": {
+      "title": "Apps will lose four default Linux capabilities",
+      "published": "Fri, 06 Nov 2026 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:50:01Z",
+      "is_relevant": true,
+      "is_actionable": false,
+      "apps": [
+        "hd-idle",
+        "hickory-dns",
+        "nfs-server"
+      ]
+    },
+    "https://contributors.home-assistant.io/blog/2026/11/17/multicast-plugin-deprecation/": {
+      "title": "The multicast plugin is being deprecated",
+      "published": "Tue, 17 Nov 2026 00:00:00 GMT",
+      "processed_at": "2026-12-04T00:49:38Z",
+      "is_relevant": true,
+      "is_actionable": false,
+      "apps": [
+        "hd-idle",
+        "nfs-server"
+      ]
+    }
+  }
+}
