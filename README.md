@@ -86,7 +86,7 @@ ssh root@homeassistant.local 'ha apps logs --follow local_nfs-server'
 
 # review new HA contributors blog posts ('apps' category; no-op without news,
 # `--dry-run` for a diff-only pass)
-mise run blog:watch
+mise run watch-blog
 ```
 
 ### Testing on a device

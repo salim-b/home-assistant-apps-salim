@@ -28,4 +28,4 @@ if [ "$enum" != "$actual" ]; then
   exit 1
 fi
 
-echo "validate:blog-watch OK"
+echo "validate:watch-blog OK"

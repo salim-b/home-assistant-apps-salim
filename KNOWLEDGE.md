@@ -809,7 +809,7 @@ The `ha-blog-watch` workflow tracks the contributors blog's `apps` category week
 `workflow_dispatch`) so app-relevant upstream changes surface early. Facts verified 2026-12-04 against the live feed and
 goose 1.61.1:
 
-- `mise run blog:watch` (`.mise/tasks/blog/watch.sh`) fetches `https://contributors.home-assistant.io/blog/rss.xml` –
+- `mise run watch-blog` (`.mise/tasks/watch-blog.sh`) fetches `https://contributors.home-assistant.io/blog/rss.xml` –
   one complete RSS document, no pagination – filters `//item[category = 'apps']` via `xee` XPath and diffs the items
   (newest first) against the processed URLs in `.github/ha-blog-watch.json` (keys = post URLs; entries carry title,
   published, processed_at, a `seeded` marker and the verdict). Zero LLM spend when nothing is new.
@@ -837,11 +837,11 @@ goose 1.61.1:
   datasource) plus `conda:xee-rust` (Renovate: conda datasource; the github: backend would build from source). xee's
   `xslt` subcommand panics even on XSLT 1.0 stylesheets – only `xpath` is used, whose sequence output is a JSONiq-style
   parenthesized list with raw control-character delimiters (escape the tabs for jq validity, never strip the trailing
-  commas – they are the element separators) and a `count()` query cross-checks the extraction. `blog:watch` re-declares
+  commas – they are the element separators) and a `count()` query cross-checks the extraction. `watch-blog` re-declares
   the three task-specific tools in its `#MISE tools` header: mise auto-lazies github: tools that lack registry bin
   metadata (cosmetic shim warnings, skipped by plain `mise install`), and the task header guarantees the install at task
   start – its version pins are `mise lock`- and Renovate-covered like the top-level ones.
-- The recipe's response-schema `apps` enum is the one deliberately hardcoded app list; `validate:blog-watch` (part of
+- The recipe's response-schema `apps` enum is the one deliberately hardcoded app list; `validate:watch-blog` (part of
   `mise run check`) diffs it against the repository's `<app>/config.yaml` directories, so adding or removing an app
   fails the gate until the enum is updated – everything else in the recipe discovers apps dynamically (`*/config.yaml`).
 - Local flags: `--dry-run` (diff only, no writes), `--seed` (mark all unprocessed as processed without reviews; also

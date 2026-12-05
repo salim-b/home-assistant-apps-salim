@@ -45,7 +45,7 @@ if [ ! -f "$STATE" ]; then
   if [ "$SEED" = "true" ]; then
     printf '{\n  "version": 1,\n  "posts": {}\n}\n' >"$STATE"
   else
-    die "state file missing: $STATE (run blog:watch --seed once to create it)"
+    die "state file missing: $STATE (run watch-blog --seed once to create it)"
   fi
 fi
 
