@@ -25,7 +25,7 @@ settings:
   goose_model: z-ai/glm-5.3-flash
   # Small, bounded task (read the post, read the app docs, judge, emit JSON); headroom for a
   # linked-reference fetch or a corrected structured output.
-  max_turns: 15
+  max_turns: 20
 extensions:
   - type: builtin
     name: developer
