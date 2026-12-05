@@ -820,8 +820,8 @@ the live feed and goose 1.61.1:
   the jq gate `metadata.status == "completed"` → `.messages[-1].content[0].text` → `fromjson` (the validated JSON is
   appended to the agent's final message, not a line of its own); goose enforces the recipe's `response.json_schema`,
   while the task re-checks the contract (actionable ⇒ relevant; relevant ⇒ non-empty report and at least one affected
-  app) with one retry. A post is marked processed only after a recorded verdict – failed reviews stay pending and are
-  retried next run (task exit code 1).
+  app; not-relevant ⇒ empty `apps`) with one retry. A post is marked processed only after a recorded verdict – failed
+  reviews stay pending and are retried next run (task exit code 1).
 - Findings surface as `::error`/`::warning` annotations (actionable / relevant-only; review failures are `::error` too)
   and in the job summary with per-post reports; the job itself stays green – a red scheduled run is reserved for
   infrastructure failure.
