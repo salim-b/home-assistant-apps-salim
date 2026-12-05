@@ -3,7 +3,7 @@
   "checkpoint_id": "01M91TDPV0XFAE0RYDJK4KRMSV",
   "strategy": "manual-commit",
   "branch": "agent-ha-blog-watch",
-  "checkpoints_count": 2,
+  "checkpoints_count": 3,
   "files_touched": [
     ".agents/recipes/ha-blog-apps-review.yaml",
     ".github/workflows/ha-blog-watch.yaml",
@@ -23,6 +23,13 @@
       "compact_transcript": "/1/transcript.jsonl",
       "content_hash": "/1/content_hash.txt",
       "prompt": "/1/prompt.txt"
+    },
+    {
+      "metadata": "/2/metadata.json",
+      "transcript": "/2/full.jsonl",
+      "compact_transcript": "/2/transcript.jsonl",
+      "content_hash": "/2/content_hash.txt",
+      "prompt": "/2/prompt.txt"
     }
   ],
   "token_usage": {
@@ -30,7 +37,7 @@
     "cache_creation_tokens": 0,
     "cache_read_tokens": 0,
     "output_tokens": 0,
-    "api_call_count": 166
+    "api_call_count": 171
   },
   "redaction": {
     "replacements": 18,

@@ -1,0 +1,3 @@
+Review the blog post "The multicast plugin is being deprecated" (https://contributors.home-assistant.io/blog/2026/11/17/multicast-plugin-deprecation/) now. Its converted Markdown is at
+/tmp/post-mc.md. Follow the instructions field exactly; your final act is the structured
+output.
