@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Watch the HA contributors blog ('apps' RSS category): convert new posts to Markdown and review each headless with the ha-blog-apps-review goose recipe (LLM spend only for new posts). Records verdicts in .github/ha-blog-watch.json, prints a Markdown summary (appended to GITHUB_STEP_SUMMARY when set), sets GITHUB_OUTPUT counters, optionally writes machine-readable verdicts."
+#MISE description="Watch the HA contributors blog ('apps' RSS category): convert new posts to Markdown and review each headless with the ha-blog-apps-review goose recipe (LLM token spend only for new posts). Records verdicts in .github/ha-blog-watch.json, prints a Markdown summary (appended to GITHUB_STEP_SUMMARY when set), sets GITHUB_OUTPUT counters, optionally writes machine-readable verdicts."
 #MISE tools = { "github:aaif-goose/goose" = "1.61.1", "github:letmutex/htmd-cli" = "0.5.6", "conda:xee-rust" = "0.1.6" }
 #USAGE flag "--dry-run" help="Fetch and diff only: no recipe runs, no state update – lists what would be processed"
 #USAGE flag "--seed" help="Mark ALL unprocessed 'apps' posts as processed without recipe runs (backlog absorption)"
@@ -23,6 +23,9 @@ md_escape() { # md_escape <text> – escape Markdown link-text/table-cell metach
 }
 html_escape() { # html_escape <text> – escape HTML text/attribute metacharacters
   printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'
+}
+date_part() { # date_part <rfc3339> – the YYYY-MM-DD part, for human-readable tables
+  printf '%s' "${1%%T*}"
 }
 
 for tool in curl xee htmd goose jq yq; do
@@ -106,6 +109,10 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
   if [ "$SEED" != "true" ] && [ "$LIMIT" != "" ] && [ "$new_count" -ge "$LIMIT" ]; then
     break
   fi
+  ## The feed carries RFC 822 pubDates; the state stores RFC 3339 (harmonized with processed_at).
+  if ! pubdate="$(date -u -d "$pubdate" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null)" || [ "$pubdate" = "" ]; then
+    die "cannot parse the feed pubDate into RFC 3339 – feed format changed?"
+  fi
   printf '%s\t%s\t%s\n' "$link" "$pubdate" "$title" >>"$WORK/pending.tsv"
   new_count=$((new_count + 1))
 done 3<"$WORK/items.tsv"
@@ -175,13 +182,13 @@ record_verdict() { # record_verdict <link> <pubdate> <title> <verdict-json (comp
     actionable_count=$((actionable_count + 1))
   fi
   printf '| %s | [%s](%s) | %s | %s | %s |\n' \
-    "$(html_escape "$2")" "$(md_escape "$3")" "$(md_escape "$1")" "$rel" "$act" \
+    "$(html_escape "$(date_part "$2")")" "$(md_escape "$3")" "$(md_escape "$1")" "$rel" "$act" \
     "$(printf '%s' "$apps_json" | jq -r 'if length == 0 then "–" else join(", ") end')" \
     >>"$WORK/table.md"
   if [ "$rel" = "true" ]; then
     {
       printf '<details>\n<summary><a href="%s">%s</a> – %s</summary>\n\n%s\n\n</details>\n\n' \
-        "$(html_escape "$1")" "$(html_escape "$3")" "$(html_escape "$2")" "$report"
+        "$(html_escape "$1")" "$(html_escape "$3")" "$(html_escape "$(date_part "$2")")" "$report"
     } >>"$WORK/details.md"
   fi
 }
@@ -195,8 +202,8 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
       kind="pending (dry-run seed)"
     fi
     printf '| %s | [%s](%s) | %s | – | – |\n' \
-      "$(html_escape "$pubdate")" "$(md_escape "$title")" "$(md_escape "$link")" "$kind" \
-      >>"$WORK/table.md"
+      "$(html_escape "$(date_part "$pubdate")")" "$(md_escape "$title")" "$(md_escape "$link")" \
+      "$kind" >>"$WORK/table.md"
     if [ "$SEED" = "true" ]; then
       say "-- would seed: $title ($link)"
     else
@@ -208,7 +215,8 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
     seed_entry "$link" "$pubdate" "$title"
     say "-- seeded: $title"
     printf '| %s | [%s](%s) | seeded | – | – |\n' \
-      "$(html_escape "$pubdate")" "$(md_escape "$title")" "$(md_escape "$link")" >>"$WORK/table.md"
+      "$(html_escape "$(date_part "$pubdate")")" "$(md_escape "$title")" "$(md_escape "$link")" \
+      >>"$WORK/table.md"
     continue
   fi
   say "-- reviewing [$post_no/$new_count]: $title"

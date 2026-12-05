@@ -812,7 +812,8 @@ goose 1.61.1:
 - `mise run watch-blog` (`.mise/tasks/watch-blog.sh`) fetches `https://contributors.home-assistant.io/blog/rss.xml` –
   one complete RSS document, no pagination – filters `//item[category = 'apps']` via `xee` XPath and diffs the items
   (newest first) against the processed URLs in `.github/ha-blog-watch.json` (keys = post URLs; entries carry title,
-  published, processed_at, a `seeded` marker and the verdict). Zero LLM spend when nothing is new.
+  published, processed_at – both RFC 3339 UTC: the feed's RFC 822 pubDate converted at ingest and the processing moment,
+  enforced by `validate:watch-blog` – a `seeded` marker and the verdict). Zero LLM spend when nothing is new.
 - Each new post is downloaded, converted to Markdown with `htmd` (`--ignored-tags head,script,style,header`,
   `--heading-style setex`) and reviewed headless by `.agents/recipes/ha-blog-apps-review.yaml`
   (`GOOSE_MODE=auto goose run --no-session --quiet --output-format=json`). The structured verdict is extracted through
