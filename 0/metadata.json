@@ -1,0 +1,39 @@
+{
+  "cli_version": "dev",
+  "checkpoint_id": "01M91TDPV0XFAE0RYDJK4KRMSV",
+  "session_id": "20261203_7",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-05T00:42:22.649381429Z",
+  "branch": "agent-ha-blog-watch",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".agents/recipes/ha-blog-apps-review.yaml",
+    ".github/workflows/ha-blog-watch.yaml",
+    ".mise/tasks/blog/watch.sh"
+  ],
+  "agent": "Goose",
+  "model": "",
+  "turn_id": "e49af6598fc1",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 160
+  },
+  "redaction": {
+    "replacements": 18,
+    "layers": {
+      "betterleaks": 8,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 14,
+      "credentialed_uri": 0,
+      "entropy": 4,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
