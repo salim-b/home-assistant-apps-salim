@@ -829,12 +829,21 @@ goose 1.61.1:
   `chore: record processed HA contributors blog posts` to main (push races retried via rebase).
 - The recipe pins provider/model in its `settings` (openrouter, `z-ai/glm-5.3-flash`); the task exports them as
   `GOOSE_PROVIDER`/`GOOSE_MODEL` read back from the recipe file (single source of truth), and CI supplies the
-  `OPENROUTER_API_KEY` repo secret.
+  `OPENROUTER_API_KEY` repo secret. The recipe's keenable web-search extension authenticates via the `KEENABLE_API_KEY`
+  repo secret: the recipe declares `env_keys` plus an `X-API-Key: $KEENABLE_API_KEY` header and goose substitutes it
+  from the process environment (source-verified upstream, including the OS-env resolution); an unset key only degrades
+  the recipe to the curl fallback (the task prints a note).
 - Tooling in mise.toml `[tools]`: `github:aaif-goose/goose` and `github:letmutex/htmd-cli` (Renovate: github-releases
   datasource) plus `conda:xee-rust` (Renovate: conda datasource; the github: backend would build from source). xee's
   `xslt` subcommand panics even on XSLT 1.0 stylesheets – only `xpath` is used, whose sequence output is a JSONiq-style
   parenthesized list with raw control-character delimiters (escape the tabs for jq validity, never strip the trailing
-  commas – they are the element separators) and a `count()` query cross-checks the extraction.
+  commas – they are the element separators) and a `count()` query cross-checks the extraction. `blog:watch` re-declares
+  the three task-specific tools in its `#MISE tools` header: mise auto-lazies github: tools that lack registry bin
+  metadata (cosmetic shim warnings, skipped by plain `mise install`), and the task header guarantees the install at task
+  start – its version pins are `mise lock`- and Renovate-covered like the top-level ones.
+- The recipe's response-schema `apps` enum is the one deliberately hardcoded app list; `validate:blog-watch` (part of
+  `mise run check`) diffs it against the repository's `<app>/config.yaml` directories, so adding or removing an app
+  fails the gate until the enum is updated – everything else in the recipe discovers apps dynamically (`*/config.yaml`).
 - Local flags: `--dry-run` (diff only, no writes), `--seed` (mark all unprocessed as processed without reviews; also
   creates the state file), `--limit <n>`, `--verdicts-out <file>` (verdict array for tooling).
 
