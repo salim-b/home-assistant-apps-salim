@@ -1,0 +1,27 @@
+Feedback:
+
+- Is the app context in step 2 really sufficient to answer the judge questions? I know we should keep context as small as possible, but is it as *comprehensive as necessary*?
+
+- `.agents/recipes/ha-blog-apps-review.yaml` hardcodes the repo app names (in `description` and more importantly in the repsonse JSON schema `enum`). This list will become stale once we add another app. But the JSON schema enum is a fine thing I'd like to keep. Any ideas? (not critical, just in case I didn't see the easy/obvious solution)
+
+- Give the agent the Keenable web search tool to more efficiently fetch genuinely needed info (specs, PRs, docs) *iff* we can supply the actual Keenable API key (`keen_1234...` placeholder below) via a secret and not have to hardcode it in the recipe.
+
+```
+  keenable:
+    enabled: true
+    type: streamable_http
+    name: keenable
+    description: Keenable.ai web search
+    uri: https://api.keenable.ai/mcp
+    envs: {}
+    env_keys: []
+    headers:
+      X-API-Key: keen_1234...
+    timeout: 300
+    bundled: null
+    available_tools: []
+```
+
+---
+
+Plus a question: (How) are the response JSON schema property `description`s fed to the model executing the recipe? Are they passed to the model's context at all?
