@@ -66,8 +66,9 @@ instructions: |
 
   Read the post: `cat "{{ markdown_file }}"`. If the Markdown looks truncated or hinges on a
   linked page or a referenced mechanism you genuinely need (spec, PR, HA docs, supervisor
-  source), look it up: prefer the keenable web-search tool; `curl` the exact URL when you
-  already have it. Stay within the post's scope.
+  source), look it up with the keenable tools: search to find, fetch for an exact URL (it
+  returns clean Markdown, not raw HTML); `curl` only when keenable is unavailable (no key).
+  Stay within the post's scope.
 
   ## STEP 2
 
