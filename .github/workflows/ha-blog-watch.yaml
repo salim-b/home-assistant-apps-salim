@@ -2,9 +2,9 @@ name: HA contributors blog watch
 
 # Weekly watch on the HA contributors blog's `apps` category: `mise run watch-blog` diffs the RSS
 # feed against the processed URLs in `.github/ha-blog-watch.json`, converts new posts to Markdown
-# and reviews each with the ha-blog-apps-review goose recipe (structured verdict). Verdicts go to
-# the job summary (reports) and `::error`/`::warning` annotations (actionable/relevant); the
-# updated state file is committed to main by a separate job. Two-job split: the recipe agent runs
+# and reviews each with the `ha-blog-apps-review.yaml` goose recipe (structured verdict). Verdicts go
+# to the job summary (reports) and `::error`/`::warning` annotations (actionable/relevant); the
+# updated state file is committed to `main` by a separate job. Two-job split: the recipe agent runs
 # WITHOUT repo-write credentials – only the state-commit job holds them.
 #
 # The recipe needs the OPENROUTER_API_KEY and KEENABLE_API_KEY repo secrets (provider/model are
@@ -49,7 +49,7 @@ jobs:
           KEENABLE_API_KEY: ${{ secrets.KEENABLE_API_KEY }}
         # The task appends the Markdown summary to GITHUB_STEP_SUMMARY itself and prints the same
         # content to stdout; verdicts.jsonl (array) feeds the annotations below and the artifact.
-        run: mise run watch-blog --verdicts-out "$RUNNER_TEMP/blog-verdicts.json"
+        run: mise run watch-blog --verdicts-out="$RUNNER_TEMP/blog-verdicts.json"
 
       - name: 🚨 Annotate findings
         # `state_changed` is written by every finish-block path (even with per-post failures);
