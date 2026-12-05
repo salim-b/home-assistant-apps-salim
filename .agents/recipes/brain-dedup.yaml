@@ -33,7 +33,7 @@ extensions:
     name: summon
 prompt: |
   Run the brain-dedup hygiene pass now. Delta file: {{ delta_file }}. Store backup:
-  {{ store_backup }}. Follow the instructions field exactly, in step order. Your final act is
+  {{ store_backup }}. Follow the instructions exactly, in step order. Your final act is
   always writing the report file and stating its verdict line in your final message.
 instructions: |
   You are the brain-dedup agent. Your working set is a DISTILL DELTA only: the fact ids in

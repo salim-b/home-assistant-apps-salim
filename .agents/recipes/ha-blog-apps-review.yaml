@@ -2,24 +2,24 @@ version: 1.0.0
 title: ha-blog-apps-review
 description: >-
   Reviews one Home Assistant contributors blog post (category "apps") for its impact on this
-  repository's Home Assistant apps. Invoked headless by the watch-blog mise task (goose run
-  --no-session, structured output): reads the htmd-converted post, judges relevance and
+  repository's Home Assistant apps. Invoked headless by the `watch-blog` mise task (`goose run
+  --no-session`, structured output): reads the htmd-converted post, judges relevance and
   actionability, names the affected apps and writes a concise report. The apps' enum in the
   response schema is drift-guarded against the repository's app directories by
-  validate:watch-blog.
+  `validate:watch-blog`.
 parameters:
   - key: markdown_file
     input_type: string
     requirement: required
-    description: Path of the htmd-converted blog post Markdown to analyze
+    description: Path of the htmd-converted blog post Markdown to analyze.
   - key: post_url
     input_type: string
     requirement: required
-    description: Canonical blog post URL (the RSS guid)
+    description: Canonical blog post URL.
   - key: post_title
     input_type: string
     requirement: required
-    description: Blog post title from the RSS feed
+    description: Blog post title.
 settings:
   # Pinned so CI and local runs review with the same model regardless of the active provider;
   # OPENROUTER_API_KEY must be present (user keyring locally, repo secret in CI).
@@ -48,8 +48,7 @@ extensions:
     timeout: 300
 prompt: |
   Review the blog post "{{ post_title }}" ({{ post_url }}) now. Its converted Markdown is at
-  {{ markdown_file }}. Follow the instructions field exactly; your final act is the structured
-  output.
+  {{ markdown_file }}. Follow the instructions exactly; your final act is the structured output.
 instructions: |
   You are the ha-blog-apps-review agent. You review exactly ONE Home Assistant contributors blog
   post for its impact on THIS repository's Home Assistant apps. READ-ONLY task: write, edit or
@@ -89,7 +88,7 @@ instructions: |
   done
   ```
 
-  Then list the repository-wide facts' section headings – they cover supervisor behaviors,
+  Then list the repository-wide KNOWLEDGE's section headings – they cover supervisor behaviors,
   AppArmor mechanics, base-image gotchas and the apk policy:
 
   ```sh
@@ -134,21 +133,21 @@ response:
         type: boolean
         description: >-
           The post announces or covers changes that concern at least one of this repository's
-          apps at all
+          apps at all.
       is_actionable:
         type: boolean
         description: >-
           At least one app should or must adapt (strict subset of `is_relevant`; must not be
-          `true` unless `is_relevant` is `true`)
+          `true` unless `is_relevant` is `true`).
       apps:
         type: array
         items:
           type: string
           enum: [hd-idle, hickory-dns, nfs-server]
-        description: Apps affected by the changes covered (empty when `is_relevant` is `false`)
+        description: Apps affected by the changes covered (empty when `is_relevant` is `false`).
       report:
         type: string
-        description: Focused, concise Markdown report; empty string ("") when `is_relevant` is `false`
+        description: Focused, concise Markdown report; empty string ("") when `is_relevant` is `false`.
     required:
       - is_relevant
       - is_actionable
