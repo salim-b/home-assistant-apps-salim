@@ -110,7 +110,8 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   go = {
     version = "1.26",
     lazy = true
-  }                                                                                                                                            # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version.
+  }
+  # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version.
   # Renovate can't bump it (package-path dep of an untagged module) – bump via `mise run bump:entire-agent-goose`,
   # drift alarms via `mise run validate:entire-agent-goose-pin` (main pushes and the daily cron).
   "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
@@ -138,7 +139,8 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   ty = "0.0.113"
   uv = "0.13.10"
   vendir = { version = "0.47.0", lazy = true }
-  "conda:xee-rust" = "0.1.6"                                                                                                                   # We use the conda package because `github:Paligo/xee` builds from source since xee upstream doesn't publish prebuilt binaries (anymore)
+  # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
+  "conda:xee-rust" = { version = "0.1.6", lazy = true }
   yq = "4.54.3"
   zizmor = "1.33.1"
   "npm:renovate" = {
