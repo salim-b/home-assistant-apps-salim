@@ -45,6 +45,7 @@ jobs:
         id: watch
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          KEENABLE_API_KEY: ${{ secrets.KEENABLE_API_KEY }}
         # The task appends the Markdown summary to GITHUB_STEP_SUMMARY itself and prints the same
         # content to stdout; verdicts.jsonl (array) feeds the annotations below and the artifact.
         run: mise run blog:watch --verdicts-out "$RUNNER_TEMP/blog-verdicts.json"
