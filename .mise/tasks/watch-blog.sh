@@ -3,7 +3,7 @@
 #MISE tools = { "github:aaif-goose/goose" = "1.61.1", "github:letmutex/htmd-cli" = "0.5.6", "conda:xee-rust" = "0.1.6" }
 #USAGE flag "--dry-run" help="Fetch and diff only: no recipe runs, no state update – lists what would be processed"
 #USAGE flag "--seed" help="Mark ALL unprocessed 'apps' posts as processed without recipe runs (backlog absorption)"
-#USAGE flag "--limit <n>" help="Process at most <n> new posts this run, newest first (default: all)"
+#USAGE flag "--limit <n>" help="Process at most <n> new posts this run, newest first (default: all; ignored with --seed)"
 #USAGE flag "--verdicts-out <file>" help="Write per-post verdict/error records as a JSON array to <file> (CI machine input)"
 
 set -euo pipefail
@@ -39,18 +39,21 @@ LIMIT="${usage_limit:-}"
 VERDICTS_OUT="${usage_verdicts_out:-}"
 if [ "$LIMIT" != "" ]; then
   case "$LIMIT" in
-    '' | *[!0-9]*) die "--limit must be a positive integer: '$LIMIT'" ;;
+    *[!0-9]*) die "--limit must be a positive integer: '$LIMIT'" ;;
   esac
+  [ "$LIMIT" -gt 0 ] || die "--limit must be a positive integer: '$LIMIT'"
 fi
-# The state file starts empty; --seed (explicit operator intent) creates it, a plain run refuses
-# (a missing state on a review run is a mistake, not a fresh start).
+# The state file starts empty; --seed (explicit operator intent) creates it, a plain or dry run
+# refuses (a missing state on a review run is a mistake, not a fresh start).
 if [ ! -f "$STATE" ]; then
-  if [ "$SEED" = "true" ]; then
+  if [ "$SEED" = "true" ] && [ "$DRY_RUN" != "true" ]; then
     printf '{\n  "version": 1,\n  "posts": {}\n}\n' >"$STATE"
   else
     die "state file missing: $STATE (run watch-blog --seed once to create it)"
   fi
 fi
+# A malformed state would silently rebuild an empty seen-map below and re-review every recorded post.
+jq -e '.posts | type == "object"' "$STATE" >/dev/null || die "state file is not a valid watch state: $STATE"
 
 export GOOSE_MODE=auto
 # Provider/model come from the recipe's settings – do not pin them here.
@@ -68,7 +71,7 @@ if [ "${KEENABLE_API_KEY:-}" = "" ]; then
 fi
 
 WORK="$(mktemp -d)"
-trap 'rm -rf "$WORK"' EXIT
+trap 'rm -rf "$WORK" "$STATE.new"' EXIT
 
 ## Feed fetch + 'apps'-category extraction via xee XPath (serialization quirks: root
 ## KNOWLEDGE.md §"CI: HA contributors blog watch").
@@ -129,9 +132,9 @@ seed_entry() { # seed_entry <link> <pubdate> <title> – mark one post processed
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   jq --arg url "$1" --arg title "$3" --arg pub "$2" --arg now "$now" \
     '.posts[$url] = {title: $title, published: $pub, processed_at: $now, seeded: true}
-      | .posts |= (to_entries | sort_by(.key) | from_entries)' "$STATE" >"$WORK/state.new" \
+      | .posts |= (to_entries | sort_by(.key) | from_entries)' "$STATE" >"$STATE.new" \
     || die "state update failed for $1"
-  mv "$WORK/state.new" "$STATE"
+  mv "$STATE.new" "$STATE"
   state_wrote=1
 }
 
@@ -147,7 +150,6 @@ verdict_invariant() { # verdict_invariant <verdict-json> – prints OK or the vi
 record_failure() { # record_failure <link> <pubdate> <title> <reason>
   fail_count=$((fail_count + 1))
   say "   FAILED: $4" >&2
-  printf '%s\t%s\n' "$1" "$4" >>"$WORK/failures.tsv"
   jq -cn --arg url "$1" --arg title "$3" --arg pub "$2" --arg error "$4" \
     '{url: $url, title: $title, published: $pub, error: $error}' >>"$WORK/verdicts.jsonl"
   printf '| [%s](%s) | %s |\n' "$(md_escape "$3")" "$(md_escape "$1")" "$(md_escape "$4")" \
@@ -165,9 +167,9 @@ record_verdict() { # record_verdict <link> <pubdate> <title> <verdict-json (comp
     --argjson rel "$rel" --argjson act "$act" --argjson apps "$apps_json" \
     '.posts[$url] = {title: $title, published: $pub, processed_at: $now,
         is_relevant: $rel, is_actionable: $act, apps: $apps}
-      | .posts |= (to_entries | sort_by(.key) | from_entries)' "$STATE" >"$WORK/state.new" \
+      | .posts |= (to_entries | sort_by(.key) | from_entries)' "$STATE" >"$STATE.new" \
     || die "state update failed for $1"
-  mv "$WORK/state.new" "$STATE"
+  mv "$STATE.new" "$STATE"
   state_wrote=1
   jq -cn --arg url "$1" --arg title "$3" --arg pub "$2" --arg report "$report" \
     --argjson rel "$rel" --argjson act "$act" --argjson apps "$apps_json" \
