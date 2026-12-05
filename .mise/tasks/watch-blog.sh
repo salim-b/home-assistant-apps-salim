@@ -53,8 +53,8 @@ if [ ! -f "$STATE" ]; then
 fi
 
 export GOOSE_MODE=auto
-# Pin provider/model from the recipe settings – the single source of truth – so CI needs only the
-# provider key and local runs cannot drift to the session's active provider.
+# Provider/model come from the recipe's settings – do not pin them here.
+
 provider="$(yq '.settings.goose_provider // ""' "$RECIPE")"
 if [ "$provider" != "" ]; then
   export GOOSE_PROVIDER="$provider"
@@ -70,10 +70,8 @@ fi
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-## Feed fetch + 'apps'-category extraction via xee XPath. The feed is one complete RSS document
-## (no pagination); items arrive newest first. xee prints the sequence as a JSONiq-style
-## parenthesized list; the tab delimiters must be escaped for JSON validity and are decoded back
-## by jq (normalize-space() guarantees no whitespace runs – hence no tabs – inside the fields).
+## Feed fetch + 'apps'-category extraction via xee XPath (serialization quirks: root
+## KNOWLEDGE.md §"CI: HA contributors blog watch").
 say "-- fetching $FEED_URL"
 curl -fsSL --max-time 60 "$FEED_URL" -o "$WORK/feed.xml" || die "fetching the feed failed"
 xee xpath "//item[category = 'apps']/concat(normalize-space(link), codepoints-to-string(9), normalize-space(pubDate), codepoints-to-string(9), normalize-space(title))" \
@@ -90,7 +88,7 @@ if [ "$tsv_count" -eq 0 ]; then
   die "no 'apps' items in the feed – category renamed or feed format changed?"
 fi
 
-## Diff against the processed URLs (feed order = newest first).
+## Diff against the processed URLs.
 declare -A seen=()
 while IFS= read -r url; do
   if [ "$url" != "" ]; then
@@ -109,7 +107,7 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
   if [ "$SEED" != "true" ] && [ "$LIMIT" != "" ] && [ "$new_count" -ge "$LIMIT" ]; then
     break
   fi
-  ## The feed carries RFC 822 pubDates; the state stores RFC 3339 (harmonized with processed_at).
+  ## The state's timestamp contract: root KNOWLEDGE.md §"CI: HA contributors blog watch".
   if ! pubdate="$(date -u -d "$pubdate" '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null)" || [ "$pubdate" = "" ]; then
     die "cannot parse the feed pubDate into RFC 3339 – feed format changed?"
   fi
@@ -274,7 +272,7 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
   record_verdict "$link" "$pubdate" "$title" "$verdict"
 done 3<"$WORK/pending.tsv"
 
-## Summary: stdout always, GITHUB_STEP_SUMMARY when present.
+## Summary.
 SUMMARY="$WORK/summary.md"
 {
   printf '## HA contributors blog watch – %s\n\n' "$(date -u +%Y-%m-%d)"

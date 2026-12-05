@@ -7,7 +7,8 @@ name: HA contributors blog watch
 # updated state file is committed to main by a separate job. Two-job split: the recipe agent runs
 # WITHOUT repo-write credentials – only the state-commit job holds them.
 #
-# The recipe needs OPENROUTER_API_KEY (repo secret; provider/model are pinned in the recipe).
+# The recipe needs the OPENROUTER_API_KEY and KEENABLE_API_KEY repo secrets (provider/model are
+# pinned in the recipe).
 
 on:
   schedule:

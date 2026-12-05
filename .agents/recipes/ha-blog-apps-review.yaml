@@ -21,8 +21,7 @@ parameters:
     requirement: required
     description: Blog post title.
 settings:
-  # Pinned so CI and local runs review with the same model regardless of the active provider;
-  # OPENROUTER_API_KEY must be present (user keyring locally, repo secret in CI).
+  # Pinned provider/model – facts: root KNOWLEDGE.md §"CI: HA contributors blog watch".
   goose_provider: openrouter
   goose_model: z-ai/glm-5.3-flash
   # Small, bounded task (read the post, read the app docs, judge, emit JSON); headroom for
@@ -33,10 +32,8 @@ extensions:
     name: developer
     display_name: Developer
     bundled: true
-  # Keenable web search for finding genuinely needed reference material (specs, PRs, HA docs).
-  # The key never lives in this file: $KEENABLE_API_KEY is substituted from the environment
-  # (env_keys allowlist; source-verified upstream goose behavior). Unset key => the tool is
-  # unusable; the recipe then falls back to curl.
+  # Keenable web search (auth via env substitution – facts: root KNOWLEDGE.md
+  # §"CI: HA contributors blog watch").
   - type: streamable_http
     name: keenable
     description: Keenable.ai web search

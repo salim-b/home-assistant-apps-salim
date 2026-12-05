@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Check the ha-blog-apps-review recipe's apps enum against the repository's actual app directories (drift alarm)"
-# The enum is the one deliberate hardcoded app list in the blog watch; everything else discovers
-# apps dynamically. Runs inside `mise run check`, so adding/removing an app fails the PR gate
-# until the recipe's enum is updated.
+# Apps-enum drift alarm (contract: root KNOWLEDGE.md §"CI: HA contributors blog watch").
 
 set -euo pipefail
 
@@ -29,8 +27,7 @@ if [ "$enum" != "$actual" ]; then
   exit 1
 fi
 
-## Timestamp contract: both datetime fields are RFC 3339 UTC – `published` is the feed's
-## RFC 822 pubDate converted at ingest, `processed_at` the processing moment.
+## Timestamp contract (root KNOWLEDGE.md §"CI: HA contributors blog watch").
 if [ ! -f "$STATE" ]; then
   echo "ERROR: state file missing: $STATE" >&2
   exit 1

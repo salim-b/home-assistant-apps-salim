@@ -806,8 +806,8 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
 ## CI: HA contributors blog watch
 
 The `ha-blog-watch` workflow tracks the contributors blog's `apps` category weekly (Monday 05:00 Europe/Zurich, plus
-`workflow_dispatch`) so app-relevant upstream changes surface early. Facts verified 2026-12-04 against the live feed and
-goose 1.61.1:
+`workflow_dispatch`) so app-relevant upstream changes surface early. Facts verified 2026-12-04 and 2026-12-05 against
+the live feed and goose 1.61.1:
 
 - `mise run watch-blog` (`.mise/tasks/watch-blog.sh`) fetches `https://contributors.home-assistant.io/blog/rss.xml` –
   one complete RSS document, no pagination – filters `//item[category = 'apps']` via `xee` XPath and diffs the items
@@ -825,9 +825,9 @@ goose 1.61.1:
 - Findings surface as `::error`/`::warning` annotations (actionable / relevant-only; review failures are `::error` too)
   and in the job summary with per-post reports; the job itself stays green – a red scheduled run is reserved for
   infrastructure failure.
-- Two-job split: the review job runs the agent with `persist-credentials: false`; only the state-commit job (gated on
-  `state_changed`, partial state included) holds `contents: write` and commits
-  `chore: record processed HA contributors blog posts` to main (push races retried via rebase).
+- Two-job split: the review job runs the agent with `persist-credentials: false`, so the agent never holds repo-write
+  credentials; only the state-commit job (gated on `state_changed`, partial state included) holds `contents: write` and
+  commits `chore: record processed HA contributors blog posts` to main (push races retried via rebase).
 - The recipe pins provider/model in its `settings` (openrouter, `z-ai/glm-5.3-flash`); the task exports them as
   `GOOSE_PROVIDER`/`GOOSE_MODEL` read back from the recipe file (single source of truth), and CI supplies the
   `OPENROUTER_API_KEY` repo secret. The recipe's keenable web-search extension authenticates via the `KEENABLE_API_KEY`
@@ -838,10 +838,12 @@ goose 1.61.1:
   datasource) plus `conda:xee-rust` (Renovate: conda datasource; the github: backend would build from source). xee's
   `xslt` subcommand panics even on XSLT 1.0 stylesheets – only `xpath` is used, whose sequence output is a JSONiq-style
   parenthesized list with raw control-character delimiters (escape the tabs for jq validity, never strip the trailing
-  commas – they are the element separators) and a `count()` query cross-checks the extraction. `watch-blog` re-declares
-  the three task-specific tools in its `#MISE tools` header: mise auto-lazies github: tools that lack registry bin
-  metadata (cosmetic shim warnings, skipped by plain `mise install`), and the task header guarantees the install at task
-  start – its version pins are `mise lock`- and Renovate-covered like the top-level ones.
+  commas – they are the element separators; the XPath expression's `normalize-space()` guarantees no whitespace runs –
+  hence no tabs – inside the fields, so jq decodes the delimiters back) and a `count()` query cross-checks the
+  extraction. `watch-blog` re-declares the three task-specific tools in its `#MISE tools` header: mise auto-lazies
+  github: tools that lack registry bin metadata (cosmetic shim warnings, skipped by plain `mise install`), and the task
+  header guarantees the install at task start – its version pins are `mise lock`- and Renovate-covered like the
+  top-level ones.
 - The recipe's response-schema `apps` enum is the one deliberately hardcoded app list; `validate:watch-blog` (part of
   `mise run check`) diffs it against the repository's `<app>/config.yaml` directories, so adding or removing an app
   fails the gate until the enum is updated – everything else in the recipe discovers apps dynamically (`*/config.yaml`).
