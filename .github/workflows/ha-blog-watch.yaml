@@ -52,11 +52,12 @@ jobs:
         run: mise run watch-blog --verdicts-out "$RUNNER_TEMP/blog-verdicts.json"
 
       - name: 🚨 Annotate findings
-        # Outputs exist once the task reached its finish block (even with per-post failures); a
-        # hard kill leaves them empty and this step is skipped.
-        if: steps.watch.outputs.relevant != '0'
-          || steps.watch.outputs.actionable != '0'
-          || steps.watch.outputs.failed != '0'
+        # `state_changed` is written by every finish-block path (even with per-post failures);
+        # earlier failures leave the outputs empty and this step is skipped.
+        if: steps.watch.outputs.state_changed != ''
+          && (steps.watch.outputs.relevant != '0'
+            || steps.watch.outputs.actionable != '0'
+            || steps.watch.outputs.failed != '0')
         run: |
           jq -r '.[] |
             if .error != null then
@@ -68,6 +69,12 @@ jobs:
               "::warning title=HA blog: relevant post::" + .url
             else empty end' "$RUNNER_TEMP/blog-verdicts.json"
 
+      - name: 📋 Stage the state file
+        # One artifact root (upload-artifact uses the least common ancestor of the search paths):
+        # staging the state file next to the verdicts keeps the artifact flat for the commit job.
+        if: steps.watch.outputs.state_changed == 'true'
+        run: cp .github/ha-blog-watch.json "$RUNNER_TEMP/ha-blog-watch.json"
+
       - name: 📦 Upload watch artifacts
         # The state file for the commit job, the verdicts for postmortems. Both exist whenever
         # state_changed is set (the task writes the verdicts in its finish block before exiting).
@@ -76,7 +83,7 @@ jobs:
         with:
           name: blog-watch
           path: |
-            .github/ha-blog-watch.json
+            ${{ runner.temp }}/ha-blog-watch.json
             ${{ runner.temp }}/blog-verdicts.json
           retention-days: 7
           if-no-files-found: error
@@ -98,6 +105,7 @@ jobs:
         uses: actions/checkout@v7.0.1
         with:
           ref: main
+          fetch-depth: 0
 
       - name: ⤵️ Download the updated state file
         uses: actions/download-artifact@v8.0.2
@@ -119,7 +127,7 @@ jobs:
           git commit --message "chore: record processed HA contributors blog posts" \
             --message "Automated state update from the ha-blog-watch workflow."
           for attempt in 1 2 3; do
-            if git push origin main; then
+            if git push origin HEAD:main; then
               exit 0
             fi
             echo "push failed (attempt $attempt of 3) – rebasing onto origin/main" >&2
