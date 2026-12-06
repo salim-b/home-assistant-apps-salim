@@ -7,8 +7,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
 [settings]
   experimental = true  # enables mise secrets ([secrets.fnox] below)
 
-# fnox as the secrets source (fnox.toml; OS keychain) – mise grants each secret to the tasks
-# that declare it in their header, keeping values out of the shell and `mise env`.
+# fnox as the secrets source (fnox.toml) – docs: README §"Secrets".
 [secrets.fnox]
 
 [env]

@@ -5,11 +5,6 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
 
 ## Tasks
 
-- Add the two `ha-blog-watch` repo secrets so the scheduled run can work: `OPENROUTER_API_KEY` (the recipe pins
-  openrouter / `z-ai/glm-5.3-flash`) and `KEENABLE_API_KEY` (keenable web search – an unset key only degrades the review
-  agent to `curl`). Facts: root `KNOWLEDGE.md` §"CI: HA contributors blog watch". This is the only setup step left; the
-  first `workflow_dispatch` doubles as the end-to-end check of the state-commit job.
-
 - Flip the AI supply-chain review from shadow to gating (skill/citation: root `KNOWLEDGE.md` §"CI: AI supply-chain
   review of action bumps", §"CI: Branch protection and platform-native automerge"): once
   `.github/workflows/action-bump-review.yaml` verdicts have been validated over a few real Renovate lockfile entry bumps
