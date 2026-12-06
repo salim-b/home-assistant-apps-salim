@@ -57,6 +57,24 @@ Edited files are auto-formatted between prompts: a [`watch_files`
 hook](https://mise.jdx.dev/hooks.html#watch-files-hook) runs `hk fix` on the files you touch whenever a mise-activated
 shell redisplays its prompt, so `mise run fmt` is rarely needed by hand.
 
+### Secrets
+
+Secrets for maintainer tasks live in the OS keychain, managed by [fnox](https://fnox.jdx.dev/):
+[`fnox.toml`](./fnox.toml) commits only names – the keychain provider, the two secret references and the `fnox push`
+target that syncs the values into this repo's GitHub Actions secrets (one-way: GitHub never returns them, so a rotated
+key means one `fnox push`). One-time local setup:
+
+```sh
+fnox set OPENROUTER_API_KEY   # stores the value in the OS keychain (needs a desktop keyring / Secret Service)
+fnox set KEENABLE_API_KEY
+fnox push                     # syncs both repo secrets (needs a token with Secrets write permission)
+```
+
+Values never reach the interactive shell: mise grants each secret only to the tasks that declare it
+(`#MISE secrets = [...]` in the task header), and fnox's own shell integration stays off (`env = "exec"` in
+`fnox.toml`). CI keeps reading the GitHub secrets directly. To use a different provider instead, rebind the secret in a
+git-ignored `fnox.local.toml`.
+
 ### Common tasks
 
 `mise run <task> --help` provides the full, current usage instructions for any task; `mise tasks ls --local` lists them.

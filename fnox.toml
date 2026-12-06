@@ -1,0 +1,21 @@
+#:schema https://fnox.jdx.dev/schema.json
+
+# Maintainer secrets: values live only in the OS keychain (Secret Service / Keychain /
+# Credential Manager) – nothing sensitive is committed. mise injects them into the tasks that
+# declare them (see .mise/tasks/watch-blog.sh); `fnox push` syncs them to the GitHub repo
+# secrets CI reads. Per-machine rebinding: fnox.local.toml (git-ignored). See README §"Secrets".
+env = "exec"
+if_missing = "warn"
+root = true
+default_provider = "keychain"
+
+[providers.keychain]
+  type = "keychain"
+  service = "fnox"
+
+[targets.gh]
+  type = "github-actions"
+
+[secrets]
+  OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY", push = [ "gh" ] }
+  KEENABLE_API_KEY = { value = "KEENABLE_API_KEY", push = [ "gh" ] }

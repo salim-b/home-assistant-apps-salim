@@ -1,6 +1,8 @@
-.venv/
+fnox.local.toml
+.fnox.local.toml
 mise.local.toml
 mise.*.local.toml
+.venv/
 
 # Python bytecode – importing the shared apk pin parser (.github/scripts/apk_pins.py) at task
 # runtime writes a cache next to the module
