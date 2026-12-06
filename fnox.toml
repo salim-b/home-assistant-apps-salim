@@ -15,6 +15,7 @@ default_provider = "keychain"
 
 [targets.gh]
   type = "github-actions"
+  repo = "salim-b/home-assistant-apps-salim"
 
 [secrets]
   OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY", push = [ "gh" ] }
