@@ -125,8 +125,8 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
     lazy = true,
     lazy_bins = [ "entire-agent-goose" ],
   }
-  "github:aaif-goose/goose" = { version = "1.61.1", lazy = true }
-  "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true }
+  "github:aaif-goose/goose" = { version = "1.61.1", lazy = true, lazy_bins = [ "goose" ] }
+  "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true, lazy_bins = [ "htmd" ] }
   jactionlint = { version = "v2.7.0", workflow = "release.yaml" }
   jq = "1.8.2"
   # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
@@ -146,7 +146,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   uv = "0.13.10"
   vendir = { version = "0.47.0", lazy = true }
   # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
-  "conda:xee-rust" = { version = "0.1.6", lazy = true }
+  "conda:xee-rust" = { version = "0.1.6", lazy = true, lazy_bins = [ "xee" ] }
   yq = "4.54.3"
   zizmor = "1.33.1"
   "npm:renovate" = {
