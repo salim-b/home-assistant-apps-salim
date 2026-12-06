@@ -2,6 +2,15 @@
 
 # https://mise.jdx.dev/configuration.html
 
+min_version = "2026.10.4"  # task `secrets` grants (below) – older mise rejects them
+
+[settings]
+  experimental = true  # enables mise secrets ([secrets.fnox] below)
+
+# fnox as the secrets source (fnox.toml; OS keychain) – mise grants each secret to the tasks
+# that declare it in their header, keeping values out of the shell and `mise env`.
+[secrets.fnox]
+
 [env]
   DOCKER_BUILDKIT = "1"
   # hk env knobs (whys: .agents/skills/ha-app-tooling, "Lint gate").
@@ -97,6 +106,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
       when = "always",
     },
   }
+  fnox = "1.51.0"
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.

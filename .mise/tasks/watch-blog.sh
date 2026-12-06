@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Watch the HA contributors blog ('apps' RSS category): convert new posts to Markdown and review each headless with the ha-blog-apps-review goose recipe (LLM token spend only for new posts). Records verdicts in .github/ha-blog-watch.json, prints a Markdown summary (appended to GITHUB_STEP_SUMMARY when set), sets GITHUB_OUTPUT counters, optionally writes machine-readable verdicts."
 #MISE tools = { "github:aaif-goose/goose" = "1.61.1", "github:letmutex/htmd-cli" = "0.5.6", "conda:xee-rust" = "0.1.6" }
+#MISE secrets = ["OPENROUTER_API_KEY", "KEENABLE_API_KEY"]
 #USAGE flag "--dry-run" help="Fetch and diff only: no recipe runs, no state update – lists what would be processed"
 #USAGE flag "--seed" help="Mark ALL unprocessed 'apps' posts as processed without recipe runs (backlog absorption)"
 #USAGE flag "--limit <n>" help="Process at most <n> new posts this run, newest first (default: all; ignored with --seed)"
