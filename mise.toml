@@ -158,7 +158,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
 
 [vars]
   # The supervisor-ref pin validate:apps fetches schemas from (Renovate bumps + automerges it).
-  supervisor_ref = "2026.11.1"
+  supervisor_ref = "2026.12.0"
   # Entire-plugin pins: the single source of truth, applied by entire:install-plugins (careful brain
   # upgrade path) and bumped by the Renovate custom managers / bump:entire-plugins. Facts: root
   # KNOWLEDGE.md §"Entire: plugin management".
