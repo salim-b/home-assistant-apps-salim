@@ -221,11 +221,14 @@ always served.
   "unexpected lookup skip", with no `dnssec_ok` gate on that branch. The SOA query takes the `is_soa()` branch instead
   (NS companion lookup – the zone ships NS records) and the NODATA branch never warns. The WARN remains for OTHER
   clients' positive answers to authoritative-zone names (localhost, static zones) – benign, not a hygiene failure;
-  forwarded (external-zone) answers never take that path. Upstream status (verified 2026-10-24): introduced in the
-  0.26.0 cycle (commit e7fed0e, 2025-10-30), present unchanged in 0.26.0/0.26.1/0.26.3 and main (c6b2e6d, 2026-10-22);
-  no duplicate on the tracker – [PR #4128](https://github.com/hickory-dns/hickory-dns/pull/4128) ("Catalog: eliminate
-  spurious warnings", merged 2026-10-29, unreleased) eliminates two of the three paths reaching the warned arm – recheck
-  at the next release. The skip is the normal path (RFC 4035 §3.1.3), so the WARN is spurious.
+  forwarded (external-zone) answers never take that path. Upstream status (verified 2026-12-07): introduced in the
+  0.26.0 cycle (commit e7fed0e, 2025-10-30), present unchanged in 0.26.0/0.26.1/0.26.3 and main up to c6b2e6d
+  (2026-10-22); no duplicate on the tracker – [PR #4128](https://github.com/hickory-dns/hickory-dns/pull/4128)
+  ("Catalog: eliminate spurious warnings", merged to main 2026-10-29, commit 540042f, touches only `catalog.rs`)
+  eliminates two of the three paths reaching the warned arm. v0.26.4 (2026-11-24, cut from release/0.26) does not carry
+  it: `catalog.rs` is unchanged across `v0.26.3...v0.26.4`, 540042f is not an ancestor of the tag, and no backport PR
+  exists – the first releases that can ship it are 0.26.5 (backport) or 0.27.x (cut from main) – recheck at the next
+  release. The skip is the normal path (RFC 4035 §3.1.3), so the WARN is spurious.
 
 ## apk package pins and CA trust
 

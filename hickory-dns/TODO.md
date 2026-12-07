@@ -21,8 +21,11 @@ procedures in the skill `hickory-dns-runtime`.
   so wait for an upstream release that carries them; #4047 was closed as completed 2026-11-06 without a cross-referenced
   fix PR – recheck at the next release (interim for affected sites: browser DoH, or the `dnssec` option off).
 
-- Once hickory-dns 0.26.4+ is released shipping <https://github.com/hickory-dns/hickory-dns/pull/4128>, query an `A`
-  instead of `SOA` record in `hickory-dns-healthcheck`.
+- Once a hickory-dns release carries <https://github.com/hickory-dns/hickory-dns/pull/4128> and the apk pin reaches it,
+  query an `A` instead of `SOA` record in `hickory-dns-healthcheck` (§"Healthcheck"). Checked 2026-12-07: v0.26.4
+  (2026-11-24, cut from release/0.26) does not carry it – `catalog.rs` is unchanged across `v0.26.3...v0.26.4`, merge
+  commit 540042f is not an ancestor of the tag, and no backport PR exists – the first releases that can ship it are
+  0.26.5 (backport) or 0.27.x (cut from main).
 
 - **Blocklist support (deferred)**: upstream ground truth and the design sketch: `KNOWLEDGE.md` §"Deferred feature
   ground truth (upstream gaps)".
