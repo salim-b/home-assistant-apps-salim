@@ -6,13 +6,16 @@
 
 - Fix: the mirror of a share removed from the configuration is now removed with it – previously its empty directory
   stayed visible to NFS clients under the exported tree forever. Directories a remaining nested share needs stay in
-  place (as plain directories), and everything the pseudo root no longer needs is cleaned up on the next app start.
+  place (as plain directories), and everything the pseudo root no longer needs is cleaned up on the next app start. The
+  cleanup runs only at app start (it can never have work while the app runs) and never touches anything inside a live
+  share's mirror.
 - Fix: a drive unplug/replug now really swaps the share's export mirror – a mount-state check never matched, so the
   fresh mirror was stacked on top of the stale one (leaking one hidden mount per cycle). An unplug that also removes the
   share's mountpoint directory is now detected: previously such a share kept serving the detached drive's stale content
   until the app was restarted.
 - Fix: a configured share whose directory does not exist yet (drive not plugged in at app start) now gets its empty
-  fallback directory created on first apply, instead of exporting a path that does not exist.
+  fallback directory created on first apply, instead of exporting a path that does not exist. HAOS keeps the automount
+  placeholder for an unplugged media drive in place; the app now treats it as "drive detached" instead of failing on it.
 - Fix: share paths with `.` or `..` components are rejected (they could resolve a mirror outside the exported tree), and
   a missing `shares` configuration key is reported as "no shares configured" instead of a confusing path error.
 
