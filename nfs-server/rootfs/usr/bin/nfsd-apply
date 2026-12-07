@@ -76,9 +76,10 @@ covering_mount_id() {
     END { print id + 0 }' <<<"$MOUNTINFO"
 }
 
-## Mountpoint check: -F fixed-string matching stays exact for paths with regex metacharacters; the " on "/" "
-## anchors rule out partial matches.
-is_mounted() { grep -qF " on $1 " /proc/mounts; }
+## Mountpoint check: /proc/mounts' second field is the mountpoint (space-separated, escaped only for
+## whitespace – share paths are validated whitespace-free, so field equality is exact). Fixed-string
+## grep on the space-padded field would also match prefix paths; awk field equality cannot.
+is_mounted() { awk -v p="$1" '$2 == p { found = 1; exit } END { exit !found }' /proc/mounts; }
 
 ## One mountinfo snapshot per run: a consistent view for every covering_mount_id call.
 MOUNTINFO="$(</proc/self/mountinfo)"

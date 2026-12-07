@@ -306,5 +306,56 @@ umount /share/nfs
 run_apply NONE --check --quiet
 assert_rc 0 "--check after undoing the re-mount: exit 0 (clean again)"
 
+## --- Rebind must REPLACE a stale mirror, not stack a fresh bind on top ----------------------
+
+## A rebind whose umount is skipped stacks the fresh bind over the stale one: the topmost content
+## is correct, but the stale mount leaks and keeps pinning the old superblock – one leaked mount
+## per replug cycle.
+reset_runtime
+mkdir -p /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+mkdir -p /media/replug
+echo replugged >/media/replug/replug.txt
+mount --bind /media/replug /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+assert_rc 0 "rebind after re-mount: apply succeeds"
+count=$(awk -v p=/data/pseudo_root/share/nfs '$2 == p { c++ } END { print c + 0 }' /proc/mounts)
+if [ "$count" = 1 ]; then
+  ok "rebind after re-mount: exactly one mirror mount (stale one replaced)"
+else
+  ko "rebind after re-mount: expected 1 mirror mount, got $count (stale bind not dropped)"
+fi
+if [ -e /data/pseudo_root/share/nfs/replug.txt ]; then
+  ok "rebind after re-mount: mirror serves the new mount's content"
+else
+  ko "rebind after re-mount: mirror does not serve the new mount's content"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "rebind after re-mount: baseline consistent afterwards"
+
+## --- Source path vanishes while the mirror is still mounted ----------------------------------
+
+## A detached drive whose mountpoint directory is removed (e.g. udisks-style mountpoint cleanup)
+## leaves the mirror serving the detached superblock clone: detection must treat that as changed
+## and the apply must umount the clone and fall back to an empty directory.
+reset_runtime
+mkdir -p /media/usb0
+echo data >/media/usb0/file.txt
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_mounted 1 /data/pseudo_root/media/usb0 "vanished source: mirror bound before removal"
+rm -rf /media/usb0
+run_apply NONE --check --quiet
+assert_rc 3 "vanished source: --check reports changed (a stale clone must not pass as clean)"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "vanished source: apply succeeds"
+assert_mounted 0 /data/pseudo_root/media/usb0 "vanished source: stale clone unmounted"
+if [ -d /data/pseudo_root/media/usb0 ] && [ "$(ls -A /data/pseudo_root/media/usb0)" = "" ]; then
+  ok "vanished source: empty fallback directory in place"
+else
+  ko "vanished source: fallback directory missing or not empty"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "vanished source: baseline consistent afterwards"
+
 echo "== nfs-server unit suite: $pass passed, $fail failed"
 [ "$fail" -eq 0 ] || exit 1
