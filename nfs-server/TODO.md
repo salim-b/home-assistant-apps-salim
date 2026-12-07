@@ -38,13 +38,6 @@ Open work items only (resolved items live in git history). Underlying technical 
   have to wait for [OpenHomeFoundation/roadmap#57](https://github.com/OpenHomeFoundation/roadmap/issues/57) to get
   implemented.
 
-- Device-side verification of the real HAOS trigger path for nfsd-watch: rslave propagation of drive mounts under
-  `/media` into the app container (`KNOWLEDGE.md` §"Automatic mirror refresh (nfsd-watch)" states the expectation from
-  supervisor `docker/app.py`; the lab's plain-Docker mirrors cannot reproduce it). Plug a drive in, mount it under
-  `/media`, and confirm the watcher's detection + rebind cycle fires without an app restart. Two observations to record
-  while on the device: (a) does the host remove the drive's mountpoint directory on unplug (decides whether the
-  vanished-source detection path is live in production), (b) mountd's live network surface (strace – the task below).
-
 - Mountd's live network surface (device strace): the run script and `KNOWLEDGE.md` §"mountd and the pseudo file system
   root" say `rpc.mountd -F -N 2 -N 3` binds no ports and only services export-cache upcalls – whether it touches any
   TCP/UDP socket at all is unverified; the answer decides whether mountd's `net_bind_service` + network grants are live

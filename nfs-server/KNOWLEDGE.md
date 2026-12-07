@@ -228,8 +228,14 @@ nfsd-apply modes and the mirror rebind ordering are procedures – skill `nfs-se
   records it to `/var/lib/nfs/app.ip`; the Docker HEALTHCHECK reads that record instead of re-running its own detection
   pipeline per probe – and probes the address the server actually bound, which only diverges from the live pipeline in
   exotic interface-ordering corner cases (where the recorded value is the correct one to probe).
-- Device-side verification of the real HAOS trigger path (rslave propagation of drive mounts under `/media`) is open –
-  see `TODO.md`.
+- **Device-verified 2026-12-07** (`salimlossless` USB drive, HAOS device): the nfsd-watch cycle works end to end on real
+  hardware for the **unplug** direction – detection within one poll tick, rebind + kernel-server restart in ~2 s, the
+  export goes empty, the server stays up, other shares unaffected. The **replug** direction works when the automounted
+  drive mount propagates into the running container (verified once, cycle in 2 s) but propagation of automount-created
+  mounts proved **unreliable** (in an earlier container instance the mount never arrived across 6+ minutes of ticks);
+  the deterministic recovery for a drive that does not reappear is an app restart. Follow-up: consider raising the
+  unreliable rslave propagation of systemd-automounted mounts upstream (supervisor) – human-owned per the repository's
+  upstream policy; app-side self-restart designs deliberately not pursued for now.
 
 ## AppArmor profile – app-specific grants
 
