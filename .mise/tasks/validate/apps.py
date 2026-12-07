@@ -66,8 +66,8 @@ APPARMOR_RE_NAME = "RE_PROFILE"
 def fetch(name: str) -> str:
     """The cached supervisor schema file content for name (fetched from the pinned ref on miss).
 
-    Up to 3 attempts with exponential backoff (1s, 2s) – a transient fetch failure must not redden
-    the PR gate this task runs in.
+    Up to 3 attempts with exponential backoff (1s, 2s) – a transient failure must not redden the
+    PR gate.
     """
     dest = CACHE / name
     if dest.is_file():
