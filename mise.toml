@@ -110,7 +110,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.
   gh = {
-    version = "2.106.0",
+    version = "2.106.1",
     postinstall = {
       run = '[ -n "${CI:-}" ] || gh extension install github/gh-actions-lock --pin v0.5.1 --force',
       when = "always",
