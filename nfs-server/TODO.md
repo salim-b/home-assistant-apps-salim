@@ -43,3 +43,16 @@ Open work items only (resolved items live in git history). Underlying technical 
   TCP/UDP socket at all is unverified; the answer decides whether mountd's `net_bind_service` + network grants are live
   surface (scoping/dropping candidates). The `apparmor.txt` comment no longer contradicts this (it defers to the run
   script and points here).
+
+- Detection robustness: the kernel recycles mount and peer-group IDs – a fast unplug/replug within one poll tick can
+  alias the baseline
+
+  Device-verified 2026-12-08: across unplug cycles the replugged ext4 got mount ID 823 twice and peer group 603 twice
+  (the kernel hands out IDs from a free pool). If a drive unmounts and remounts between two watcher ticks, the new
+  covering mount can carry the same ID the baseline recorded, with identical dev:ino (same filesystem), and the stale
+  mirror still serves the old detached superblock with the same dev:ino – `--check` then reads clean and the watcher
+  never cycles, leaving the stale-mirror hazard in place. Unreachable for spinning drives (re-enumeration takes minutes,
+  so an observed absent tick always breaks the ID continuity – salimlossless took ~2.5 min), reachable for
+  instantly-remounting devices (USB SSDs). Device-verified stale-orphan signature: a surviving mirror clone loses its
+  `master:` marking and shows the `shutdown` mount option once its master died – either is a cheap extra dirty signal
+  for `--check`. Session facts: `KNOWLEDGE.md` §"Automatic mirror refresh (nfsd-watch)".
