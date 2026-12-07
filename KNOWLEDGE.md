@@ -664,11 +664,13 @@ rebased before the rule applies.
 `.github/renovate.jsonc` sets a repo-wide `minimumReleaseAge` of `3 days` with `internalChecksFilter: flexible`
 (mechanics verified against the [minimum release age](https://docs.renovatebot.com/key-concepts/minimum-release-age/)
 and [configuration options](https://docs.renovatebot.com/configuration-options/#internalchecksfilter) docs, 2026-11-29).
-Every release younger than 3 days is "pending": Renovate still opens branch and PR immediately inside the schedule
-windows above and attaches a `renovate/stability-days` status check that stays pending until the release ages out, then
-flips to success. Under the default `strict` filter, pending releases suppress branch/PR creation entirely
-(dashboard-only) and compound with the weekly window into 3–10-day latencies; `flexible` keeps PRs visible and caps the
-extra latency at the floor itself.
+The floor is a dependency cooldown in the supply-chain sense (rationale and duration guidance:
+[cooldowns.dev](https://cooldowns.dev); the 3-day floor sits at that site's balanced recommendation). Every release
+younger than 3 days is "pending": Renovate still opens branch and PR immediately inside the schedule windows above and
+attaches a `renovate/stability-days` status check that stays pending until the release ages out, then flips to success.
+Under the default `strict` filter, pending releases suppress branch/PR creation entirely (dashboard-only) and compound
+with the weekly window into 3–10-day latencies; `flexible` keeps PRs visible and caps the extra latency at the floor
+itself.
 
 - The soak's sharper mechanism: a pending branch chases the newest release. A hotfix published within a broken release's
   3-day window rolls the branch forward and resets the clock to the fix's timestamp, so the broken version is never
