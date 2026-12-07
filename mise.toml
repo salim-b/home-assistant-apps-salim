@@ -99,7 +99,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
   # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
   entireio-cli = {
-    version = "v0.13.5",
+    version = "v0.13.6",
     postinstall = {
       run = '[ -n "${CI:-}" ] || { mise run entire:install-plugins || echo "entire:install-plugins failed – run it manually in the repo"; }',
       when = "always",
