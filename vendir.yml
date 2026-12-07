@@ -65,7 +65,7 @@ directories:
       - path: .
         git: *entireio-skills
         newRootPath: skills/what-happened
-  # Bats unit-test tooling for the in-image test:unit runner (.mise/tasks/test/unit.sh mounts this
+  # bats unit-test tooling for the in-image test:unit runner (.mise/tasks/test/unit.sh mounts this
   # tree read-only at /unit-vendor; per-app hooks add it to PATH/BATS_LIB_PATH). Runtime subsets
   # only – includePaths keeps each project's own tests/docs out.
   - path: .mise/tasks/test/unit/vendor/bats-core

@@ -36,8 +36,8 @@ fi
 
 repo_root=$(git rev-parse --show-toplevel)
 
-## Vendored bats tooling (shared across bats-based hooks) and per-app bats suites are mounted
-## read-only only when present – hooks must tolerate their absence with a clear diagnostic.
+## The vendored bats tooling (shared by all bats-based hooks) is mounted read-only when present;
+## a hook that needs it must fail with a clear diagnostic.
 vendor_mount=()
 if [ -d ".mise/tasks/test/unit/vendor" ]; then
   vendor_mount=(-v "$repo_root/.mise/tasks/test/unit/vendor:/unit-vendor:ro")

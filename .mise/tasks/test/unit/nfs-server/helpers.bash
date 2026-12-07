@@ -31,8 +31,8 @@ opts() {
   printf '{"default_uid":1000,"default_gid":1000,"default_permissions":"755","n_threads":8,"lease_time":300,"shares":%s}' "$1"
 }
 
-# seed_options <options-json|NONE> – seed the bashio cache stub; NONE removes it (check-only runs
-# must not read options – a missing cache must not fail like a missing Supervisor API would)
+# seed_options <options-json|NONE> – seed the bashio cache stub; NONE removes it, so a run that
+# still reads options fails visibly (check-only runs must never read options)
 seed_options() {
   if [ "$1" = NONE ]; then
     rm -f "$OPTIONS_CACHE"
@@ -42,7 +42,8 @@ seed_options() {
   fi
 }
 
-# reset_runtime – fresh container-like state: no mirrors, no recorded baseline, no generated files
+# reset_runtime – fresh container-like state: no mirrors, no recorded baseline, no generated files,
+# no options cache
 reset_runtime() {
   # Leftover mirror/replug binds are mounts: drop them deepest-first (a mountpoint blocks both the
   # removal and the next scenario's fresh bind). Raw /proc/mounts field matching – not the script's
@@ -53,6 +54,7 @@ reset_runtime() {
   done < <(awk '$2 ~ /^\/(data\/pseudo_root|share|media)(\/|$)/ { print length($2), $2 }' /proc/mounts \
     | sort -rn | cut -d' ' -f2-)
   rm -rf /data/pseudo_root /var/lib/nfs /etc/exports /etc/nfsd.args
+  rm -f "$OPTIONS_CACHE"
   mkdir -p /share /media
   find /share /media -mindepth 1 -delete
 }
@@ -69,4 +71,16 @@ run_apply() {
 assert_mounted() {
   run awk -v p="$2" '$2 == p { c++ } END { print c + 0 }' /proc/mounts
   assert_output "$1"
+}
+
+# assert_exports_has <string> – /etc/exports contains it
+assert_exports_has() {
+  run cat /etc/exports
+  assert_output --partial "$1"
+}
+
+# refute_exports_has <string> – /etc/exports does not contain it
+refute_exports_has() {
+  run cat /etc/exports
+  refute_output --partial "$1"
 }

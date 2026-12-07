@@ -11,13 +11,12 @@ setup() {
   reset_runtime
 }
 
-@test "valid single share: exports, mirror, baseline, nfsd args, app IP" {
+@test "valid single share: exports, mirror, baseline, nfsd.args, app IP" {
   mkdir -p /share/nfs
   run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
   assert_success
-  run cat /etc/exports
-  assert_output --partial "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)"
-  assert_output --partial "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)"
+  assert_exports_has "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)"
+  assert_exports_has "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)"
   assert_mounted 1 /data/pseudo_root/share/nfs
   # Line-anchored file checks stay in awk: bash =~ anchors ^ and $ at string ends, not per line.
   run awk '$0 ~ /^\/share\/nfs [0-9]+ ([0-9]+:[0-9]+|none)$/ { c++ } END { print c + 0 }' /var/lib/nfs/mirrors.state
@@ -42,11 +41,10 @@ setup() {
   mkdir -p /share/nfs
   run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET2" ro,no_subtree_check)]")"
   assert_success
-  run cat /etc/exports
-  assert_output --partial "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)"
-  assert_output --partial "/data/pseudo_root/share/nfs $NET2(fsid=2,ro,no_subtree_check)"
-  assert_output --partial "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)"
-  assert_output --partial "/data/pseudo_root $NET2(fsid=0,ro,no_subtree_check)"
+  assert_exports_has "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)"
+  assert_exports_has "/data/pseudo_root/share/nfs $NET2(fsid=2,ro,no_subtree_check)"
+  assert_exports_has "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)"
+  assert_exports_has "/data/pseudo_root $NET2(fsid=0,ro,no_subtree_check)"
   assert_mounted 1 /data/pseudo_root/share/nfs
 }
 
@@ -56,8 +54,7 @@ setup() {
   run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
   assert_success
   assert_output --regexp "does not exist"
-  run cat /etc/exports
-  assert_output --partial "/data/pseudo_root/media/usb0 $NET1(fsid=1,$OPTS)"
+  assert_exports_has "/data/pseudo_root/media/usb0 $NET1(fsid=1,$OPTS)"
   assert_mounted 0 /data/pseudo_root/media/usb0
   [ -d /data/pseudo_root/media/usb0 ]
   run_apply NONE --check --quiet

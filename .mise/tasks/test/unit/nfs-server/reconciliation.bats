@@ -1,8 +1,9 @@
 #!/usr/bin/env bats
 # shellcheck shell=bats
 ## The boot-gated reconciliation: removed shares' mirrors are reconciled away, pre-existing garbage
-## is healed, and mirror CONTENTS are never touched. Removal applies use --boot, as the watcher's
-## boot applies do. Facts: nfs-server/KNOWLEDGE.md §"mountd and the pseudo file system root".
+## is healed, and mirror CONTENTS are never touched. Removal applies run with --boot, mirroring
+## the watcher's boot applies. Facts: nfs-server/KNOWLEDGE.md §"mountd and the pseudo file system
+## root".
 
 bats_load_library bats-support
 bats_load_library bats-assert
@@ -20,8 +21,7 @@ setup() {
   assert_success
   [ ! -e /data/pseudo_root/share/nfs ]
   [ -d /data/pseudo_root/share ]
-  run cat /etc/exports
-  refute_output --partial "/data/pseudo_root/share/nfs"
+  refute_exports_has "/data/pseudo_root/share/nfs"
   run_apply NONE --check --quiet
   assert_success
 }
