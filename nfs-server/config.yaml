@@ -39,7 +39,7 @@ schema:
   shares:
     # Schema-level defense in depth (the scripts re-validate the runtime semantics): what each field regex blocks
     # and why – nfs-server/KNOWLEDGE.md §"Export-cache and fsid semantics"; path prefixes: DOCS.md.
-    - path: "match(^/(share|media)(/[^\\s/\\\\]+)*$)"
+    - path: "match(^/(share|media)(/(?!\\.{1,2}(?:/|$))[^\\s/\\\\]+)*$)"
       network: "match(^[^\\s()\\\\]+$)"
       options: "match(^[^\\s(),\\\\]+(,[^\\s(),\\\\]+)*$)"
   default_uid: int(0,)

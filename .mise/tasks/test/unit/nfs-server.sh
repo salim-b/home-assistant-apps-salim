@@ -92,7 +92,7 @@ reset_runtime() { # fresh container-like state: no mirrors, no recorded baseline
   local mnt
   while IFS= read -r mnt; do
     umount "$mnt" 2>/dev/null || true
-  done < <(awk '$2 ~ /^\/(data\/pseudo_root|share|media)\// { print length($2), $2 }' /proc/mounts \
+  done < <(awk '$2 ~ /^\/(data\/pseudo_root|share|media)(\/|$)/ { print length($2), $2 }' /proc/mounts \
     | sort -rn | cut -d' ' -f2-)
   rm -rf /data/pseudo_root /var/lib/nfs /etc/exports /etc/nfsd.args
   mkdir -p /share /media
@@ -229,6 +229,21 @@ rejection_case "duplicate (path, network) with conflicting options" \
   "more than once with conflicting options" \
   "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET1" ro)]"
 
+## A ".." component resolves the mirror path OUTSIDE the pseudo root (/share/.. is /share,
+## /media/.. is /): the bind phase would mount over the pseudo file system root itself. Dot
+## components must be rejected; legitimate dot-prefixed names stay accepted.
+rejection_case "parent-directory component /share/.." \
+  "must be an absolute path" \
+  "[$(share /share/.. "$NET1" "$OPTS")]"
+rejection_case "current-directory component /media/./x" \
+  "must be an absolute path" \
+  "[$(share /media/./x "$NET1" "$OPTS")]"
+
+reset_runtime
+mkdir -p /share/.hidden
+run_apply "$(opts "[$(share /share/.hidden "$NET1" "$OPTS")]")"
+assert_rc 0 "dot-prefixed directory name (not a dot component): accepted"
+
 reset_runtime
 touch /share/nfs
 run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
@@ -282,6 +297,11 @@ reset_runtime
 run_apply "$(opts '[]')"
 assert_rc 1 "empty shares list: exit code 1"
 assert_out "No NFS shares configured" "empty shares list: diagnostic"
+
+reset_runtime
+run_apply '{"default_uid":1000,"default_gid":1000,"default_permissions":"755","n_threads":8,"lease_time":300}'
+assert_rc 1 "shares key missing entirely: exit code 1"
+assert_out "No NFS shares configured" "shares key missing entirely: diagnostic"
 
 reset_runtime
 run_apply 'NONE'

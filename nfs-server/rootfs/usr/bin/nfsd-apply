@@ -118,7 +118,9 @@ DEFAULT_UID=$(bashio::config 'default_uid')
 DEFAULT_GID=$(bashio::config 'default_gid')
 DEFAULT_PERMS=$(bashio::config 'default_permissions')
 SHARES=$(bashio::config 'shares')
-if bashio::var.is_empty "$SHARES"; then
+## bashio::config echoes its default sentinel "null" for a MISSING key – not empty, so the guard must catch it
+## explicitly (an absent shares key would otherwise surface as a confusing empty-path validation error).
+if bashio::var.is_empty "$SHARES" || [ "$SHARES" = "null" ]; then
   bashio::exit.nok "No NFS shares configured. Please add shares in the app's configuration."
 fi
 ## Parse all shares in ONE jq pass (TSV rows: path, network, options) instead of one bashio::jq spawn per field – the
@@ -156,9 +158,10 @@ while IFS=$'\t' read -r path network options; do
     bashio::exit.nok
   fi
   ## Clean absolute path only: used verbatim as the client-visible export path and concatenated with the pseudo root
-  ## below; empty components (leading/trailing/consecutive slashes) and the filesystem root are not usable.
-  if [[ ! "$path" =~ ^/[^/]+(/[^/]+)*$ ]]; then
-    bashio::log.fatal "Share path '${path}' must be an absolute path without empty components (e.g. /share/nfs)."
+  ## below; empty components (leading/trailing/consecutive slashes) and dot components (.. would resolve the mirror
+  ## path outside the pseudo root – /share/.. is /, and the bind would shadow the pseudo root itself) are not usable.
+  if [[ ! "$path" =~ ^/[^/]+(/[^/]+)*$ ]] || [[ "$path" =~ (^|/)\.\.?(/|$) ]]; then
+    bashio::log.fatal "Share path '${path}' must be an absolute path without empty or dot components (e.g. /share/nfs)."
     bashio::exit.nok
   fi
   ## /etc/exports is whitespace-separated; NFS exports must be directories; backslashes would be escaped (\134) in
