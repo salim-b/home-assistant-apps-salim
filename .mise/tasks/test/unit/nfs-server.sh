@@ -247,6 +247,17 @@ assert_exports_has "/data/pseudo_root/media/usb0 $NET1(fsid=1,$OPTS)" \
   "missing share directory without --boot: export line still generated"
 assert_mounted 0 /data/pseudo_root/media/usb0 \
   "missing share directory without --boot: fallback mirror left unmounted"
+if [ -d /data/pseudo_root/media/usb0 ]; then
+  ok "missing share directory without --boot: mirror fallback directory created"
+else
+  ko "missing share directory without --boot: mirror fallback directory missing"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "missing share directory without --boot: fallback state is clean"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")" --quiet
+assert_rc 0 "missing share directory without --boot: re-apply succeeds"
+assert_out_silent "missing share directory without --boot: re-apply" \
+  "missing share directory without --boot: re-apply silent (--quiet)"
 
 ## With --boot: create the directory with the configured uid/gid/permissions.
 reset_runtime

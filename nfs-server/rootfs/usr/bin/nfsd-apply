@@ -101,8 +101,10 @@ if [ "$CHECK" = 1 ]; then
         && [ "${rec_id} ${rec_key}" = "${SRC_ID} ${SRC_KEY}" ]; then
         continue
       fi
-    elif ! is_mounted "$MIRROR"; then
-      ## Source absent and mirror unmounted: the cycle's umount phase applies that state – keep the server down.
+    elif ! is_mounted "$MIRROR" && [ -d "$MIRROR" ]; then
+      ## Source absent and the mirror an existing unmounted directory: the fallback state the apply
+      ## establishes – keep the server down. A missing mirror directory is dirty (the next apply
+      ## creates the fallback).
       continue
     fi
     exit 3
@@ -225,13 +227,15 @@ while IFS=$'\t' read -r path network options; do
   if is_mounted "$MIRROR"; then MIR_MOUNTED=1; fi
 
   ## Clean = the mirror serves the source's current directory object (equal dev:ino) AND the covering mount matches
-  ## the recorded one (catches same-object re-mounts), or the source is absent and the mirror is the unmounted fallback.
+  ## the recorded one (catches same-object re-mounts), or the source is absent and the mirror is the unmounted
+  ## fallback directory. A missing mirror directory with an absent source is NOT clean – the fallback directory
+  ## must be created (first apply with a detached drive; also the only writer of the baseline then).
   CLEAN=0
   if [ "$SRC_KEY" != "" ]; then
     if [ "$SRC_KEY" = "$MIR_KEY" ] && [ "$RECORDED_KEY" = "${SRC_ID} ${SRC_KEY}" ]; then
       CLEAN=1
     fi
-  elif [ "$MIR_MOUNTED" = 0 ]; then
+  elif [ "$MIR_MOUNTED" = 0 ] && [ "$MIR_KEY" != "" ]; then
     CLEAN=1
   fi
 
