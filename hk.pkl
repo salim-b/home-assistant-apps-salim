@@ -57,7 +57,7 @@ local linters = new Mapping<String, Step> {
   // -x follows `source`d helpers (.mise/tasks/lib/ – without it SC1091); the fix-mode check_diff path needs the same flag.
   ["shellcheck"] = (Builtins.shellcheck) {
     match_any = List(
-      new FileSelector { glob = List("**/*.sh", "**/*.bash") },
+      new FileSelector { glob = List("**/*.sh", "**/*.bash", "**/*.bats") },
       new FileSelector { types = List("sh", "bash") },
       new FileSelector { glob = s6Globs },
       new FileSelector { glob = appBinGlobs },
