@@ -565,5 +565,36 @@ else
   ko "boot-gating: boot apply left the planted garbage"
 fi
 
+## Stacked mounts at a share path: the check must track the TOPMOST mount of the stack (what stat
+## resolves), not a stale ID pick – stacking order comes from the mountinfo parent chain, because
+## mounts propagated in from other namespaces keep foreign IDs.
+reset_runtime
+mkdir -p /media/usb0
+echo bottom >/media/usb0/layer.txt
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+mkdir -p /media/stack-a /media/stack-b
+echo a >/media/stack-a/a.txt
+echo b >/media/stack-b/b.txt
+mount --bind /media/stack-a /media/usb0
+mount --bind /media/stack-b /media/usb0
+run_apply NONE --check --quiet
+assert_rc 3 "stacked mounts: topmost-of-stack detected as changed"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "stacked mounts: apply succeeds"
+if [ -e /data/pseudo_root/media/usb0/b.txt ]; then
+  ok "stacked mounts: mirror serves the topmost mount's content"
+else
+  ko "stacked mounts: mirror does not serve the topmost mount's content"
+fi
+umount /media/usb0
+run_apply NONE --check --quiet
+assert_rc 3 "stacked mounts: umount of the topmost detected (mount beneath becomes topmost)"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+if [ -e /data/pseudo_root/media/usb0/a.txt ] && [ ! -e /data/pseudo_root/media/usb0/b.txt ]; then
+  ok "stacked mounts: mirror re-bound to the mount beneath"
+else
+  ko "stacked mounts: mirror not re-bound to the mount beneath"
+fi
+
 echo "== nfs-server unit suite: $pass passed, $fail failed"
 [ "$fail" -eq 0 ] || exit 1

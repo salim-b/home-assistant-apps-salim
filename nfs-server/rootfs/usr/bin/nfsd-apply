@@ -67,20 +67,33 @@ dir_key() {
   printf '%s' "$key"
 }
 
-## Mount ID of the deepest mountinfo mount covering $1; ties at one path go to the HIGHEST ID – the topmost mount is
-## always the newest (mount IDs are allocated monotonically), and that is the object stat(2) reports (mountinfo file
-## order is a kernel-internal detail, deliberately not relied on). A re-mounted drive always gets a new ID – that
-## catches an unplug/replug the dev:ino key cannot see. Reads the MOUNTINFO snapshot, not the file directly.
+## Mount ID of the mount stat(2) resolves for $1: the TOPMOST mount of the stack covering the path, read from the
+## parent chain in the MOUNTINFO snapshot (each mountinfo line names its parent mount, so the stack's leaf is the
+## covering mount no other covering mount descends from; same-parent ties break to the highest ID for determinism).
+## Picking by ID alone is wrong once mounts propagate in from other namespaces: they keep foreign IDs that need not
+## exceed the local ones (HAOS: an automounted drive's ext4 mount arrived below the container's boot-time IDs). A
+## re-mounted drive always becomes the new stack leaf – that catches an unplug/replug the dev:ino key cannot see.
+## Reads the MOUNTINFO snapshot, not the file directly.
 covering_mount_id() {
   awk -v p="$1" '
-    BEGIN { best = 0; id = 0 }
     {
       mp = $5
       if (mp == p || mp == "/" || (index(p, mp) == 1 && substr(p, length(mp) + 1, 1) == "/")) {
-        if (length(mp) > best || (length(mp) == best && $1 + 0 > id)) { best = length(mp); id = $1 }
+        cand[$1] = 1
+        parent[$1] = $2
       }
     }
-    END { print id + 0 }' <<<"$MOUNTINFO"
+    END {
+      best = 0
+      for (i in cand) {
+        leaf = 1
+        for (j in cand) {
+          if (j != i && parent[j] == i) { leaf = 0; break }
+        }
+        if (leaf && i + 0 > best) { best = i + 0 }
+      }
+      print best
+    }' <<<"$MOUNTINFO"
 }
 
 ## Mountpoint check: /proc/mounts' second field is the mountpoint (space-separated, escaped only for

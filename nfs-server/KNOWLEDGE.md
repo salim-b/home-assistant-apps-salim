@@ -198,10 +198,24 @@ nfsd-apply modes and the mirror rebind ordering are procedures – skill `nfs-se
   mirror serves the source path's current directory object (equal `dev:ino`, preserved across bind mounts) and the
   source's covering mount is the one recorded in the baseline state file (`/var/lib/nfs/mirrors.state`). The mount ID is
   essential: after a replug at the same path device and inode numbers are identical (same filesystem re-mounted), but
-  every new mount instance gets a fresh mount ID – `stat`/`/proc/mounts` alone cannot see that re-mount. Among mounts
-  stacked at one path the check picks the highest mount ID – the topmost mount is always the newest (IDs are allocated
-  monotonically) and is also the object `stat` reports; mountinfo's file order is deliberately not relied on. Poll 30 s
+  every new mount instance gets a fresh mount ID – `stat`/`/proc/mounts` alone cannot see that re-mount. The covering
+  mount is the TOPMOST of the stack at the share path, read from mountinfo's parent chain (the stack leaf: the covering
+  mount no other covering mount descends from) – picking by ID alone breaks once mounts propagate in from other
+  namespaces, because they keep foreign IDs that need not exceed the container's own (device-verified 2026-12-07: an
+  automounted drive's ext4 mount arrived with IDs below the container's boot-time mounts, and the ID pick regressed to
+  the autofs trigger beneath it). Mountinfo's file order is deliberately not relied on. Poll 30 s
   (`NFSD_WATCH_INTERVAL`, integer seconds, floored at 5; the logic is interval-agnostic), no udev wiring.
+- HAOS mounts media drives through **systemd autofs**: direct trigger mounts under `/media` (on the media partition,
+  `mmcblk0p9`), one autofs mount per drive with the real filesystem stacked on top once triggered. With the drive absent
+  the trigger directory remains: `stat` reports a plain directory, but bind-mounting from it fails with `ENODEV` –
+  nfsd-apply treats an autofs-covered source as semantically absent (device-verified 2026-12-07).
+- Mount propagation into the app container is **asymmetric** (device-verified 2026-12-07, supervisor maps `/media` with
+  `rslave` propagation – supervisor `docker/app.py`, re-verified 2026-12 against current source): unmounts of known
+  mounts propagate live, and ordinary `mount(2)` creations propagate live (bind-mount experiments), but mounts created
+  by systemd's automount machinery do **not** – each systemd mount unit lands in its own fresh peer group and never
+  announces its creation to the existing slave relations, so a replugged drive stays invisible to the running container
+  until the container restarts (which re-copies the subtree). The watcher therefore automates the unplug direction and
+  pre-existing-mount changes; a replug needs an app restart (`TODO.md`).
 - Rebind ordering rationale: umounts deepest-first (a parent mirror with a child still mounted inside fails with `EBUSY`
   – the same rule `nfsd-stop` applies), binds shallowest-first (a child bind made before its parent's fresh bind ends up
   shadowed beneath it); mirrors are deduplicated per path (a path may back several shares across networks).
