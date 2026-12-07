@@ -388,5 +388,134 @@ fi
 run_apply NONE --check --quiet
 assert_rc 0 "vanished source: baseline consistent afterwards"
 
+## --- Orphaned mirrors of removed shares are reconciled away ----------------------------------
+
+## A removed share's mirror must not survive: rmdir once no remaining share uses the path, keep
+## directories a remaining nested mirror needs (as plain directories, their own stale bind dropped).
+reset_runtime
+mkdir -p /share/nfs /share/other
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+assert_rc 0 "removed share: apply succeeds"
+if [ ! -e /data/pseudo_root/share/nfs ]; then
+  ok "removed share: orphaned mirror directory removed"
+else
+  ko "removed share: orphaned mirror directory still present"
+fi
+if [ -d /data/pseudo_root/share ]; then
+  ok "removed share: intermediate directory kept for the remaining mirror"
+else
+  ko "removed share: intermediate directory wrongly removed"
+fi
+if grep -qF "/data/pseudo_root/share/nfs" /etc/exports; then
+  ko "removed share: export line still present"
+else
+  ok "removed share: export line dropped"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "removed share: detection clean after the removal"
+
+## The same path backing several networks is ONE mirror – its removal covers all of them.
+reset_runtime
+mkdir -p /share/nfs /share/other
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET2" ro)]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+assert_rc 0 "removed multi-network share: apply succeeds"
+if [ ! -e /data/pseudo_root/share/nfs ]; then
+  ok "removed multi-network share: deduplicated mirror removed once"
+else
+  ko "removed multi-network share: deduplicated mirror still present"
+fi
+
+## Removed parent share, remaining nested child: the parent's directory stays (the child's
+## mountpoint lives inside it) with its own bind dropped; the child mirror is re-bound outside it.
+reset_runtime
+mkdir -p /media/usb0
+echo usb >/media/usb0/usb.txt
+run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "removed parent, remaining child: apply succeeds"
+assert_mounted 0 /data/pseudo_root/media "removed parent, remaining child: parent's stale bind dropped"
+assert_mounted 1 /data/pseudo_root/media/usb0 "removed parent, remaining child: child mirror still mounted"
+if [ -d /data/pseudo_root/media ]; then
+  ok "removed parent, remaining child: parent directory kept for the child mountpoint"
+else
+  ko "removed parent, remaining child: parent directory wrongly removed"
+fi
+if [ -e /data/pseudo_root/media/usb0/usb.txt ]; then
+  ok "removed parent, remaining child: child content still served"
+else
+  ko "removed parent, remaining child: child content lost"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "removed parent, remaining child: detection clean"
+
+## Removed parent AND child: the whole mirror subtree goes away.
+reset_runtime
+mkdir -p /media/usb0 /share/other
+run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+assert_rc 0 "removed parent and child: apply succeeds"
+if [ ! -e /data/pseudo_root/media ]; then
+  ok "removed parent and child: whole subtree removed"
+else
+  ko "removed parent and child: subtree leftovers remain"
+fi
+
+## A live mirror nested inside a rebind candidate comes down with it (mounted: the candidate's
+## umount would fail with EBUSY; unmounted: its fallback directory lives inside the candidate's
+## bind clone and would be discarded). Synthetic staleness: the parent mirror is rebound to a
+## foreign source behind the script's back, the child mirror stays clean inside it.
+reset_runtime
+mkdir -p /media/usb0
+echo usb >/media/usb0/usb.txt
+run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
+umount /data/pseudo_root/media/usb0
+umount /data/pseudo_root/media
+mkdir -p /media/foreign
+echo foreign >/media/foreign/foreign.txt
+mount --bind /media/foreign /data/pseudo_root/media
+## The child's mountpoint lived inside the parent's (now discarded) bind clone – recreate it inside
+## the foreign clone; the child mirror then serves the unchanged source object again (clean).
+mkdir -p /data/pseudo_root/media/usb0
+mount --bind /media/usb0 /data/pseudo_root/media/usb0
+run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "nested live mirror under a rebind candidate: apply succeeds (no EBUSY)"
+assert_mounted 1 /data/pseudo_root/media/usb0 "nested live mirror: child mirror re-bound"
+if [ -e /data/pseudo_root/media/usb0/usb.txt ]; then
+  ok "nested live mirror: child content served from the re-bound mirror"
+else
+  ko "nested live mirror: child content lost"
+fi
+if [ ! -e /data/pseudo_root/media/foreign.txt ]; then
+  ok "nested live mirror: parent mirror re-bound to the real source"
+else
+  ko "nested live mirror: parent mirror still serves the foreign source"
+fi
+run_apply NONE --check --quiet
+assert_rc 0 "nested live mirror: detection clean"
+
+## Pre-existing garbage under the pseudo root (e.g. from before an app update, where /var/lib/nfs
+## is wiped but /data persists) is healed by the same reconciliation.
+reset_runtime
+mkdir -p /data/pseudo_root/share/leftover /data/pseudo_root/media/oldstick
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "pre-existing garbage: apply succeeds"
+if [ ! -e /data/pseudo_root/share ]; then
+  ok "pre-existing garbage: unknown subtree removed down to the unneeded intermediate"
+else
+  ko "pre-existing garbage: unknown subtree remains"
+fi
+if [ ! -e /data/pseudo_root/media/oldstick ]; then
+  ok "pre-existing garbage: unknown directory beside a live mirror removed"
+else
+  ko "pre-existing garbage: unknown directory beside a live mirror remains"
+fi
+if [ -d /data/pseudo_root/media/usb0 ]; then
+  ok "pre-existing garbage: current mirror's fallback untouched"
+else
+  ko "pre-existing garbage: current mirror's fallback missing"
+fi
+
 echo "== nfs-server unit suite: $pass passed, $fail failed"
 [ "$fail" -eq 0 ] || exit 1

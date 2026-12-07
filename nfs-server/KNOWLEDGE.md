@@ -77,9 +77,12 @@ Runtime semantics of the generated `/etc/exports` content (schema-side constrain
   of `/share` and `/media` at `/data/pseudo_root/{share,media}`, shares exported from the mirrored paths with their own
   client networks, the pseudo root itself read-only walkable for the union of all networks. Per-share options are
   enforced at the export boundary; client paths stay unchanged.
-- A removed share leaves its mirror directory behind: nfsd-apply creates mirrors (`mkdir -p` + bind) but never removes
-  orphaned ones – the empty directory of a deleted share stays visible to clients under the pseudo root (cosmetic wart;
-  cleanup: `TODO.md`).
+- Removed shares leave no mirror behind: every apply reconciles the pseudo-root tree against the current shares
+  (stateless – the filesystem is the record, so leftovers from before an app update are healed too). Current mirror
+  paths stay; ancestors of current mirrors stay as plain directories (a nested live mirror's mountpoint lives inside
+  them) with their own stale bind dropped; everything else is unmounted if mounted and rmdir'd (failure: warning + retry
+  on the next apply). A live mirror nested inside a removed/rebound mirror comes down with it (EBUSY otherwise; an
+  unmounted fallback directory inside the clone would be discarded with it) and is re-bound afterwards.
 - Distinct numeric `fsid=` per export is essential: mountd's synthesized intermediate pseudo entries carry the
   filesystem's UUID, and filehandles keyed by that UUID are ambiguous once multiple exports share one filesystem (binds
   of the same fs) – they resolve back to the wrong export (mounts land on the read-only pseudo root → `EROFS` on write).
