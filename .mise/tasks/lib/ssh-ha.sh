@@ -139,12 +139,12 @@ sup_expect_ok() { # sup_expect_ok <api-path> <what>: sup_get + require result=="
 sup_post() { # sup_post <api-path> <json-body>: supervisor REST POST with a JSON body; fails (with the response
   # echoed) when the request itself fails or the supervisor rejects the body
   local result
-  result=$(printf '%s' "$2" | ssh "${SSH_OPTS[@]}" "$host" \
+  if ! result=$(printf '%s' "$2" | ssh "${SSH_OPTS[@]}" "$host" \
     "curl -s -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" -H 'Content-Type: application/json' \
-      -X POST --data-binary @- http://supervisor/$1") || {
+      -X POST --data-binary @- http://supervisor/$1"); then
     echo "ERROR: the POST to /$1 failed (curl/ssh error)" >&2
     return 1
-  }
+  fi
   if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
     printf 'supervisor rejected the POST to /%s: %s\n' "$1" "${result:-<no output>}" >&2
     return 1

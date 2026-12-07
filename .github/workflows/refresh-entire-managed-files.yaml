@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           mise run entire:install-plugins
           mise run entire:setup-plugins
-          if git status --porcelain -- .entire/agent-guide.md AGENTS.md | grep -q .; then
+          if grep -q . < <(git status --porcelain -- .entire/agent-guide.md AGENTS.md); then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 

@@ -49,13 +49,14 @@ for app in "${apps[@]}"; do
     }
 
   echo "-- assertions (what the Dockerfile itself controls; io.hass.* app labels come from CI)"
-  docker image inspect "local/$app:$version" --format '{{json .Config.Healthcheck}}' | grep -q '"Test"' \
+  grep -q '"Test"' < <(docker image inspect "local/$app:$version" --format '{{json .Config.Healthcheck}}') \
     || {
       echo "ASSERT FAILED: no HEALTHCHECK" >&2
       exit 1
     }
   title="Home Assistant app: $(yq -r '.name' "$app/config.yaml")"
-  docker image inspect "local/$app:$version" --format '{{json .Config.Labels}}' | grep -qF "\"org.opencontainers.image.title\":\"$title\"" \
+  grep -qF "\"org.opencontainers.image.title\":\"$title\"" \
+    < <(docker image inspect "local/$app:$version" --format '{{json .Config.Labels}}') \
     || {
       echo "ASSERT FAILED: title label '$title' missing" >&2
       exit 1
