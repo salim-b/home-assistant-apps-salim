@@ -71,8 +71,8 @@ def classify(old_path: str, new_path: str, out_path: str) -> None:
     Reads `key<TAB>ref<TAB>commit<TAB>class` rows collected from each
     revision's `.github/workflows/actions.lock` (the commit already stripped
     of its `sha1-` prefix; class is `direct` when the lockfile's workflows
-    section lists the key, else `transitive`) and emits one
-    `etype<TAB>slug<TAB>old<TAB>new` row per change, grouped per slug (the
+    section lists the key, else `transitive`) and emits one JSON line per
+    change (keys `etype`, `slug`, `old`, `new`), grouped per slug (the
     key's `owner/repo` part – one slug may hold several entries, e.g. a
     direct tag key plus a digest-keyed transitive entry): entries whose
     commit and class match on both sides are unchanged, and count as
@@ -151,7 +151,11 @@ def classify(old_path: str, new_path: str, out_path: str) -> None:
                     rows.append(("added", slug, "-", commit))
     deduped = list(dict.fromkeys(rows))
     Path(out_path).write_text(
-        "".join("\t".join(row) + "\n" for row in deduped), encoding="utf-8"
+        "".join(
+            json.dumps({"etype": etype, "slug": slug, "old": old, "new": new}) + "\n"
+            for etype, slug, old, new in deduped
+        ),
+        encoding="utf-8",
     )
 
 
