@@ -2,6 +2,20 @@
 
 # Changelog
 
+## 0.7.10
+
+- Fix: the mirror of a share removed from the configuration is now removed with it – previously its empty directory
+  stayed visible to NFS clients under the exported tree forever. Directories a remaining nested share needs stay in
+  place (as plain directories), and everything the pseudo root no longer needs is cleaned up on the next app start.
+- Fix: a drive unplug/replug now really swaps the share's export mirror – a mount-state check never matched, so the
+  fresh mirror was stacked on top of the stale one (leaking one hidden mount per cycle). An unplug that also removes the
+  share's mountpoint directory is now detected: previously such a share kept serving the detached drive's stale content
+  until the app was restarted.
+- Fix: a configured share whose directory does not exist yet (drive not plugged in at app start) now gets its empty
+  fallback directory created on first apply, instead of exporting a path that does not exist.
+- Fix: share paths with `.` or `..` components are rejected (they could resolve a mirror outside the exported tree), and
+  a missing `shares` configuration key is reported as "no shares configured" instead of a confusing path error.
+
 ## 0.7.9
 
 - Internals: no behavior change – dash punctuation in comments, log messages and `config.yaml` is normalized to the

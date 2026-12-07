@@ -41,16 +41,9 @@ Open work items only (resolved items live in git history). Underlying technical 
 - Device-side verification of the real HAOS trigger path for nfsd-watch: rslave propagation of drive mounts under
   `/media` into the app container (`KNOWLEDGE.md` §"Automatic mirror refresh (nfsd-watch)" states the expectation from
   supervisor `docker/app.py`; the lab's plain-Docker mirrors cannot reproduce it). Plug a drive in, mount it under
-  `/media`, and confirm the watcher's detection + rebind cycle fires without an app restart.
-
-- Unit-test nfsd-apply's share-validation matrix and exit codes (out-of-root path, non-absolute path,
-  whitespace/backslash, duplicate (path, network) with identical vs conflicting options) – zero coverage today. Use the
-  `bashio::config` stubbing procedure (root `KNOWLEDGE.md` §"HA base image: shell gotchas", skill `ha-app-base-image`).
-
-- Stale mirror directories of removed shares accumulate on `/data`: nfsd-apply only creates mirrors (`mkdir -p` + bind),
-  it never removes the mirror of a deleted share – empty leftovers stay visible to NFSv4 clients under the pseudo root.
-  Track removed (path, network) pairs and rmdir an orphaned mirror once no remaining share uses the path (mind the
-  dedup: a path may back several shares across networks).
+  `/media`, and confirm the watcher's detection + rebind cycle fires without an app restart. Two observations to record
+  while on the device: (a) does the host remove the drive's mountpoint directory on unplug (decides whether the
+  vanished-source detection path is live in production), (b) mountd's live network surface (strace – the task below).
 
 - Mountd's live network surface (device strace): the run script and `KNOWLEDGE.md` §"mountd and the pseudo file system
   root" say `rpc.mountd -F -N 2 -N 3` binds no ports and only services export-cache upcalls – whether it touches any
