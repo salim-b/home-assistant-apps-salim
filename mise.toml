@@ -143,7 +143,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   shfmt = "3.14.1"
   tombi = "1.11.3"
   ty = "0.0.113"
-  uv = "0.13.10"
+  uv = "0.13.12"
   vendir = { version = "0.47.0", lazy = true }
   # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
   "conda:xee-rust" = { version = "0.1.6", lazy = true, lazy_bins = [ "xee" ] }
