@@ -187,9 +187,9 @@ fsid. Mirrors are private bind clones – outside the host's mount propagation c
 `/media` into app containers with rslave propagation (supervisor `docker/app.py`, ref 2026-10): new host mounts
 propagate into the container, but the mirrors never learn about it. An unplug leaves the mirror serving a detached
 superblock clone (stale data; a replug would create two live superblocks for one block device – a data-integrity
-hazard), and a replug at the same path keeps NFS serving the pre-unplug state until the app restarts. `nfsd-watch` (the
-`hd-idle-watch` pattern: shared apply helper + poll loop + narrow restart) closes this; the change-cycle order, the
-nfsd-apply modes and the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
+hazard), and a replug at the same path would keep NFS serving the pre-unplug state. `nfsd-watch` (the `hd-idle-watch`
+pattern: shared apply helper + poll loop + narrow restart) closes this; the change-cycle order, the nfsd-apply modes and
+the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
 
 - Options are immutable while the app runs (the supervisor validates at save time and hands new options to the app only
   at its next start; root `KNOWLEDGE.md` §"Supervisor: option schema quirks"), so `/etc/exports` content never changes
@@ -198,24 +198,30 @@ nfsd-apply modes and the mirror rebind ordering are procedures – skill `nfs-se
   mirror serves the source path's current directory object (equal `dev:ino`, preserved across bind mounts) and the
   source's covering mount is the one recorded in the baseline state file (`/var/lib/nfs/mirrors.state`). The mount ID is
   essential: after a replug at the same path device and inode numbers are identical (same filesystem re-mounted), but
-  every new mount instance gets a fresh mount ID – `stat`/`/proc/mounts` alone cannot see that re-mount. The covering
-  mount is the TOPMOST of the stack at the share path, read from mountinfo's parent chain (the stack leaf: the covering
-  mount no other covering mount descends from) – picking by ID alone breaks once mounts propagate in from other
-  namespaces, because they keep foreign IDs that need not exceed the container's own (device-verified 2026-12-07: an
-  automounted drive's ext4 mount arrived with IDs below the container's boot-time mounts, and the ID pick regressed to
-  the autofs trigger beneath it). Mountinfo's file order is deliberately not relied on. Poll 30 s
-  (`NFSD_WATCH_INTERVAL`, integer seconds, floored at 5; the logic is interval-agnostic), no udev wiring.
+  every new mount instance gets a new mount ID – `stat`/`/proc/mounts` alone cannot see that re-mount. The kernel
+  recycles mount and peer-group IDs from a free pool after unmount (device-verified 2026-12-08), so an unplug/replug
+  completing within a single poll interval can alias the ID the baseline recorded and read as clean over a stale mirror
+  – unreachable in practice for spinning drives, whose minutes-long re-enumeration guarantees an observed absent tick,
+  but real for instantly-remounting devices (tracked in `TODO.md`). The covering mount is the TOPMOST of the stack at
+  the share path, read from mountinfo's parent chain (the stack leaf: the covering mount no other covering mount
+  descends from) – picking by ID alone breaks once mounts propagate in from other namespaces, because they keep foreign
+  IDs that need not exceed the container's own (device-verified 2026-12-07: an automounted drive's ext4 mount arrived
+  with IDs below the container's boot-time mounts, and the ID pick regressed to the autofs trigger beneath it).
+  Mountinfo's file order is deliberately not relied on. Poll 30 s (`NFSD_WATCH_INTERVAL`, integer seconds, floored at 5;
+  the logic is interval-agnostic), no udev wiring.
 - HAOS mounts media drives through **systemd autofs**: direct trigger mounts under `/media` (on the media partition,
   `mmcblk0p9`), one autofs mount per drive with the real filesystem stacked on top once triggered. With the drive absent
   the trigger directory remains: `stat` reports a plain directory, but bind-mounting from it fails with `ENODEV` –
-  nfsd-apply treats an autofs-covered source as semantically absent (device-verified 2026-12-07).
-- Mount propagation into the app container is **asymmetric** (device-verified 2026-12-07, supervisor maps `/media` with
-  `rslave` propagation – supervisor `docker/app.py`, re-verified 2026-12 against current source): unmounts of known
-  mounts propagate live, and ordinary `mount(2)` creations propagate live (bind-mount experiments), but mounts created
-  by systemd's automount machinery do **not** – each systemd mount unit lands in its own fresh peer group and never
-  announces its creation to the existing slave relations, so a replugged drive stays invisible to the running container
-  until the container restarts (which re-copies the subtree). The watcher therefore automates the unplug direction and
-  pre-existing-mount changes; a replug needs an app restart (`TODO.md`).
+  nfsd-apply treats an autofs-covered source as semantically absent (device-verified 2026-12-07). The mount units
+  resolve their device through `/mnt/data/supervisor/.mounts_devices/<name>` symlinks into `/dev/disk/by-uuid/…`, so a
+  drive re-enumerating under a different kernel name still remounts the same filesystem (device-verified 2026-12-08:
+  `sde` came back as `sdc`).
+- Mount propagation into the app container is **live in both directions** (supervisor maps `/media` with `rslave`
+  propagation – supervisor `docker/app.py`, re-verified 2026-12 against current source): unmounts propagate live, and so
+  do mounts created by systemd's automount machinery. The container's copy of a drive's autofs trigger mount is the
+  entry point: it survives the unmount as a slave of the host trigger's peer group, the remount lands under that copy
+  within seconds of the host-side mount, and systemd's shared remount of the new filesystem re-marks the received copy
+  to the new mount's own peer group.
 - Rebind ordering rationale: umounts deepest-first (a parent mirror with a child still mounted inside fails with `EBUSY`
   – the same rule `nfsd-stop` applies), binds shallowest-first (a child bind made before its parent's fresh bind ends up
   shadowed beneath it); mirrors are deduplicated per path (a path may back several shares across networks).
@@ -228,14 +234,18 @@ nfsd-apply modes and the mirror rebind ordering are procedures – skill `nfs-se
   records it to `/var/lib/nfs/app.ip`; the Docker HEALTHCHECK reads that record instead of re-running its own detection
   pipeline per probe – and probes the address the server actually bound, which only diverges from the live pipeline in
   exotic interface-ordering corner cases (where the recorded value is the correct one to probe).
-- **Device-verified 2026-12-07** (`salimlossless` USB drive, HAOS device): the nfsd-watch cycle works end to end on real
-  hardware for the **unplug** direction – detection within one poll tick, rebind + kernel-server restart in ~2 s, the
-  export goes empty, the server stays up, other shares unaffected. The **replug** direction works when the automounted
-  drive mount propagates into the running container (verified once, cycle in 2 s) but propagation of automount-created
-  mounts proved **unreliable** (in an earlier container instance the mount never arrived across 6+ minutes of ticks);
-  the deterministic recovery for a drive that does not reappear is an app restart. Follow-up: consider raising the
-  unreliable rslave propagation of systemd-automounted mounts upstream (supervisor) – human-owned per the repository's
-  upstream policy; app-side self-restart designs deliberately not pursued for now.
+- **Device-verified 2026-12-07 and 2026-12-08** (`salimlossless` USB drive, HAOS device): the nfsd-watch cycle works end
+  to end on real hardware in both directions. Unplug: detection within one poll tick, rebind + kernel-server restart in
+  ~2 s, the export goes empty, the server stays up, other shares unaffected. Replug: the automount remount propagates
+  into the running container within seconds of the host-side mount and the next poll tick cycles (~2 s), so a replugged
+  share serves again within about half a minute of the mount. The 2026-12-08 session covered six remount events across
+  every controllable variable – container born with the drive present and absent, mount unit fresh and previously
+  failed, two drives/peer groups – plus HA Core's independent rslave copy; all propagated. The one propagation failure
+  on record is 2026-12-07: a container rebuilt and started with the drive absent never saw the later automount mount
+  across 10+ minutes of ticks; both of its distinguishing conditions were reproduced in isolation on 2026-12-08 and
+  propagated fine, so the failure's trigger is unidentified and treated as a one-off. Practical rule: if a replugged
+  drive has not reappeared under NFS within about a minute, restart the app – the start-time subtree copy always
+  includes the current mounts.
 
 ## AppArmor profile – app-specific grants
 
