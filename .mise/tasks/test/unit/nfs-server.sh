@@ -1,0 +1,310 @@
+#!/usr/bin/env bash
+#MISE hide=true
+#MISE description="⚠️ internal helper script"
+# shellcheck shell=bash
+## nfs-server unit suite, executed INSIDE the app image by the .mise/tasks/test/unit.sh harness (the
+## app's working-tree rootfs is mounted read-only at /app-rootfs – the image only provides the
+## runtime: bashio, busybox, nfs-utils). Covers nfsd-apply's option-validation matrix, its exit codes
+## and the detection (--check) contract; the boot lab covers the full server stack end to end.
+##
+## bashio::config is stubbed at the Supervisor-API cache – it never reads /data/options.json: seed
+## ${CACHE_DIR}/addons.self.options.config.cache with the options JSON (exported CACHE_DIR +
+## S6_KEEP_ENV=1, or the scripts' with-contenv shebang helper wipes the environment:
+## root KNOWLEDGE.md §"HA base image: shell gotchas", §"bashio option consumption").
+## Facts: nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)", §"Export-cache and fsid
+## semantics".
+
+set -euo pipefail
+
+APPLY=/app-rootfs/usr/bin/nfsd-apply
+CACHE_DIR=/tmp/bashio-cache
+export CACHE_DIR
+OPTIONS_CACHE="${CACHE_DIR}/addons.self.options.config.cache"
+
+NET1=192.168.1.0/24
+NET2=10.0.0.0/8
+OPTS=rw,no_subtree_check
+
+pass=0
+fail=0
+
+ok() {
+  pass=$((pass + 1))
+  echo "   ok: $1"
+}
+ko() {
+  fail=$((fail + 1))
+  echo "   FAIL: $1"
+}
+
+assert_rc() { # assert_rc <expected-rc> <label>
+  if [ "$RC" = "$1" ]; then
+    ok "$2 (rc=$RC)"
+  else
+    ko "$2 – expected rc $1, got $RC"
+  fi
+}
+
+assert_out() { # assert_out <grep -E pattern> <label> – pattern must appear in the combined output
+  if grep -qE "$1" <<<"$OUT"; then
+    ok "$2"
+  else
+    ko "$2 – pattern not found in output: $1"
+  fi
+}
+
+assert_out_silent() { # assert_out_silent <label> – the run produced no output at all
+  if [ "$OUT" = "" ]; then
+    ok "$2"
+  else
+    ko "$1 – expected silent output, got: $OUT"
+  fi
+}
+
+assert_exports_has() { # assert_exports_has <grep -F string> <label> – /etc/exports contains it
+  if [ -f /etc/exports ] && grep -qF "$1" /etc/exports; then
+    ok "$2"
+  else
+    ko "$2 – missing from /etc/exports: $1"
+  fi
+}
+
+assert_mounted() { # assert_mounted <mounted-or-not: 1|0> <path> <label> – /proc/mounts field-2 match
+  if [ "$1" = "$(awk -v p="$2" '$2 == p { c++ } END { print c + 0 }' /proc/mounts)" ]; then
+    ok "$3"
+  else
+    ko "$3 – unexpected mount state for $2"
+  fi
+}
+
+share() { # share <path> <network> <options> – one shares[] element (JSON-escaped values!)
+  printf '{"path":"%s","network":"%s","options":"%s"}' "$1" "$2" "$3"
+}
+
+opts() { # opts <shares-array-json> – the full options document, matching config.yaml's schema types
+  printf '{"default_uid":1000,"default_gid":1000,"default_permissions":"755","n_threads":8,"lease_time":300,"shares":%s}' "$1"
+}
+
+reset_runtime() { # fresh container-like state: no mirrors, no recorded baseline, no generated files
+  ## Leftover mirror/replug binds are mounts: drop them deepest-first (a mountpoint blocks both the
+  ## removal and the next scenario's fresh bind). Raw /proc/mounts field matching – not the script's
+  ## is_mounted (its semantics are under test here, not assumed).
+  local mnt
+  while IFS= read -r mnt; do
+    umount "$mnt" 2>/dev/null || true
+  done < <(awk '$2 ~ /^\/(data\/pseudo_root|share|media)\// { print length($2), $2 }' /proc/mounts \
+    | sort -rn | cut -d' ' -f2-)
+  rm -rf /data/pseudo_root /var/lib/nfs /etc/exports /etc/nfsd.args
+  mkdir -p /share /media
+  find /share /media -mindepth 1 -delete
+}
+
+run_apply() { # run_apply <options-json|NONE> [nfsd-apply args...] – NONE removes the cache stub
+  local options=$1
+  shift
+  if [ "$options" = NONE ]; then
+    rm -f "$OPTIONS_CACHE"
+  else
+    mkdir -p "$CACHE_DIR"
+    printf '%s' "$options" >"$OPTIONS_CACHE"
+  fi
+  OUT=""
+  RC=0
+  set +e
+  OUT="$("$APPLY" "$@" 2>&1)"
+  RC=$?
+  set -e
+}
+
+echo "== nfs-server unit suite: nfsd-apply validation matrix, exit codes, detection contract"
+
+## --- Valid configuration, existing share directory (no --boot) ------------------------------
+
+reset_runtime
+mkdir -p /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+assert_rc 0 "valid single share: apply succeeds"
+assert_exports_has "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)" \
+  "valid single share: per-share export line with fsid=1"
+assert_exports_has "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)" \
+  "valid single share: read-only pseudo-root line for the client network"
+assert_mounted 1 /data/pseudo_root/share/nfs "valid single share: mirror bind-mounted"
+if grep -qE "^/share/nfs [0-9]+ ([0-9]+:[0-9]+|none)$" /var/lib/nfs/mirrors.state; then
+  ok "valid single share: baseline state recorded (path, mount id, dev:ino)"
+else
+  ko "valid single share: baseline state malformed: $(cat /var/lib/nfs/mirrors.state 2>/dev/null || echo MISSING)"
+fi
+if grep -qE "^rpc\.nfsd --no-nfs-version 3" /etc/nfsd.args; then
+  ok "valid single share: rpc.nfsd command line generated"
+else
+  ko "valid single share: /etc/nfsd.args missing or malformed"
+fi
+if [ -s /var/lib/nfs/app.ip ]; then
+  ok "valid single share: app IP recorded for the healthcheck"
+else
+  ko "valid single share: app IP record missing"
+fi
+
+## Second apply with --quiet: a fully clean re-run must stay completely silent (the watcher's
+## per-tick silence invariant – clean work writes and logs nothing).
+
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")" --quiet
+assert_rc 0 "clean re-apply: still succeeds"
+assert_out_silent "clean re-apply" "clean re-apply: silent (--quiet)"
+
+## --- One path, several networks: one mirror, per-network export lines ----------------------
+
+reset_runtime
+mkdir -p /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET2" ro,no_subtree_check)]")"
+assert_rc 0 "same path on two networks: apply succeeds"
+assert_exports_has "/data/pseudo_root/share/nfs $NET1(fsid=1,$OPTS)" \
+  "same path on two networks: first network's export line (fsid=1)"
+assert_exports_has "/data/pseudo_root/share/nfs $NET2(fsid=2,ro,no_subtree_check)" \
+  "same path on two networks: second network's export line (fsid=2)"
+assert_exports_has "/data/pseudo_root $NET1(fsid=0,ro,no_subtree_check)" \
+  "same path on two networks: pseudo-root line for network 1"
+assert_exports_has "/data/pseudo_root $NET2(fsid=0,ro,no_subtree_check)" \
+  "same path on two networks: pseudo-root line for network 2"
+count=$(awk -v p=/data/pseudo_root/share/nfs '$2 == p { c++ } END { print c + 0 }' /proc/mounts)
+if [ "$count" = 1 ]; then
+  ok "same path on two networks: exactly one mirror (deduped per path)"
+else
+  ko "same path on two networks: mirror not deduped across networks ($count mounts)"
+fi
+
+## --- Validation rejections -------------------------------------------------------------------
+
+rejection_case() { # rejection_case <label> <expected-message-pattern> <shares-json>
+  local label=$1 pattern=$2 shares=$3
+  reset_runtime
+  run_apply "$(opts "$shares")"
+  assert_rc 1 "$label: rejected with exit code 1"
+  assert_out "$pattern" "$label: diagnostic names the reason"
+}
+
+rejection_case "out-of-root path /etc/passwd" \
+  "outside of /share/ or /media/" \
+  "[$(share /etc/passwd "$NET1" "$OPTS")]"
+rejection_case "out-of-root path /sharefoo (prefix look-alike)" \
+  "outside of /share/ or /media/" \
+  "[$(share /sharefoo "$NET1" "$OPTS")]"
+rejection_case "relative path (the outside-root guard fires first)" \
+  "outside of /share/ or /media/" \
+  "[$(share share/nfs "$NET1" "$OPTS")]"
+rejection_case "empty path component (double slash)" \
+  "must be an absolute path" \
+  "[$(share /share//nfs "$NET1" "$OPTS")]"
+rejection_case "trailing slash" \
+  "must be an absolute path" \
+  "[$(share /share/nfs/ "$NET1" "$OPTS")]"
+rejection_case "whitespace in path" \
+  "free of whitespace and backslashes" \
+  "[$(share '/share/my nfs' "$NET1" "$OPTS")]"
+rejection_case "whitespace in network" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs '192.168.1.0/24 10.0.0.0/8' "$OPTS")]"
+rejection_case "whitespace in options" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs "$NET1" 'rw, no_subtree_check')]"
+rejection_case "backslash in path" \
+  "free of whitespace and backslashes" \
+  "[$(share '/share/we\\ird' "$NET1" "$OPTS")]"
+rejection_case "backslash in network" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs '192.168.1.0\\24' "$OPTS")]"
+rejection_case "backslash in options" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs "$NET1" 'rw,no\\subtree_check')]"
+rejection_case "empty network" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs '' "$OPTS")]"
+rejection_case "empty options" \
+  "free of whitespace and backslashes" \
+  "[$(share /share/nfs "$NET1" '')]"
+rejection_case "duplicate (path, network) with identical settings" \
+  "more than once with identical settings" \
+  "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET1" "$OPTS")]"
+rejection_case "duplicate (path, network) with conflicting options" \
+  "more than once with conflicting options" \
+  "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET1" ro)]"
+
+reset_runtime
+touch /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+assert_rc 1 "share path exists but is not a directory: rejected with exit code 1"
+assert_out "not a directory" "share path exists but is not a directory: diagnostic names the reason"
+
+## --- Missing share directory ------------------------------------------------------------------
+
+## Without --boot: export the empty fallback directory, warn, succeed (a detached drive must not
+## fail the apply – the watcher re-binds once the path reappears).
+reset_runtime
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "missing share directory without --boot: apply succeeds"
+assert_out "does not exist" "missing share directory without --boot: warns"
+assert_exports_has "/data/pseudo_root/media/usb0 $NET1(fsid=1,$OPTS)" \
+  "missing share directory without --boot: export line still generated"
+assert_mounted 0 /data/pseudo_root/media/usb0 \
+  "missing share directory without --boot: fallback mirror left unmounted"
+
+## With --boot: create the directory with the configured uid/gid/permissions.
+reset_runtime
+run_apply "$(opts "[$(share /share/booted "$NET1" "$OPTS")]")" --boot
+assert_rc 0 "--boot: missing share directory created"
+perms=$(stat -c '%u:%g:%a' /share/booted)
+if [ "$perms" = "1000:1000:755" ]; then
+  ok "--boot: directory ownership/permissions from the defaults (1000:1000:755)"
+else
+  ko "--boot: wrong ownership/permissions: $perms"
+fi
+assert_mounted 1 /data/pseudo_root/share/booted "--boot: created directory mirrored"
+
+## --- Argument / configuration errors ----------------------------------------------------------
+
+reset_runtime
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")" --bogus
+assert_rc 1 "unknown argument: exit code 1"
+assert_out "Unknown nfsd-apply argument" "unknown argument: diagnostic names the argument"
+
+reset_runtime
+run_apply "$(opts '[]')"
+assert_rc 1 "empty shares list: exit code 1"
+assert_out "No NFS shares configured" "empty shares list: diagnostic"
+
+reset_runtime
+run_apply 'NONE'
+assert_rc 1 "no options at all (no cache stub): exit code 1"
+
+## --- Detection (--check): exit-code contract and silence --------------------------------------
+
+## No baseline state file: "changed" (the next full apply re-establishes it). --check must reach
+## this WITHOUT reading the options (no cache stub seeded – an option read would hit the missing
+## Supervisor API and fail differently).
+reset_runtime
+rm -f "$OPTIONS_CACHE"
+run_apply NONE --check --quiet
+assert_rc 3 "--check without baseline state file: exit 3 (changed)"
+assert_out_silent "--check without baseline state file" "--check: silent (per-tick silence)"
+
+## Clean baseline: a full apply records the state, the replay agrees.
+reset_runtime
+mkdir -p /share/nfs
+run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
+run_apply NONE --check --quiet
+assert_rc 0 "--check on the recorded baseline: exit 0 (clean)"
+assert_out_silent "--check on the recorded baseline" "--check clean: silent (per-tick silence)"
+
+## Replug at the share path: a fresh mount object over the path (new mount id, new dev:ino) must be
+## detected as changed even though the mirror still serves the old superblock clone.
+mkdir -p /media/otherdrive
+echo replugged >/media/otherdrive/replug.txt
+mount --bind /media/otherdrive /share/nfs
+run_apply NONE --check --quiet
+assert_rc 3 "--check after a re-mount at the share path: exit 3 (changed)"
+umount /share/nfs
+run_apply NONE --check --quiet
+assert_rc 0 "--check after undoing the re-mount: exit 0 (clean again)"
+
+echo "== nfs-server unit suite: $pass passed, $fail failed"
+[ "$fail" -eq 0 ] || exit 1
