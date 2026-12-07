@@ -36,6 +36,10 @@ APKINDEX_TTL = (
     24 * 3600
 )  # the daily CI cron should see Alpine-side repoints within a day
 
+FETCH_ATTEMPTS = (
+    3  # one transient TLS drop on the runner→dl-cdn path must not fail the alarm
+)
+
 problems: list[str] = []
 drifts: list[str] = []
 _INDEX_MAPS: dict[tuple[str, str], dict[str, str] | None] = {}
@@ -70,6 +74,26 @@ def find_apps() -> list[str]:
     )
 
 
+def _fetch_index_text(url: str) -> str:
+    """The unpacked APKINDEX text at url – up to 3 attempts with exponential backoff (1s, 2s).
+
+    Retries transient fetch errors (TLS/connection drops, timeouts, HTTP 5xx) and unpack errors (a
+    truncated transfer surfaces as an unusable tarball); the caller classifies the final failure.
+    """
+    last: Exception = ValueError("no fetch attempt ran")
+    for attempt in range(FETCH_ATTEMPTS):
+        if attempt:
+            time.sleep(2 ** (attempt - 1))
+        try:
+            raw = urllib.request.urlopen(  # noqa: S310 – url is the fixed https dl-cdn APKINDEX URL
+                url, timeout=60
+            ).read()
+            return apk_pins.apkindex_text(raw)
+        except (OSError, http.client.HTTPException, ValueError) as err:
+            last = err
+    raise last
+
+
 def _apkindex_maps(branch: str, arch: str) -> dict[str, str] | None:
     """Merged {pkg: version} for one Alpine branch/arch: both repos, main winning.
 
@@ -77,8 +101,8 @@ def _apkindex_maps(branch: str, arch: str) -> dict[str, str] | None:
     branch (a pkgrel commit can outrun the published packages; policy: root KNOWLEDGE.md §apk
     package version policy). Both repos are consulted, so a package that lives only in main is
     checked too; on the rare both-repos overlap main wins (the base images' repositories order).
-    Any single-repo fetch/tarball failure records a problem and yields None – the caller skips
-    that branch/arch's comparisons instead of comparing against a partial merge. Disk-cached per
+    A repo fetch that still fails after its bounded retries records a problem and yields None – the
+    caller skips that branch/arch's comparisons instead of comparing against a partial merge. Disk-cached per
     (branch, repo, arch) for APKINDEX_TTL so local runs stay snappy while the daily cron sees
     fresh data.
     """
@@ -91,10 +115,9 @@ def _apkindex_maps(branch: str, arch: str) -> dict[str, str] | None:
         dest = CACHE / f"apkindex-v{branch}-{repo}-{arch}"
         if not dest.is_file() or time.time() - dest.stat().st_mtime > APKINDEX_TTL:
             try:
-                raw = urllib.request.urlopen(  # noqa: S310 – apkindex_url is the fixed https dl-cdn URL
-                    apk_pins.apkindex_url(branch, repo, arch), timeout=60
-                ).read()
-                index_text = apk_pins.apkindex_text(raw)
+                index_text = _fetch_index_text(
+                    apk_pins.apkindex_url(branch, repo, arch)
+                )
             except (OSError, http.client.HTTPException) as err:
                 fail(
                     "apk-pins",
