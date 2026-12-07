@@ -395,7 +395,7 @@ assert_rc 0 "vanished source: baseline consistent afterwards"
 reset_runtime
 mkdir -p /share/nfs /share/other
 run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS")]")"
-run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")" --boot
 assert_rc 0 "removed share: apply succeeds"
 if [ ! -e /data/pseudo_root/share/nfs ]; then
   ok "removed share: orphaned mirror directory removed"
@@ -419,7 +419,7 @@ assert_rc 0 "removed share: detection clean after the removal"
 reset_runtime
 mkdir -p /share/nfs /share/other
 run_apply "$(opts "[$(share /share/nfs "$NET1" "$OPTS"),$(share /share/nfs "$NET2" ro)]")"
-run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")" --boot
 assert_rc 0 "removed multi-network share: apply succeeds"
 if [ ! -e /data/pseudo_root/share/nfs ]; then
   ok "removed multi-network share: deduplicated mirror removed once"
@@ -433,7 +433,7 @@ reset_runtime
 mkdir -p /media/usb0
 echo usb >/media/usb0/usb.txt
 run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
-run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")" --boot
 assert_rc 0 "removed parent, remaining child: apply succeeds"
 assert_mounted 0 /data/pseudo_root/media "removed parent, remaining child: parent's stale bind dropped"
 assert_mounted 1 /data/pseudo_root/media/usb0 "removed parent, remaining child: child mirror still mounted"
@@ -454,7 +454,7 @@ assert_rc 0 "removed parent, remaining child: detection clean"
 reset_runtime
 mkdir -p /media/usb0 /share/other
 run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
-run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /share/other "$NET1" "$OPTS")]")" --boot
 assert_rc 0 "removed parent and child: apply succeeds"
 if [ ! -e /data/pseudo_root/media ]; then
   ok "removed parent and child: whole subtree removed"
@@ -479,8 +479,8 @@ mount --bind /media/foreign /data/pseudo_root/media
 ## the foreign clone; the child mirror then serves the unchanged source object again (clean).
 mkdir -p /data/pseudo_root/media/usb0
 mount --bind /media/usb0 /data/pseudo_root/media/usb0
-run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")"
-assert_rc 0 "nested live mirror under a rebind candidate: apply succeeds (no EBUSY)"
+run_apply "$(opts "[$(share /media "$NET1" "$OPTS"),$(share /media/usb0 "$NET1" "$OPTS")]")" --boot
+assert_rc 0 "nested live mirror under a rebind candidate: boot apply succeeds (no EBUSY)"
 assert_mounted 1 /data/pseudo_root/media/usb0 "nested live mirror: child mirror re-bound"
 if [ -e /data/pseudo_root/media/usb0/usb.txt ]; then
   ok "nested live mirror: child content served from the re-bound mirror"
@@ -499,7 +499,7 @@ assert_rc 0 "nested live mirror: detection clean"
 ## is wiped but /data persists) is healed by the same reconciliation.
 reset_runtime
 mkdir -p /data/pseudo_root/share/leftover /data/pseudo_root/media/oldstick
-run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")" --boot
 assert_rc 0 "pre-existing garbage: apply succeeds"
 if [ ! -e /data/pseudo_root/share ]; then
   ok "pre-existing garbage: unknown subtree removed down to the unneeded intermediate"
@@ -515,6 +515,54 @@ if [ -d /data/pseudo_root/media/usb0 ]; then
   ok "pre-existing garbage: current mirror's fallback untouched"
 else
   ko "pre-existing garbage: current mirror's fallback missing"
+fi
+
+## The reconciliation must never touch anything INSIDE a mirror: with the mirror bound, find sees
+## the source's own directory tree through the bind – classifying it as orphans would rmdir the
+## drive's real (empty) directories through the mount. This regression pins the incident fix.
+reset_runtime
+mkdir -p /media/usb0/albums/'with spaces' /media/usb0/albums/empty-album /media/usb0/keep/nested
+echo data >/media/usb0/albums/'with spaces'/file.flac
+echo data >/media/usb0/keep/file.txt
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "mirror content: apply succeeds"
+for d in '/media/usb0/albums/with spaces' /media/usb0/albums/empty-album /media/usb0/keep/nested; do
+  if [ -d "/data/pseudo_root${d}" ]; then
+    ok "mirror content: ${d} still present through the mirror"
+  else
+    ko "mirror content: ${d} was removed through the mirror bind"
+  fi
+done
+if [ -f /data/pseudo_root/media/usb0/albums/'with spaces'/file.flac ] \
+  && [ -f /media/usb0/albums/'with spaces'/file.flac ]; then
+  ok "mirror content: source file intact (in the source and through the mirror)"
+else
+  ko "mirror content: source file damaged"
+fi
+if grep -q "orphaned mirror directory" <<<"$OUT"; then
+  ko "mirror content: reconciliation attempted orphan removals inside the mirror"
+else
+  ok "mirror content: no orphan removals attempted inside the mirror"
+fi
+
+## Boot-gating: mid-run applies (the watcher's cycles) must not reconcile at all – the share set
+## cannot change while the app runs, so any orphan work per tick would be pure risk. Planted
+## garbage survives a mid-run apply and is cleaned by the next boot apply.
+reset_runtime
+mkdir -p /media/usb0 /data/pseudo_root/stale_leftover/deeper
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")"
+assert_rc 0 "boot-gating: mid-run apply succeeds"
+if [ -d /data/pseudo_root/stale_leftover/deeper ]; then
+  ok "boot-gating: mid-run apply leaves planted garbage alone"
+else
+  ko "boot-gating: mid-run apply removed planted garbage (reconciliation ran without --boot)"
+fi
+run_apply "$(opts "[$(share /media/usb0 "$NET1" "$OPTS")]")" --boot
+assert_rc 0 "boot-gating: boot apply succeeds"
+if [ ! -e /data/pseudo_root/stale_leftover ]; then
+  ok "boot-gating: boot apply cleans the planted garbage"
+else
+  ko "boot-gating: boot apply left the planted garbage"
 fi
 
 echo "== nfs-server unit suite: $pass passed, $fail failed"

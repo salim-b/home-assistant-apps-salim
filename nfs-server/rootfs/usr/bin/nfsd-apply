@@ -50,6 +50,13 @@ EXPORTS=/etc/exports
 STATE_FILE=/var/lib/nfs/mirrors.state
 APP_IP_FILE=/var/lib/nfs/app.ip
 
+## Filesystem type of the mount with ID $1 in the MOUNTINFO snapshot (the token after the "-" separator; mountinfo
+## escapes spaces in path fields as \040, so the field split is stable for space-free paths – and share paths are
+## validated space-free).
+mount_fstype() {
+  awk -v id="$1" '$1 == id { for (i = 2; i <= NF; i++) if ($i == "-") { print $(i + 1); exit } }' <<<"$MOUNTINFO"
+}
+
 ## "dev:ino" of a path's directory object: empty when the path is absent or not a directory. Bind mounts preserve
 ## both values, so equal keys mean the mirror serves the source's current directory object.
 dir_key() {
@@ -94,6 +101,12 @@ if [ "$CHECK" = 1 ]; then
     MIRROR="${PSEUDO_ROOT}${rec_path}"
     SRC_KEY="$(dir_key "$rec_path")"
     SRC_ID="$(covering_mount_id "$rec_path")"
+    ## An autofs trigger directory (drive absent – HAOS mounts media drives via systemd's autofs) is
+    ## semantically absent: same treatment as in the apply loop, so the fallback state stays clean
+    ## across ticks instead of cycling the server forever.
+    if [ "$(mount_fstype "$SRC_ID")" = "autofs" ]; then
+      SRC_KEY=""
+    fi
     if [ "$SRC_KEY" != "" ]; then
       ## Source present: unchanged iff the mirror matches it and both match the recorded baseline.
       MIR_KEY="$(dir_key "$MIRROR")"
@@ -142,6 +155,7 @@ declare -A RECORDED=()        # the previous snapshot: path -> "<mount-id> <dev:
 declare -a REBIND_MIRRORS=()  # mirrors whose (re)bind is deferred to the umount/bind phases below
 declare -A REBOUND=()         # dedup guard: one mirror path can back several shares (same path, different networks)
 declare -A CURRENT_MIRRORS=() # the share paths' mirror paths (deduped – the reconciliation's keep-set)
+declare -A UNBINDABLE=()      # mirrors whose source is an autofs trigger directory (bind would fail ENODEV)
 if [ -e "$STATE_FILE" ]; then
   while read -r sp mid key; do
     [ "$sp" != "" ] || continue
@@ -227,6 +241,14 @@ while IFS=$'\t' read -r path network options; do
   SRC_KEY="$(dir_key "$path")"
   MIR_KEY="$(dir_key "$MIRROR")"
   SRC_ID="$(covering_mount_id "$path")"
+  ## HAOS mounts media drives through systemd's autofs: with the drive absent, /media/<label> is the autofs trigger
+  ## directory – stat reports a plain directory, but bind-mounting from it fails with ENODEV. Such a source is
+  ## semantically ABSENT (there is nothing to export): treat it like a missing path, so the plain-directory fallback
+  ## applies and detection stays consistent across ticks.
+  if [ "$SRC_KEY" != "" ] && [ "$(mount_fstype "$SRC_ID")" = "autofs" ]; then
+    SRC_KEY=""
+    UNBINDABLE["${MIRROR}"]=1
+  fi
   RECORDED_KEY="${RECORDED[${path}]:-}"
   MIR_MOUNTED=0
   if is_mounted "$MIRROR"; then MIR_MOUNTED=1; fi
@@ -270,60 +292,75 @@ for network in "${!ROOT_NETWORKS[@]}"; do
   EXPORT_LINES+=("${PSEUDO_ROOT} ${network}(fsid=0,ro,no_subtree_check)")
 done
 
-## Orphan reconciliation: the pseudo-root tree is reconciled against the current shares, so a share
-## removed from the options leaves nothing behind. Stateless on purpose – the filesystem is the
-## record, which also heals leftovers a state file cannot know about (e.g. from before an app
-## update, where /var/lib/nfs is wiped but /data persists). Classification of every directory under
-## the pseudo root: current mirror paths stay; ancestors of current mirrors stay as plain
-## directories (a nested live mirror's mountpoint lives inside them) but drop a stale bind of their
-## own; everything else is an orphan – unmount it if mounted, then rmdir it.
-declare -A MIRROR_ANCESTORS=()
-for mirror in "${!CURRENT_MIRRORS[@]}"; do
-  dir="${mirror%/*}"
-  while [ "$dir" != "$PSEUDO_ROOT" ]; do
-    MIRROR_ANCESTORS["${dir}"]=1
-    dir="${dir%/*}"
-  done
-done
-declare -A UMOUNT_ORPHANS=() # mounted non-current directories: orphan mirrors + stale ancestor binds
-declare -a REMOVE_DIRS=()    # orphan directories to rmdir, deepest first (find -depth order)
-while IFS= read -r -d '' dir; do
-  if [[ -n "${CURRENT_MIRRORS[${dir}]+x}" ]]; then
-    continue
-  fi
-  if [[ -z "${MIRROR_ANCESTORS[${dir}]+x}" ]]; then
-    REMOVE_DIRS+=("$dir")
-  fi
-  if is_mounted "$dir"; then
-    UMOUNT_ORPHANS["${dir}"]=1
-  fi
-done < <(find "$PSEUDO_ROOT" -mindepth 1 -depth -type d -print0)
-
-## Umount closure: every current mirror strictly UNDER a umount candidate must come down with it –
-## a mounted one would fail the candidate's umount with EBUSY, and an unmounted fallback directory
-## inside the candidate's bind clone is discarded by the umount and must be re-created. Candidates
-## are the rebind mirrors and the scan's stale/orphaned binds (snapshotted: the loop adds to
-## REBIND_MIRRORS). One pass suffices – containment is checked against every candidate, so nesting
-## chains are covered whole; re-binds re-serve the same source object (content and detection
-## baseline unaffected).
-declare -a UMOUNT_CANDIDATES=("${REBIND_MIRRORS[@]}" "${!UMOUNT_ORPHANS[@]}")
-for dir in "${UMOUNT_CANDIDATES[@]}"; do
+## Orphan reconciliation – BOOT APPLIES ONLY: the share set cannot change while the app runs (options are immutable
+## mid-run), so mid-run applies have no orphans and no stale ancestor binds to reconcile; scanning every tick would
+## be pure risk. A boot apply reconciles the pseudo-root tree against the current shares, so a share removed from
+## the options leaves nothing behind. Stateless on purpose – the filesystem is the record, which also heals
+## leftovers a state file cannot know about (e.g. from before an app update, where /var/lib/nfs is wiped but /data
+## persists). Classification of every directory under the pseudo root: current mirror paths stay; their descendants
+## are the SOURCE's own content (seen through the bind) – never ours to touch; ancestors of current mirrors stay as
+## plain directories (a nested live mirror's mountpoint lives inside them) but drop a stale bind of their own;
+## everything else is an orphan – unmount it if mounted, then rmdir it.
+if [ "$BOOT" = 1 ]; then
+  declare -A MIRROR_ANCESTORS=()
   for mirror in "${!CURRENT_MIRRORS[@]}"; do
-    src_path="${mirror#"$PSEUDO_ROOT"}"
-    if [[ "$mirror" == "$dir"/* ]] && [[ -z "${REBOUND[${src_path}]+x}" ]]; then
-      CHANGED=1
-      REBOUND["${src_path}"]=1
-      REBIND_MIRRORS+=("$mirror")
-      qlog_info "Rebinding the mirror of ${src_path} (${mirror})"
-    fi
+    dir="${mirror%/*}"
+    while [ "$dir" != "$PSEUDO_ROOT" ]; do
+      MIRROR_ANCESTORS["${dir}"]=1
+      dir="${dir%/*}"
+    done
   done
-done
+  under_current_mirror() { # under_current_mirror <dir> – inside a current mirror's bind clone (the source's content)
+    local mirror
+    for mirror in "${!CURRENT_MIRRORS[@]}"; do
+      [[ "$1" == "$mirror"/* ]] && return 0
+    done
+    return 1
+  }
+  declare -A UMOUNT_ORPHANS=() # mounted non-current directories: orphan mirrors + stale ancestor binds
+  declare -a REMOVE_DIRS=()    # orphan directories to rmdir, deepest first (find -depth order)
+  while IFS= read -r -d '' dir; do
+    if [[ -n "${CURRENT_MIRRORS[${dir}]+x}" ]]; then
+      continue
+    fi
+    if under_current_mirror "$dir"; then
+      continue
+    fi
+    if [[ -z "${MIRROR_ANCESTORS[${dir}]+x}" ]]; then
+      REMOVE_DIRS+=("$dir")
+    fi
+    if is_mounted "$dir"; then
+      UMOUNT_ORPHANS["${dir}"]=1
+    fi
+  done < <(find "$PSEUDO_ROOT" -mindepth 1 -depth -type d -print0)
 
-## Umount pool: the rebind mirrors plus the scan's stale/orphaned binds (disjoint sets – rebinds are
-## current shares' mirrors, the scan's are not). Depth order: sorting by path length orders parent
-## before child (a child path is strictly longer); ascending, umounts iterate reversed (deepest
-## first), binds forward (shallowest first).
-UMOUNT_POOL=("${REBIND_MIRRORS[@]}" "${!UMOUNT_ORPHANS[@]}")
+  ## Umount closure: every current mirror strictly UNDER a umount candidate must come down with it –
+  ## a mounted one would fail the candidate's umount with EBUSY, and an unmounted fallback directory
+  ## inside the candidate's bind clone is discarded by the umount and must be re-created. Candidates
+  ## are the rebind mirrors and the scan's stale/orphaned binds (snapshotted: the loop adds to
+  ## REBIND_MIRRORS). One pass suffices – containment is checked against every candidate, so nesting
+  ## chains are covered whole; re-binds re-serve the same source object (content and detection
+  ## baseline unaffected).
+  declare -a UMOUNT_CANDIDATES=("${REBIND_MIRRORS[@]}" "${!UMOUNT_ORPHANS[@]}")
+  for dir in "${UMOUNT_CANDIDATES[@]}"; do
+    for mirror in "${!CURRENT_MIRRORS[@]}"; do
+      src_path="${mirror#"$PSEUDO_ROOT"}"
+      if [[ "$mirror" == "$dir"/* ]] && [[ -z "${REBOUND[${src_path}]+x}" ]]; then
+        CHANGED=1
+        REBOUND["${src_path}"]=1
+        REBIND_MIRRORS+=("$mirror")
+        qlog_info "Rebinding the mirror of ${src_path} (${mirror})"
+      fi
+    done
+  done
+  UMOUNT_POOL=("${REBIND_MIRRORS[@]}" "${!UMOUNT_ORPHANS[@]}")
+else
+  UMOUNT_POOL=("${REBIND_MIRRORS[@]}")
+fi
+
+## Umount pool depth order: sorting by path length orders parent before child (a child path is
+## strictly longer); ascending, umounts iterate reversed (deepest first), binds forward (shallowest
+## first).
 SORTED_UMOUNTS=()
 if [ "${#UMOUNT_POOL[@]}" -gt 0 ]; then
   mapfile -t SORTED_UMOUNTS < <(printf '%s\n' "${UMOUNT_POOL[@]}" | awk '{print length, $0}' | sort -n | cut -d' ' -f2-)
@@ -348,18 +385,21 @@ for ((i = ${#SORTED_UMOUNTS[@]} - 1; i >= 0; i--)); do
   rm -f "$ERRFILE"
 done
 
-## Phase 1b (rmdir): remove the orphaned mirror directories, deepest paths first (children before
-## parents). Failure is a warning, not fatal – a leftover directory is cosmetic (the exports only
-## cover current shares) and the next apply retries; only a successful removal counts as a change
-## (the baseline rewrite must drop the removed share's lines for the detection to go clean).
-for orphan in "${REMOVE_DIRS[@]}"; do
-  qlog_info "Removing the orphaned mirror directory ${orphan}"
-  if rmdir "$orphan" 2>/dev/null; then
-    CHANGED=1
-  else
-    bashio::log.warning "Unable to remove the orphaned mirror directory ${orphan} – leaving it in place; the next apply retries."
-  fi
-done
+## Phase 1b (rmdir, boot applies only): remove the orphaned mirror directories, deepest paths first
+## (children before parents). Failure is a warning, not fatal – a leftover directory is cosmetic
+## (the exports only cover current shares) and the next boot retries; only a successful removal
+## counts as a change (the baseline rewrite must drop the removed share's lines for the detection
+## to go clean).
+if [ "$BOOT" = 1 ]; then
+  for orphan in "${REMOVE_DIRS[@]}"; do
+    qlog_info "Removing the orphaned mirror directory ${orphan}"
+    if err="$(rmdir "$orphan" 2>&1)"; then
+      CHANGED=1
+    else
+      bashio::log.warning "Unable to remove the orphaned mirror directory ${orphan}: ${err} – leaving it in place; the next boot retries."
+    fi
+  done
+fi
 
 ## Phase 2 (bind): re-create the mirrors shallowest paths first (a child's bind target must exist inside its
 ## parent's fresh bind); an absent source leaves the mirror as the plain exportable fallback directory.
@@ -372,7 +412,7 @@ for mirror in "${SORTED_MIRRORS[@]}"; do
     rm -f "$ERRFILE"
     bashio::exit.nok
   fi
-  if [ -d "$src" ] && ! mount --bind "$src" "$mirror" 2>"$ERRFILE"; then
+  if [ -d "$src" ] && [[ -z "${UNBINDABLE[${mirror}]+x}" ]] && ! mount --bind "$src" "$mirror" 2>"$ERRFILE"; then
     bashio::log.fatal "Unable to bind-mount ${src} to ${mirror}: could not create the share's export mirror. mount's error output:"
     log_captured_stderr "$ERRFILE"
     rm -f "$ERRFILE"
