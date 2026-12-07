@@ -150,7 +150,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   yq = "4.54.3"
   zizmor = "1.33.1"
   "npm:renovate" = {
-    version = "45.3.0",
+    version = "45.14.1",
     # aube policy exemptions for renovate's tool tree (whys: .agents/skills/ha-app-tooling, Renovate section).
     trust_policy_excludes = [ "@yarnpkg/libzip@3.2.2" ],
     allow_builds = [ "re2" ],
