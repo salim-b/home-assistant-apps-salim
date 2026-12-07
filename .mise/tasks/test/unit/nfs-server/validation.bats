@@ -58,6 +58,9 @@ setup() {
   assert_output --regexp "free of whitespace and backslashes"
 }
 
+# The backslash cases rely on JSON escaping: two shell backslashes are the JSON escape for ONE
+# literal backslash, which the script rejects. A single shell backslash would be an invalid JSON
+# escape – a parse error, not the rejection under test.
 @test "rejection: backslash in path" {
   run_apply "$(opts "[$(share '/share/we\\ird' "$NET1" "$OPTS")]")"
   assert_failure 1
