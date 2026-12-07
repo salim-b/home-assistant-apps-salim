@@ -125,7 +125,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
     lazy = true,
     lazy_bins = [ "entire-agent-goose" ],
   }
-  "github:aaif-goose/goose" = { version = "1.61.1", lazy = true, lazy_bins = [ "goose" ] }
+  "github:aaif-goose/goose" = { version = "v1.62.0", lazy = true, lazy_bins = [ "goose" ] }
   "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true, lazy_bins = [ "htmd" ] }
   jactionlint = { version = "v2.7.1", workflow = "release.yaml" }
   jq = "1.8.2"
