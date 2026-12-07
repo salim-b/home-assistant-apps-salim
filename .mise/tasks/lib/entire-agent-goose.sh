@@ -14,7 +14,8 @@ EAG_PATH="agents/entire-agent-goose"
 eag_gh_api() { # eag_gh_api <path>: GET https://api.github.com/$1 on stdout
   local token
   token=${GH_TOKEN:-${GITHUB_TOKEN:-}}
-  local -a curl_args=(-fsSL --max-time 30)
+  # --retry-all-errors: TLS resets (the common runner blip) are not in curl's default transient set.
+  local -a curl_args=(-fsSL --max-time 30 --retry 2 --retry-all-errors)
   if [ "$token" != "" ]; then
     curl_args+=(-H "Authorization: Bearer $token")
   fi

@@ -57,6 +57,16 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   the hk `tombi-lint` step instead (section below); `.github/renovate.jsonc` is gated by the official
   renovate-config-validator hk step (see the linting section below).
 
+## Network fetch retries
+
+Unattended network fetches retry transient failures instead of reddening on a single blip (the 2026-12-06 cron went red
+on one SSL `UNEXPECTED_EOF_WHILE_READING` against dl-cdn). Python stdlib fetches use a local 3-attempt loop with
+exponential backoff, 1s then 2s (`_fetch_index_text` in `.mise/tasks/validate/apk-pins.py` is the template); curl gets
+`--retry 2 --retry-all-errors` (curl's default transient-error set excludes TLS resets, the most common blip; `--retry`
+counts retries, so 2 means 3 attempts). No shared helper: the small local loops cost less than import plumbing across
+the task runtimes. Non-idempotent requests (`GhApi.post`) stay single-shot; device/supervisor calls keep the `ha_retry`
+discipline (`.mise/tasks/lib/ssh-ha.sh`) instead.
+
 ## YAML linting: ryl
 
 - YAML is linted by ryl (hk `ryl-lint` step, config `.ryl.toml`, pinned as `aqua:owenlamont/ryl` in mise.toml).

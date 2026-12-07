@@ -10,8 +10,10 @@ runtime sys.path insert of `.github/scripts`, like `apk_pins`.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
+import time
 import urllib.parse
 import urllib.request
 from typing import Any
@@ -37,13 +39,24 @@ class GhApi:
         }
 
     def api(self, path: str, params: dict[str, str | int] | None = None) -> Any:  # noqa: ANN401 – dynamic JSON shape
-        """GET one repo-relative path; `params` become the query string."""
+        """GET one repo-relative path; `params` become the query string; retried on transient errors.
+
+        Up to 3 attempts with exponential backoff (1s, 2s) – reads are idempotent.
+        """
         url = f"{API}/repos/{self._repo}/{path}"
         if params:
             url += "?" + urllib.parse.urlencode(params)
         req = urllib.request.Request(url, headers=self._headers)  # noqa: S310 – fixed https api.github.com root
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 – fixed https api.github.com root
-            return json.load(resp)
+        last: Exception = ValueError("no fetch attempt ran")
+        for attempt in range(3):
+            if attempt:
+                time.sleep(2 ** (attempt - 1))
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 – fixed https api.github.com root
+                    return json.load(resp)
+            except (OSError, http.client.HTTPException) as err:
+                last = err
+        raise last
 
     def api_list(self, path: str, params: dict[str, str | int]) -> list[Any]:
         """GET all pages of a paginated repo-relative path."""
@@ -62,7 +75,7 @@ class GhApi:
         return base64.b64decode(data["content"]).decode()
 
     def post(self, path: str, body: dict[str, str]) -> None:
-        """POST a JSON body to a repo-relative path; the response body is discarded."""
+        """POST a JSON body to a repo-relative path; the response body is discarded (never retried)."""
         req = urllib.request.Request(  # noqa: S310 – fixed https api.github.com root
             f"{API}/repos/{self._repo}/{path}",
             data=json.dumps(body).encode(),

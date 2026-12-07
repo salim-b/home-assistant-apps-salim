@@ -14,7 +14,7 @@ api="https://api.github.com/repos/jdx/hk/releases"
 if [ "$target" = "" ]; then
   echo "No version given - looking up the latest stable hk release"
   target=$(
-    curl -fsSL --max-time 30 "$api/latest" | jq -r .tag_name
+    curl -fsSL --max-time 30 --retry 2 --retry-all-errors "$api/latest" | jq -r .tag_name
   ) || {
     echo "ERROR: could not query GitHub for the latest hk release" >&2
     exit 1
@@ -57,7 +57,7 @@ fi
 ## verify the target release actually ships that asset before rewriting anything.
 echo "Verifying release v$target (asset hk@$target.zip)"
 meta=$(
-  curl -fsSL --max-time 30 "$api/tags/v$target"
+  curl -fsSL --max-time 30 --retry 2 --retry-all-errors "$api/tags/v$target"
 ) || {
   echo "ERROR: could not query GitHub for release v$target" >&2
   exit 1

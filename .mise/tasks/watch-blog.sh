@@ -77,7 +77,7 @@ trap 'rm -rf "$WORK" "$STATE.new"' EXIT
 ## Feed fetch + 'apps'-category extraction via xee XPath (serialization quirks: root
 ## KNOWLEDGE.md §"CI: HA contributors blog watch").
 say "-- fetching $FEED_URL"
-curl -fsSL --max-time 60 "$FEED_URL" -o "$WORK/feed.xml" || die "fetching the feed failed"
+curl -fsSL --max-time 60 --retry 2 --retry-all-errors "$FEED_URL" -o "$WORK/feed.xml" || die "fetching the feed failed"
 xee xpath "//item[category = 'apps']/concat(normalize-space(link), codepoints-to-string(9), normalize-space(pubDate), codepoints-to-string(9), normalize-space(title))" \
   "$WORK/feed.xml" >"$WORK/items.raw" || die "xee xpath over the feed failed"
 sed -e 's/\t/\\t/g' -e '1s/^[[:space:]]*(/[/;' -e '$s/)[[:space:]]*$/]/;' "$WORK/items.raw" \
@@ -223,7 +223,7 @@ while IFS=$'\t' read -r -u 3 link pubdate title; do
   say "-- reviewing [$post_no/$new_count]: $title"
   postdir="$WORK/post-$post_no"
   mkdir -p "$postdir"
-  if ! curl -fsSL --max-time 60 "$link" -o "$postdir/post.html"; then
+  if ! curl -fsSL --max-time 60 --retry 2 --retry-all-errors "$link" -o "$postdir/post.html"; then
     record_failure "$link" "$pubdate" "$title" "download failed"
     continue
   fi

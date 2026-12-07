@@ -21,6 +21,7 @@ step instead, via the files' `#:schema` directives (.agents/skills/ha-app-toolin
 from __future__ import annotations
 
 import ast
+import http.client
 import json
 import os
 import pathlib
@@ -28,6 +29,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 import voluptuous  # ty: ignore[import-not-found] - uv-run --with dep, no repo venv for ty
@@ -62,15 +64,28 @@ APPARMOR_RE_NAME = "RE_PROFILE"
 
 
 def fetch(name: str) -> str:
-    """The cached supervisor schema file content for name (fetched from the pinned ref on miss)."""
+    """The cached supervisor schema file content for name (fetched from the pinned ref on miss).
+
+    Up to 3 attempts with exponential backoff (1s, 2s) – a transient fetch failure must not redden
+    the PR gate this task runs in.
+    """
     dest = CACHE / name
     if dest.is_file():
         return dest.read_text()
     dest.parent.mkdir(parents=True, exist_ok=True)
     url = f"{RAW}/{REF}/{name}"
     print(f"fetching {url}")
-    dest.write_text(urllib.request.urlopen(url).read().decode())  # noqa: S310 - pinned supervisor ref, https only
-    return dest.read_text()
+    last: Exception = ValueError("no fetch attempt ran")
+    for attempt in range(3):
+        if attempt:
+            time.sleep(2 ** (attempt - 1))
+        try:
+            data = urllib.request.urlopen(url, timeout=60).read()  # noqa: S310 – pinned supervisor ref, https only
+            dest.write_text(data.decode())
+            return dest.read_text()
+        except (OSError, http.client.HTTPException) as err:
+            last = err
+    raise last
 
 
 def extract(path: str, names: tuple[str, ...] | str) -> dict[str, str]:

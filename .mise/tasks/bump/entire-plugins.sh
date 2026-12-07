@@ -47,7 +47,7 @@ for name in "${selected[@]}"; do
   target="$target_version"
   if [ "$target" = "" ]; then
     echo "No version given for $name – looking up the latest stable release"
-    meta=$(curl -fsSL --max-time 30 "$(api "$name")/latest") || {
+    meta=$(curl -fsSL --max-time 30 --retry 2 --retry-all-errors "$(api "$name")/latest") || {
       echo "ERROR: could not query GitHub for the latest entire-$name release" >&2
       exit 1
     }
