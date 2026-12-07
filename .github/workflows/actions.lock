@@ -6,10 +6,10 @@ workflows:
     '.github/workflows/action-bump-review.yaml':
         - 'actions/checkout@v7.0.1'
         - 'actions/upload-artifact@v7.0.2'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/apk-bump.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/build-app.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
@@ -23,23 +23,23 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'
         - 'actions/upload-artifact@v7.0.2'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/lint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/lockfile-drift.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/publish-reconcile.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
     '.github/workflows/refresh-entire-managed-files.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/skills-update.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'jdx/mise-action@v5.3.0'
+        - 'jdx/mise-action@v5.5.0'
     '.github/workflows/version-guard.yaml':
         - 'actions/checkout@v7.0.1'
 dependencies:
@@ -94,9 +94,9 @@ dependencies:
         commit: 'sha1-4de35182ce1e329181bffcbcc84d33db5e2c7e10'
         owner_id: 13844975
         repo_id: 181371487
-    'jdx/mise-action@v5.3.0':
-        ref: 'v5.3.0'
-        commit: 'sha1-924e7c586e33d7d4bae9c14e26c5d22e2beb6e78'
+    'jdx/mise-action@v5.5.0':
+        ref: 'v5.5.0'
+        commit: 'sha1-7e2b3c3d1450331892809a84e22e30e3f52c1e92'
         owner_id: 216188
         repo_id: 738284564
     'nick-fields/retry@v4.0.0':

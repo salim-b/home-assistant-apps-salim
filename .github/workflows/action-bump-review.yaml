@@ -138,7 +138,7 @@ jobs:
           cp review-src/mise.toml review-src/mise.lock .
 
       - name: Set up mise (provides the pinned Copilot CLI)
-        uses: jdx/mise-action@v5.3.0
+        uses: jdx/mise-action@v5.5.0
         with:
           install_args: --include-lazy
 
