@@ -18,6 +18,8 @@
     ".agents/skills/entire-teach/",
     ".agents/skills/entire-what-happened/",
     ".entire/agent-guide.md",
+    # Vendored bats test tooling (vendir.yml) – upstream-verbatim like the skills above
+    ".mise/tasks/test/unit/vendor/",
   ]
   # rumdl must never rewrite files – panache owns ALL Markdown formatting. Inert `all` sentinel canary
   # (validate/apps.py fails loudly if a rumdl upgrade flips this): .agents/skills/ha-app-markdown

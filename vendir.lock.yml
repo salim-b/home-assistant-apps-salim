@@ -66,4 +66,28 @@ directories:
       sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
     path: .
   path: .agents/skills/entire-what-happened
+- contents:
+  - git:
+      commitTitle: 'feat: release Bats v1.14.0'
+      sha: eb7f42f8d608ac693d7a4b67474f6714ea68cfc5
+      tags:
+      - v1.14.0
+    path: .
+  path: .mise/tasks/test/unit/vendor/bats-core
+- contents:
+  - git:
+      commitTitle: 2.2.4
+      sha: f1e9280eaae8f86cbe278a687e6ba755bc802c1a
+      tags:
+      - v2.2.4
+    path: .
+  path: .mise/tasks/test/unit/vendor/bats-assert
+- contents:
+  - git:
+      commitTitle: Bump version to v0.3.0
+      sha: 24a72e14349690bcbf7c151b9d2d1cdd32d36eb1
+      tags:
+      - v0.3.0
+    path: .
+  path: .mise/tasks/test/unit/vendor/bats-support
 kind: LockConfig

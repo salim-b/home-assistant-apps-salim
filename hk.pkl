@@ -32,7 +32,9 @@ local vendoredSkills = List(
   "entire-teach",
   "entire-what-happened",
 )
+// Same verbatim rationale for the vendored bats test tooling (vendir.yml).
 local vendoredExcludes = vendoredSkills.map((s) -> ".agents/skills/\(s)/**")
+  + List(".mise/tasks/test/unit/vendor/**")
 // Files kept verbatim for upstream syncs
 local mdExcludes = List("AI_POLICY.md", ".entire/agent-guide.md") + vendoredExcludes
 
@@ -60,6 +62,7 @@ local linters = new Mapping<String, Step> {
       new FileSelector { glob = s6Globs },
       new FileSelector { glob = appBinGlobs },
     )
+    exclude = vendoredExcludes
   }
   ["shfmt"] = (Builtins.shfmt) {
     match_any = List(
@@ -70,6 +73,7 @@ local linters = new Mapping<String, Step> {
       new FileSelector { glob = s6Globs },
       new FileSelector { glob = appBinGlobs },
     )
+    exclude = vendoredExcludes
   }
   ["shellharden"] = (Builtins.shellharden) {
     // The builtin's step-level `types` cannot coexist with `match_any` – cleared and re-declared as a selector.
@@ -79,6 +83,7 @@ local linters = new Mapping<String, Step> {
       new FileSelector { glob = s6Globs },
       new FileSelector { glob = appBinGlobs },
     )
+    exclude = vendoredExcludes
   }
   // jactionlint (maintained actionlint fork, hk builtin); profile/per-rule policy: .github/jactionlint.yaml.
   ["jactionlint"] = Builtins.jactionlint

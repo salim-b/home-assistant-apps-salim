@@ -65,3 +65,27 @@ directories:
       - path: .
         git: *entireio-skills
         newRootPath: skills/what-happened
+  # Bats unit-test tooling for the in-image test:unit runner (.mise/tasks/test/unit.sh mounts this
+  # tree read-only at /unit-vendor; per-app hooks add it to PATH/BATS_LIB_PATH). Runtime subsets
+  # only – includePaths keeps each project's own tests/docs out.
+  - path: .mise/tasks/test/unit/vendor/bats-core
+    contents:
+      - path: .
+        git:
+          url: https://github.com/bats-core/bats-core
+          ref: v1.14.0
+        includePaths: [bin/**, lib/**, libexec/**, LICENSE*]
+  - path: .mise/tasks/test/unit/vendor/bats-assert
+    contents:
+      - path: .
+        git:
+          url: https://github.com/bats-core/bats-assert
+          ref: v2.2.4
+        includePaths: [load.bash, src/**, LICENSE*]
+  - path: .mise/tasks/test/unit/vendor/bats-support
+    contents:
+      - path: .
+        git:
+          url: https://github.com/bats-core/bats-support
+          ref: v0.3.0
+        includePaths: [load.bash, src/**, LICENSE*]
