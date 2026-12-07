@@ -165,11 +165,11 @@ PYEOF' >/dev/null
   ts "$SECONDS" "-- waiting for boot"
   boot_ok=0
   for _ in {1..240}; do
-    if docker logs "$net-app" 2>&1 | grep -q "legacy-services successfully started"; then
+    if grep -q "legacy-services successfully started" < <(docker logs "$net-app" 2>&1); then
       boot_ok=1
       break
     fi
-    if docker inspect "$net-app" --format '{{.State.Status}}' | grep -q exited; then break; fi
+    if grep -q exited < <(docker inspect "$net-app" --format '{{.State.Status}}'); then break; fi
     sleep 0.5
   done
   if [ "$boot_ok" != 1 ]; then
@@ -178,7 +178,7 @@ PYEOF' >/dev/null
     fails=$((fails + 1))
     continue
   fi
-  if docker logs "$net-app" 2>&1 | grep -qi "deprecated\|error\|fatal"; then
+  if grep -qi "deprecated\|error\|fatal" < <(docker logs "$net-app" 2>&1); then
     echo "LAB FAILED ($app): deprecation/error/fatal in boot log:"
     docker logs "$net-app" 2>&1 | grep -iE "deprecated|error|fatal"
     fails=$((fails + 1))

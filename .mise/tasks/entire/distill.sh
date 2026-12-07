@@ -119,10 +119,10 @@ fi
 
 ## --session sanity: refuse ids the manifest has never heard of (typo protection, zero spend).
 if [ "$ONE_SESSION" != "" ]; then
-  if ! printf '%s\n' "$U" | grep -Fxq "$ONE_SESSION"; then
+  if ! grep -Fxq "$ONE_SESSION" <<<"$U"; then
     die "session '$ONE_SESSION' is not in the manifest – typo? (very new session: run 'entire brain refresh' first)"
   fi
-  if printf '%s\n' "$D" | grep -Fxq "$ONE_SESSION"; then
+  if grep -Fxq "$ONE_SESSION" <<<"$D"; then
     say "WARNING: session '$ONE_SESSION' already looks distilled (cache/provenance) – expect a cache-hit no-op; the dedup pass catches anything that slips through" >&2
   fi
 fi

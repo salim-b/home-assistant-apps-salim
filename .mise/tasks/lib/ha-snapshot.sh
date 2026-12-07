@@ -81,12 +81,12 @@ snapshot_capture() { # snapshot_capture <app> [store-apps-json]: record the devi
 
   # every installed copy of the app: the local one ('local_<slug>') plus repository installs (suffix match,
   # the same conflict rule deploy:local applies)
-  inst_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
+  if ! inst_slugs=$(jq -c --arg local "$local_slug" --arg suffix "$slug" \
     '[.data.addons[] | select(.installed == true and (.slug == $local or (.slug | endswith("_" + $suffix)))) | .slug]' \
-    <<<"$store") || {
+    <<<"$store"); then
     echo "ERROR: cannot determine the installed copies of '$slug' – not recording an incomplete snapshot" >&2
     return 1
-  }
+  fi
 
   # per-copy detail in one remote pass over the installed slugs (version, run state, options and the
   # install attributes an uninstall resets – root KNOWLEDGE.md §"Supervisor: install attributes via the

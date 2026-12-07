@@ -100,8 +100,8 @@ jobs:
           # script) and installs the PR's mise toolset, so automated bump PRs
           # must not touch any of it: such a change is reviewed by a human,
           # never by itself. This runs before any tool install.
-          if git diff --name-only "$merge_base" "$HEAD" -- \
-               .github/agents/ .github/scripts/ mise.toml mise.lock | grep -q .; then
+          if grep -q . < <(git diff --name-only "$merge_base" "$HEAD" -- \
+               .github/agents/ .github/scripts/ mise.toml mise.lock); then
             echo "::error::Automated PR modifies review tooling or the toolset it runs – human review required"
             exit 1
           fi

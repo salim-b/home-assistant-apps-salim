@@ -148,8 +148,7 @@ FSID=1
 while IFS=$'\t' read -r path network options; do
 
   ## Only directories mapped into the app can be exported (ephemeral or unusable otherwise).
-  if [[ "$path" != /share && "$path" != /share/* &&
-    "$path" != /media && "$path" != /media/* ]]; then
+  if [[ "$path" != /share && "$path" != /share/* && "$path" != /media && "$path" != /media/* ]]; then
     bashio::log.fatal "Share path ${path} is outside of /share/ or /media/: only directories mapped into the app can be exported."
     bashio::exit.nok
   fi

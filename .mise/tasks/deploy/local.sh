@@ -180,6 +180,8 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
     [ "$bf_from" != "" ] || continue
     case "$bf_from" in *@sha256:* | scratch) continue ;; esac
     bf_ref=$bf_from
+    # \${ matches a literal Dockerfile "${VAR}" placeholder here, not an expansion (SC2016 false positive)
+    # shellcheck disable=SC2016
     bf_var=$(sed -n 's/^\${\([A-Za-z_][A-Za-z0-9_]*\)}$/\1/p' <<<"$bf_from")
     if [ "$bf_var" != "" ]; then
       bf_ref=$(sed -n -E "s/^[[:space:]]*ARG[[:space:]]+$bf_var=\"?([^\"[:space:]]+).*$/\1/p" <<<"$bf_content" | head -1)
