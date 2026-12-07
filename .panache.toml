@@ -21,6 +21,7 @@ extend-exclude = [
   ".agents/skills/entire-teach/",
   ".agents/skills/entire-what-happened/",
   ".entire/agent-guide.md",
+  ".mise/tasks/test/unit/vendor/",
 ]
 
 [format]
