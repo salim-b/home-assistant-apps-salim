@@ -77,17 +77,30 @@ jobs:
           persist-credentials: false
 
       - name: Guard review tooling against automated PRs
+        id: guard
         env:
           BASE: ${{ steps.target.outputs.base }}
           HEAD: ${{ steps.target.outputs.head }}
         run: |
           set -euo pipefail
 
+          # Diff from the merge base, not $BASE: $BASE is the base branch's
+          # current tip, so main-side changes landing while a stale automated
+          # branch sits open would read as PR-side edits in a two-dot diff.
+          # The merge base isolates the PR's own changes – the PR's Files
+          # changed view – and any PR-side edit to a checked path still
+          # shows up.
+          merge_base=$(git merge-base "$BASE" "$HEAD") || {
+            echo "::error::No merge base between the PR head and $BASE – human review required"
+            exit 1
+          }
+          echo "merge_base=$merge_base" >> "$GITHUB_OUTPUT"
+
           # The job executes repo content from the PR checkout (the verdict
           # script) and installs the PR's mise toolset, so automated bump PRs
           # must not touch any of it: such a change is reviewed by a human,
           # never by itself. This runs before any tool install.
-          if git diff --name-only "$BASE" "$HEAD" -- \
+          if git diff --name-only "$merge_base" "$HEAD" -- \
                .github/agents/ .github/scripts/ mise.toml mise.lock | grep -q .; then
             echo "::error::Automated PR modifies review tooling or the toolset it runs – human review required"
             exit 1
@@ -110,7 +123,7 @@ jobs:
             git show "$1:.github/workflows/action-bump-review.yaml" 2>/dev/null |
               sed -E 's/(uses:[[:space:]]*[^@[:space:]]+)@[^[:space:]]+/\1@REF/'
           }
-          if [ "$(sanitize "$BASE")" != "$(sanitize "$HEAD")" ]; then
+          if [ "$(sanitize "$merge_base")" != "$(sanitize "$HEAD")" ]; then
             echo "::error::Automated PR modifies this review workflow – human review required"
             exit 1
           fi
@@ -145,7 +158,7 @@ jobs:
       - name: Collect changed lockfile entries
         id: collect
         env:
-          BASE: ${{ steps.target.outputs.base }}
+          MERGE_BASE: ${{ steps.guard.outputs.merge_base }}
           HEAD: ${{ steps.target.outputs.head }}
         run: |
           set -euo pipefail
@@ -156,10 +169,12 @@ jobs:
           # recorded commit is what actually runs. Renovate's update PRs
           # move entries (tag ref and commit together); a commit that moves
           # without its ref, or a non-SHA-1 commit value, is exactly the
-          # signal a human should see and fails closed.
+          # signal a human should see and fails closed. Old-side entries are
+          # read at the merge base (rationale: the guard step), so
+          # main-side entry moves must not read as PR-side changes.
           lockfile=.github/workflows/actions.lock
           absent_base=0 absent_head=0
-          git cat-file -e "$BASE:$lockfile" 2>/dev/null || absent_base=1
+          git cat-file -e "$MERGE_BASE:$lockfile" 2>/dev/null || absent_base=1
           git cat-file -e "$HEAD:$lockfile" 2>/dev/null || absent_head=1
           if ((absent_base || absent_head)); then
             if ((absent_base && absent_head)); then
@@ -190,7 +205,7 @@ jobs:
                   'NR==FNR { d[$1] = 1; next } { print $0, ($1 in d) ? "direct" : "transitive" }' \
                   "$out.direct" - > "$out.tsv"
             }
-            collect "$BASE" "$scratch/old-entries"
+            collect "$MERGE_BASE" "$scratch/old-entries"
             collect "$HEAD" "$scratch/new-entries"
             python3 .github/scripts/review_verdict.py classify \
               "$scratch/old-entries.tsv" "$scratch/new-entries.tsv" "$scratch/entries.tsv"
@@ -229,7 +244,7 @@ jobs:
           if [[ ! -s "$entries" ]]; then
             case "$COLLECT_ABSENT_AT" in
               both)
-                note='.github/workflows/actions.lock is absent at the base and head revisions –'
+                note='.github/workflows/actions.lock is absent at the merge-base and head revisions –'
                 note+=' nothing to review (a revision predating the lockfile).'
                 ;;
               head)
@@ -237,8 +252,8 @@ jobs:
                 note+=' review (the lint gate rejects its removal).'
                 ;;
               base)
-                note='.github/workflows/actions.lock is absent at the base revision – nothing to'
-                note+=' review (the pull request introduces the lockfile).'
+                note='.github/workflows/actions.lock is absent at the merge-base revision – nothing'
+                note+=' to review (a revision predating the lockfile).'
                 ;;
               *)
                 note='No lockfile entry changes between base and head – nothing to review.'
