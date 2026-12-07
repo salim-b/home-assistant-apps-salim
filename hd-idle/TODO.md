@@ -40,8 +40,6 @@ Open work items only (resolved items live in git history). Underlying technical 
   observation that a "command failed/no-op" signal would help (hd-idle currently marks drives spun down even when the
   command has no effect).
 
-- Design a better logo. Maybe a HDD that sleeps/snores ("zzzz")?
-
 - Re-assess [`rust-idle`](https://github.com/Piezoid/rust-idle) as an alternative/supplement to hd-idle once a new
   version is released (if that ever happens – the last release is 2022-05). Facts below verified against the repo tip
   (commit 288d283, 2024-09-08) in 2026-10. The spindown command path decides most of the comparison:

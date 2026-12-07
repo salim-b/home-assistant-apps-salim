@@ -5,6 +5,16 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
 
 ## Tasks
 
+- deploy:local pre-flight: verify the device's build-DNS precondition before installing. With the device copy's `FROM`
+  refs digest-pinned (shipped 2026-11-30), an on-device build still needs the build RUN steps' `resolv.conf` – a
+  verbatim copy of the host's NM nameserver list – to contain an entry that answers source-matched for build-bridge
+  clients, i.e. the docker0 gateway `172.30.232.1` (HAOS-pinned `bip`; the deployment device got it via
+  `ha network update end0 --ipv4-method auto --ipv4-nameserver … 172.30.232.1`). The probe (workstation-side, from
+  `ha network info` – HAOS has no docker CLI) should fail early with that exact command instead of the Supervisor's
+  cryptic "An unknown error occurred while trying to build the image" (apk fails with "DNS: transient error (try again
+  later)" on both APKINDEX fetches, then the misleading "no such package" for both pins). Mechanism: root `KNOWLEDGE.md`
+  §"Supervisor: DNS resolution chain (CoreDNS)". App-side counterpart: `hickory-dns/TODO.md`.
+
 - Flip the AI supply-chain review from shadow to gating (skill/citation: root `KNOWLEDGE.md` §"CI: AI supply-chain
   review of action bumps", §"CI: Branch protection and platform-native automerge"): once
   `.github/workflows/action-bump-review.yaml` verdicts have been validated over a few real Renovate lockfile entry bumps
@@ -97,16 +107,6 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   syntactically complete file, likely lexed as a heredoc delimiter; `$((5 * 2 ** attempt))` parses and is equivalent).
   The one repo site was rewritten arithmetic-free (`printf '%02x%02x'`; workaround rule in skill `ha-app-tooling`). If
   upstream is unresponsive, reconsider whether shellharden should stay a fix step here (vs check-only or dropped).
-
-- deploy:local pre-flight: verify the device's build-DNS precondition before installing. With the device copy's `FROM`
-  refs digest-pinned (shipped 2026-11-30), an on-device build still needs the build RUN steps' `resolv.conf` – a
-  verbatim copy of the host's NM nameserver list – to contain an entry that answers source-matched for build-bridge
-  clients, i.e. the docker0 gateway `172.30.232.1` (HAOS-pinned `bip`; the deployment device got it via
-  `ha network update end0 --ipv4-method auto --ipv4-nameserver … 172.30.232.1`). The probe (workstation-side, from
-  `ha network info` – HAOS has no docker CLI) should fail early with that exact command instead of the Supervisor's
-  cryptic "An unknown error occurred while trying to build the image" (apk fails with "DNS: transient error (try again
-  later)" on both APKINDEX fetches, then the misleading "no such package" for both pins). Mechanism: root `KNOWLEDGE.md`
-  §"Supervisor: DNS resolution chain (CoreDNS)". App-side counterpart: `hickory-dns/TODO.md`.
 
 - Upstream: file an issue (and potentially a PR) against
   [entireio/external-agents](https://github.com/entireio/external-agents) for goose subagent checkpoint support (adapter
