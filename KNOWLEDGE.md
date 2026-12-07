@@ -573,18 +573,19 @@ skills).
 The vendored upstream `search` skill lives at `entire-search` – the same path `entire enable --search-skill` writes its
 CLI-managed skill to; don't run that command here (a following `vendir sync` restores the vendored copy).
 
-Sync manually, or replay the pinned commit on a fresh clone:
+Sync manually, or replay the pinned commits on a fresh clone:
 
 ```sh
-vendir sync --yes            # re-resolve ref: main, refresh vendored copies + lockfile
+vendir sync --yes            # re-resolve the pinned refs, refresh vendored copies + lockfile
 vendir sync --locked         # sync from vendir.lock.yml exactly (fresh clones)
 mise run skills:prefix-names # post-sync: prefix the vendored frontmatter `name:` fields (idempotent)
 ```
 
 vendir fetches upstream-verbatim copies whose frontmatter `name:` fields are unprefixed; `skills:prefix-names` (bash +
 yq) rewrites them to the `entire-` prefixed form, matching the directory names. In-skill references to sibling skills
-keep upstream's unprefixed spellings. The [Skills update workflow](./.github/workflows/skills-update.yaml) runs the sync
-weekly and opens a rolling PR when upstream moves.
+keep upstream's unprefixed spellings. The [Vendir sync workflow](./.github/workflows/vendir-sync.yaml) runs the sync
+weekly and opens a rolling PR when upstream moves; it also refreshes the vendored bats unit-test tooling under
+.mise/tasks/test/unit/vendor/.
 
 **Upstream-verbatim policy**: vendored skills are never hand-edited; the only sanctioned deviations from upstream bytes
 are the mechanical post-sync `entire-` prefix on the frontmatter `name:` fields and yq's re-rendering of a rewritten
@@ -629,7 +630,7 @@ Required set (contexts are the job `name:` strings):
   apps).
 - Deliberately not required: `Action supply-chain review (shadow)` (path-filtered, shadow phase – see §"CI: AI
   supply-chain review of action bumps"), `Build <app>` (dynamic matrix names; skipped legs never report), the
-  apk-bump/publish-reconcile/skills-update workflows (post-merge or scheduled only).
+  apk-bump/publish-reconcile/vendir-sync workflows (post-merge or scheduled only).
 
 Protection specifics: `strict_required_status_checks_policy: false` – no "require branches up to date". With it on,
 every merge invalidates every other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without
@@ -883,7 +884,7 @@ mode adds `--no-claude-hook` plus `--local-only --no-daemon` for unattended runn
 watcher install) and auto-sets when the `CI` environment variable is defined. The `refresh-entire-managed-files.yaml`
 workflow runs both tasks on every main push touching mise.toml (pin and CLI bumps alike – in-sync pushes are no-ops, and
 the weekly tool-batch merges alone fire the trigger) and opens a rolling `entire-plugins-update` PR when the generated
-files drifted (skills-update pattern). The hosted app runs no custom post-upgrade commands, so Renovate cannot generate
+files drifted (vendir-sync pattern). The hosted app runs no custom post-upgrade commands, so Renovate cannot generate
 the files itself (§"CI: Renovate post-upgrade command execution").
 
 `validate:entire-plugins` alarms on installed ≠ pin; it is local-only because CI installs no plugins. Verified against

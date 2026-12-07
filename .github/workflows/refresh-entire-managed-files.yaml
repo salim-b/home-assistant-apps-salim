@@ -6,7 +6,7 @@ name: Refresh entire-managed agent files
 # plus the managed AGENTS.md block – its --ci mode auto-activates under CI (no prompts, no hosted sync,
 # no watcher install). On drift the refreshed tree is pushed to the `entire-plugins-update` branch and
 # a rolling PR is opened or updated – the branch is force-pushed on every refresh, so the PR rolls
-# until merged (skills-update pattern). CLAUDE.md is a symlink to AGENTS.md (the setups write through
+# until merged (vendir-sync pattern). CLAUDE.md is a symlink to AGENTS.md (the setups write through
 # it), so the flow tracks AGENTS.md only. No drift means no PR; workflow_dispatch is safe for manual
 # verification runs.
 #
@@ -44,7 +44,7 @@ jobs:
       - name: Check out main
         # zizmor: ignore[artipacked] – the "Open rolling pull request" step below pushes with the
         # persisted GITHUB_TOKEN, so credentials must survive the checkout (bot-only rolling PR
-        # branch; skills-update carries the same suppression for the same reason).
+        # branch; vendir-sync carries the same suppression for the same reason).
         uses: actions/checkout@v7.0.1
         with:
           ref: main

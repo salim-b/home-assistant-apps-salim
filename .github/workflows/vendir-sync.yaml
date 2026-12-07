@@ -1,13 +1,13 @@
-name: Skills update
+name: Vendir sync
 
-# Weekly refresh of the vendir-vendored agent skills (vendir.yml): `vendir sync --yes` re-resolves
-# the `ref: main` pins and rewrites vendir.lock.yml plus the vendored copies under .agents/skills/
-# whenever the upstream collection moved, and the skills:prefix-names task re-applies the `entire-`
-# prefix to the vendored frontmatter `name:` fields (upstream names are unprefixed, so a resync
-# without it would read as drift on every run). On drift the refreshed tree is pushed to the
-# `vendored-skills-update` branch and a rolling PR is opened or updated – the branch is force-pushed
-# on every refresh, so the PR rolls until merged. No drift means no PR; workflow_dispatch is safe
-# for manual verification runs.
+# Weekly refresh of the vendir-vendored files (vendir.yml): `vendir sync --yes` re-resolves the pinned
+# refs and rewrites vendir.lock.yml plus the vendored copies whenever an upstream moved. The vendored
+# trees are the agent skills under .agents/skills/ and the bats unit-test tooling under
+# .mise/tasks/test/unit/vendor/; the skills:prefix-names task re-applies the `entire-` prefix to the
+# vendored frontmatter `name:` fields (upstream names are unprefixed, so a resync without it would read
+# as drift on every run). On drift the refreshed tree is pushed to the `vendir-sync` branch and a rolling
+# PR is opened or updated – the branch is force-pushed on every refresh, so the PR rolls until merged.
+# No drift means no PR; workflow_dispatch is safe for manual verification runs.
 #
 # Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, apk-bump 01:30,
 # publish-reconcile 03:15).
@@ -23,7 +23,7 @@ permissions:
 
 jobs:
   sync:
-    name: Sync vendored agent skills
+    name: Sync vendored files
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -34,7 +34,7 @@ jobs:
     # Serialize sync runs – schedule and manual dispatch could overlap, and the rolling PR branch
     # is force-pushed.
     concurrency:
-      group: skills-update
+      group: vendir-sync
       cancel-in-progress: false
     steps:
       - name: Check out main
@@ -51,13 +51,14 @@ jobs:
         with:
           install_args: --include-lazy
 
-      - name: Sync vendored skills and detect upstream drift
+      - name: Sync vendored files and detect upstream drift
         id: sync
         run: |
           set -euo pipefail
           vendir sync --yes
           mise run skills:prefix-names
-          if grep -q . < <(git status --porcelain -- vendir.lock.yml .agents/skills/); then
+          if grep -q . < <(git status --porcelain -- vendir.lock.yml .agents/skills/ \
+              .mise/tasks/test/unit/vendor/); then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
@@ -66,27 +67,25 @@ jobs:
         run: |
           set -euo pipefail
           mise run check
-          sha="$(yq -r '.directories[0].contents[0].git.sha' vendir.lock.yml)"
-          branch="vendored-skills-update"
+          branch="vendir-sync"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --create "$branch"
-          git add --all -- vendir.lock.yml .agents/skills/
-          git commit --message "chore: refresh vendored agent skills" \
-            --message "Pins the vendored skills at ${sha}."
+          git add --all -- vendir.lock.yml .agents/skills/ .mise/tasks/test/unit/vendor/
+          git commit --message "chore: refresh vendored files" \
+            --message "Pins the vendored files at their newly resolved upstream commits."
           git push --force origin "$branch"
-          body="Automated weekly vendir sync of the agent skills vendored from
-          [entireio/skills](https://github.com/entireio/skills).
+          body="Automated weekly vendir sync of the vendored files (vendir.yml): the agent skills vendored from
+          [entireio/skills](https://github.com/entireio/skills) and the bats unit-test tooling under
+          .mise/tasks/test/unit/vendor/. The vendir.lock.yml diff names the newly pinned upstream commits.
 
-          New pinned commit: [${sha}](https://github.com/entireio/skills/commit/${sha}).
-
-          Merging refreshes the vendored copies under \`.agents/skills/\`. This branch is force-pushed on every
-          refresh; the PR rolls until merged. Facts: root \`KNOWLEDGE.md\` §\"Vendored agent skills\"."
+          Merging refreshes the vendored copies. This branch is force-pushed on every refresh; the PR rolls
+          until merged. Facts: \`vendir.yml\`'s entry comments; root \`KNOWLEDGE.md\` §\"Vendored agent skills\"."
           pr="$(gh pr list --head "$branch" --state open --json number \
                 --jq '.[0].number // empty' 2>/dev/null || true)"
           if [ -n "$pr" ]; then
             gh pr edit "$pr" --body "$body"
           else
-            gh pr create --title "chore: refresh vendored agent skills" --body "$body" \
+            gh pr create --title "chore: refresh vendored files" --body "$body" \
               --base main --head "$branch"
           fi

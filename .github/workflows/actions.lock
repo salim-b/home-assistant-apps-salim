@@ -37,7 +37,7 @@ workflows:
     '.github/workflows/refresh-entire-managed-files.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.5.0'
-    '.github/workflows/skills-update.yaml':
+    '.github/workflows/vendir-sync.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.5.0'
     '.github/workflows/version-guard.yaml':

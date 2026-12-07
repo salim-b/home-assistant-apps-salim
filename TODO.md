@@ -68,13 +68,13 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   per-rule `ignore`) are all hand-written glob lists: no default ignore list and no lockfile awareness anywhere in the
   source (code search over `owenlamont/ryl`, 2026-11-16: only its own release tooling mentions lockfiles), and its
   docs/README demonstrate naming `pnpm-lock.yaml` by hand. The motivating example is vendir's `vendir.lock.yml` (this
-  repo's vendored-skills lockfile, root `KNOWLEDGE.md` §"Vendored agent skills"): machine-regenerated on every
-  `vendir sync`, never hand-edited, and emitted in a style ryl's formatter does not match, so it must be excluded from
-  lint and format alike – listed in `.ryl.toml`'s `exclude` and mirrored in `hk.pkl`'s `ryl-format` step (the mirror
-  exists because that step's check passes `--config-data`, which bypasses file-config discovery). Closest available
-  today is a basename glob (`*.lock.yml` matches at any depth, gitignore-style) – still hand-written and over-broad,
-  since it would also silence human-authored `*.lock.yml` content. Desired: something generic – built-in exclusions for
-  known YAML lockfiles (`pnpm-lock.yaml`, `vendir.lock.yml`, …) or a lockfile toggle. No existing issue found searching
+  repo's vendir lockfile, root `KNOWLEDGE.md` §"Vendored agent skills"): machine-regenerated on every `vendir sync`,
+  never hand-edited, and emitted in a style ryl's formatter does not match, so it must be excluded from lint and format
+  alike – listed in `.ryl.toml`'s `exclude` and mirrored in `hk.pkl`'s `ryl-format` step (the mirror exists because that
+  step's check passes `--config-data`, which bypasses file-config discovery). Closest available today is a basename glob
+  (`*.lock.yml` matches at any depth, gitignore-style) – still hand-written and over-broad, since it would also silence
+  human-authored `*.lock.yml` content. Desired: something generic – built-in exclusions for known YAML lockfiles
+  (`pnpm-lock.yaml`, `vendir.lock.yml`, …) or a lockfile toggle. No existing issue found searching
   `lockfile`/`exclude lock` the same day. The explicit patterns can shrink once it lands.
 
 - Upstream: file an hk PR against [jdx/hk](https://github.com/jdx/hk) adding a `panache` builtin
