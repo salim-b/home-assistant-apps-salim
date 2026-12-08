@@ -34,8 +34,10 @@ while true; do
   ## Wake pass (every WAKE_EVERY-th tick, before the check so a successful wake is detected in the same
   ## tick): nfsd-apply --wake prints one line per woken path, 0 = none woke, 3 = at least one, anything
   ## else = failure (the fatal reason is already logged; a probe killed by the timeout below may still have
-  ## triggered the mount – the next cadence tick retries). The timeout bounds a hung probe (slow spin-up,
-  ## wedged automount) so it cannot stall the tick indefinitely.
+  ## triggered the mount – the next cadence tick retries). The timeout bounds the watcher's wait on the
+  ## probe – the killable stall class (slow spin-up, the automount-completion wait); it does not bound the
+  ## mount attempt itself: a wedged device keeps systemd's mount hanging in uninterruptible kernel I/O past
+  ## the timeout – harmless, the trigger stays armed.
   if [ $((TICK % WAKE_EVERY)) = 0 ]; then
     WOKEN="$(timeout 30 /usr/bin/nfsd-apply --quiet --wake)" && RCW=0 || RCW=$?
     if [ "$RCW" = 3 ] && [ "$WOKEN" != "" ]; then
