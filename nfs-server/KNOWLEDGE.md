@@ -219,16 +219,26 @@ the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
   directory, but bind-mounting from it fails with `ENODEV` – nfsd-apply treats an autofs-covered source as semantically
   absent (device-verified 2026-12-07). The mount units resolve their device through
   `/mnt/data/supervisor/.mounts_devices/<name>` symlinks into `/dev/disk/by-uuid/…`, so a drive re-enumerating under a
-  different kernel name still remounts the same filesystem (device-verified 2026-12-08: `sde` came back as `sdc`).
-  Nothing external triggers the automount on a schedule: HA Core's media source reads `/media` strictly on demand (media
-  browsing, media search, play-media resolution – there is no periodic scan; device-verified 2026-12-08: exactly two
-  HA-originated automount requests in 52 hours of host journal, both during user interaction). The watcher therefore
-  triggers it itself: every fifth poll tick (≈2.5 min at the 30 s default), `nfsd-apply --wake` probes every share path
-  whose covering mount is still the autofs trigger with a plain `ls` – the one access systemd's automount reacts to,
-  where `stat` does not. The probe is synchronous (it returns once the mount completed or failed; a failed probe means
-  the drive is still absent and stays silent under `--quiet`), and a successful wake is detected by the same tick's
-  check, so a replug recovers within the wake cadence plus one cycle without any HA activity. PATH arguments switch
-  `--wake` to an unconditional force-probe – a diagnostic/test seam the watcher never uses.
+  different kernel name still remounts the same filesystem (device-verified 2026-12-08: `sde` came back as `sdc`). The
+  armed trigger survives the unplug and even failed mount attempts (device-verified 2026-12-08: the `.automount` stayed
+  active from boot across unplug/doomed-attempt/replug cycles; only the `.mount` unit went `failed`, which the next
+  trigger's retry clears – and the supervisor pins `StartLimitIntervalUSec=0` on the mount unit, so repeated failed
+  starts cannot make systemd detach the trigger outright). The only scheduled trigger is the supervisor's mounts
+  reconcile (every 15 min, `RUN_RELOAD_MOUNTS`): `repair_trigger` re-arms a dead trigger (full teardown + fresh pair –
+  also how the transient units return after a host restart), and its probe is a `statvfs` – the stat-family syscall that
+  walks with `LOOKUP_AUTOMOUNT` and activates a dormant trigger (plain `stat` does not: the kernel forces
+  `AT_NO_AUTOMOUNT`; device-verified 2026-12-07) – so a replug remounts within ≤15 min even with zero external access
+  (source-verified 2026-12 against supervisor main@3bf9627c). HA Core's media source adds nothing scheduled: it reads
+  `/media` strictly on demand (media browsing, media search, play-media resolution; device-verified 2026-12-08: exactly
+  two HA-originated automount requests in 52 hours of host journal, both during user interaction). The watcher therefore
+  provides the fast trigger itself: every fifth poll tick (≈2.5 min at the 30 s default), `nfsd-apply --wake` probes
+  every share path whose covering mount is still the autofs trigger with a plain `ls` – the access systemd's automount
+  reacts to, where `stat` does not. The probe is synchronous (it returns once the mount completed or failed; a failed
+  probe means the drive is still absent and stays silent under `--quiet`), and a successful wake is detected by the same
+  tick's check, so a replug recovers within the wake cadence plus one cycle. If a trigger ever dies, the path degrades
+  to a plain directory, the wake's gate stops seeing autofs coverage and skips the path until the reconcile's re-arm
+  propagates in – recovery is then bounded by the reconcile interval plus the cadence. PATH arguments switch `--wake` to
+  an unconditional force-probe – a diagnostic/test seam the watcher never uses.
 - Mount propagation into the app container is **live in both directions** (supervisor maps `/media` with `rslave`
   propagation – supervisor `docker/app.py`, re-verified 2026-12 against current source): unmounts propagate live, and so
   do mounts created by systemd's automount machinery. The container's copy of a drive's autofs trigger mount is the
