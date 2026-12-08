@@ -46,7 +46,9 @@ s6-rc.d"), in dependency order:
    thread count) and exits, hence a oneshot (§"`rpc.nfsd` is not a daemon"); its down script `nfsd-stop` tears the
    server and the mirrors down, deepest mirror first.
 5. **`nfsd-watch` longrun**: 30 s poll (override `NFSD_WATCH_INTERVAL`, floored at 5 s), runs
-   `nfsd-apply --quiet --check` and cycles the kernel server on change (§"Automatic mirror refresh (nfsd-watch)").
+   `nfsd-apply --quiet --check` and cycles the kernel server on change; every fifth tick it first wakes absent shares
+   (`nfsd-apply --quiet --wake`) so the same tick's check detects the fresh mount (§"Automatic mirror refresh
+   (nfsd-watch)").
 6. **`nfsd-healthcheck`**: the Docker HEALTHCHECK probe – TCP connect to port 2049 at the recorded app IP, with a
    self-detection fallback; there is no daemon process to probe (rpc.nfsd exited).
 
@@ -57,10 +59,13 @@ is atomic (`.tmp` + `mv`), and the next boot re-applies the mirrors from the opt
 
 ## nfsd-apply modes and the watcher change cycle
 
-`nfsd-apply [--boot] [--check] [--quiet]` – exit 0 success/unchanged, 3 (would) change, 1 failure. `--boot` is boot-time
-and also creates missing share directories (uid/gid/permissions from the options); `--check` is a read-only baseline
-replay of the state file `/var/lib/nfs/mirrors.state` (no option reads – options are immutable mid-run; a missing/empty
-file counts as changed); `--quiet` silences narrative logs, errors always log.
+`nfsd-apply [--boot] [--check] [--wake] [--quiet] [PATH...]` – exit 0 success/unchanged, 3 (would) change or at least
+one wake, 1 failure. `--boot` is boot-time and also creates missing share directories (uid/gid/permissions from the
+options); `--check` is a read-only baseline replay of the state file `/var/lib/nfs/mirrors.state` (no option reads –
+options are immutable mid-run; a missing/empty file counts as changed); `--wake` probes shares whose covering mount is
+still an automount trigger (a plain `ls` – the access that makes systemd mount the drive; woken paths on stdout, exit 3 =
+at least one woke; PATH arguments force-probe unconditionally – diagnostic/test seam, never used by the watcher);
+`--quiet` silences narrative logs, errors always log.
 
 On a detected change (`nfsd-watch/run`), in exactly this order:
 

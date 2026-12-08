@@ -59,15 +59,21 @@ Drives behind NFS shares (typically USB disks mounted under `/media/`) can be un
 running. The app watches its configured share paths for such mount changes and recovers on its own – no manual app
 restart needed:
 
-- **Drive replugged** (same or different device name, mounted at the same path): within about 30 seconds the affected
-  shares serve the drive's current content again. The watcher refreshes the export configuration and restarts the NFS
-  server; connected clients keep working across this via the NFSv4 state recovery described above.
+- **Drive replugged** (same or different device name, mounted at the same path): the app brings the drive back on its
+  own – it regularly checks for shares whose drive has not remounted yet and triggers the system to mount it, without
+  waiting for anything else to access the drive first. This takes about three minutes at worst, usually less; about half
+  a minute later the affected shares serve the drive's current content again. Connected clients keep working across this
+  via the NFSv4 state recovery described above.
 - **Drive unplugged**: the affected shares temporarily export an empty directory. The app never serves stale data from
   the detached drive's filesystem, so once the drive is gone the old files are no longer reachable over NFS. A tick
   message in the log notes the event; when the drive comes back the shares recover as above.
 
 If a share path no longer resolves to a mount at all (the directory is missing rather than just unmounted), the app
 exports an empty directory for it until the path reappears.
+
+Shares that point into `/share/` are never affected by any of this: that location lives on the system's own internal
+storage, which is always available – there is nothing to unplug or replug. Everything in this section is about shares on
+removable drives (typically USB disks mounted under `/media/`).
 
 ## Security notes
 
