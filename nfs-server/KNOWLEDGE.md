@@ -215,7 +215,10 @@ the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
   nfsd-apply treats an autofs-covered source as semantically absent (device-verified 2026-12-07). The mount units
   resolve their device through `/mnt/data/supervisor/.mounts_devices/<name>` symlinks into `/dev/disk/by-uuid/…`, so a
   drive re-enumerating under a different kernel name still remounts the same filesystem (device-verified 2026-12-08:
-  `sde` came back as `sdc`).
+  `sde` came back as `sdc`). Nothing triggers the automount on a schedule: HA Core's media source reads `/media`
+  strictly on demand (media browsing, media search, play-media resolution – there is no periodic scan; device-verified
+  2026-12-08: exactly two HA-originated automount requests in 52 hours of host journal, both during user interaction),
+  so a replugged drive's remount waits for the next on-demand path access – the watcher alone cannot hasten it.
 - Mount propagation into the app container is **live in both directions** (supervisor maps `/media` with `rslave`
   propagation – supervisor `docker/app.py`, re-verified 2026-12 against current source): unmounts propagate live, and so
   do mounts created by systemd's automount machinery. The container's copy of a drive's autofs trigger mount is the
