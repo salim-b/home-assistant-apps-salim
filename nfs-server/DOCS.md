@@ -71,9 +71,11 @@ restart needed:
 If a share path no longer resolves to a mount at all (the directory is missing rather than just unmounted), the app
 exports an empty directory for it until the path reappears.
 
-Shares that point into `/share/` are never affected by any of this: that location lives on the system's own internal
-storage, which is always available – there is nothing to unplug or replug. Everything in this section is about shares on
-removable drives (typically USB disks mounted under `/media/`).
+One clarification: what this section describes depends on the drive behind a share, not on the share's location. A
+removable drive can be mounted under `/media/` or attached under `/share/` yourself (Settings > System > Storage, usage
+"Share") – the app handles it the same way at either location. Shares pointing at the system's own internal storage
+instead (the usual case under `/share/`) are always available: there is nothing to unplug or replug, and this section
+does not apply to them.
 
 ## Security notes
 

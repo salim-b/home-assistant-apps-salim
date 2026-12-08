@@ -176,8 +176,9 @@ fi
 ## it fires only when something accesses the trigger path (facts: nfs-server/KNOWLEDGE.md §"Automatic mirror
 ## refresh (nfsd-watch)") – so without this a replugged drive's remount waits for whatever next accesses the
 ## path. A plain ls is such an access, and it blocks until systemd's automount completed or failed. Only
-## trigger-covered sources probe (mounted drives are never touched – no spindown interference; /share paths
-## never can be – the host has no automount machinery under /share). Woken paths go to stdout one per line;
+## trigger-covered sources probe: a mounted source never does (no spindown interference), and an absent
+## external disk can sit under /share the same as under /media (the supervisor's storage feature mounts
+## local disks with the same automount pair at either location). Woken paths go to stdout one per line;
 ## exit 3 when at least one woke, 0 when none did. No writes.
 if [ "$WAKE" = 1 ]; then
   PROBE_ALL=0
