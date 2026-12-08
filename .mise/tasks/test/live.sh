@@ -7,7 +7,7 @@
 #USAGE arg "<host>" help="SSH target of the Home Assistant OS device (bare host defaults to `root`), e.g. `root@homeassistant.local` or just `homeassistant.local`"
 #USAGE flag "--replace" help="Forwarded to the `deploy` task: uninstall an existing repository-installed copy first"
 #USAGE flag "--test-options" help="Apply the app's test options (`.mise/tasks/test/live/<app>.yaml`) to the device app for the run (backup kept, restored on exit)"
-#USAGE flag "--keep" help="Keep the deployed dev version after the run – skip the automatic device-state restore (the pre-test snapshot is kept for a later `deploy:restore`). The test options are still reverted."
+#USAGE flag "--keep" help="Keep the deployed dev version after the run – skip the automatic device-state restore (the pre-test snapshot is kept for a later `deploy:restore`). The applied test options are always reverted, whether or not this flag is set."
 # shellcheck disable=SC2029  # remote/docker commands intentionally embed client-side values
 
 set -euo pipefail

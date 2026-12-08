@@ -5,7 +5,7 @@
 #USAGE }
 #USAGE arg "<host>" help="SSH target of the Home Assistant OS device, e.g. `root@homeassistant.local` or just `homeassistant.local` (bare host defaults to `root`)"
 #USAGE flag "--replace" help="Uninstall an existing repository-installed copy of the app before deploying"
-#USAGE flag "--restorable" help="Record the device's pre-deploy state in a snapshot file under `.mise/state/` before the deploy touches the device: a failed deploy restores it automatically; a successful one leaves the snapshot for `deploy:restore` to restore on demand. A pending snapshot blocks the next restorable deploy – restore or delete it first."
+#USAGE flag "--restorable" help="Record the device's pre-deploy state in a snapshot file under `.mise/state/` before the deploy touches the device: a failed deploy restores it automatically; a successful one leaves the snapshot for `deploy:restore` to restore on demand. A pending snapshot blocks the next restorable deploy – restore or delete it first. What the recorded state includes: see `deploy:restore`."
 #USAGE flag "--config <mode>" help="""
 #USAGE   Fate of the previous app installation's options:
 #USAGE   - `migrate`: carry the repository-installed copy's options over to the local install (filtered to the target's schema); only effective with `--replace`
