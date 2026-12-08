@@ -209,16 +209,15 @@ the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
   with IDs below the container's boot-time mounts, and the ID pick regressed to the autofs trigger beneath it).
   Mountinfo's file order is deliberately not relied on. Poll 30 s (`NFSD_WATCH_INTERVAL`, integer seconds, floored at 5;
   the logic is interval-agnostic), no udev wiring.
-- HAOS mounts external drives through **systemd autofs**: direct trigger mounts under `/media`, and equally under
-  `/share` for a disk attached via Settings > System > Storage with the usage "Share" – the supervisor arms the same
-  transient `.automount`/`.mount` pair for every local-disk/network mount at its usage's mountpoint
-  (`/mnt/data/supervisor/media|share/<name>`; `DiskMount` reuses the base machinery regardless of usage, and the
-  container-facing parent trees are rslave-propagated, so the trigger sits inside the propagated namespace;
-  source-verified 2026-12 against supervisor main@3bf9627c). With nothing external mounted under `/share` that tree is
-  plain data-partition storage without automount machinery (device-verified 2026-12-08). One autofs mount per drive with
-  the real filesystem stacked on top once triggered. With the drive absent the trigger directory remains: `stat` reports
-  a plain directory, but bind-mounting from it fails with `ENODEV` – nfsd-apply treats an autofs-covered source as
-  semantically absent (device-verified 2026-12-07). The mount units resolve their device through
+- HAOS mounts external drives through **systemd autofs** (source-verified 2026-12 against supervisor main@3bf9627c): the
+  supervisor arms a transient `.automount`/`.mount` pair for every local-disk or network mount at its usage's mountpoint
+  – under `/mnt/data/supervisor/media/<name>` for media usage and, for the Storage feature's "Share" usage (Settings >
+  System > Storage), equally under `/mnt/data/supervisor/share/<name>`; `DiskMount` reuses the base machinery regardless
+  of usage, and both parent trees are container-facing and rslave-propagated, so the trigger sits inside the propagated
+  namespace whichever of the two locations the share's drive is mounted at. One autofs mount per drive with the real
+  filesystem stacked on top once triggered. With the drive absent the trigger directory remains: `stat` reports a plain
+  directory, but bind-mounting from it fails with `ENODEV` – nfsd-apply treats an autofs-covered source as semantically
+  absent (device-verified 2026-12-07). The mount units resolve their device through
   `/mnt/data/supervisor/.mounts_devices/<name>` symlinks into `/dev/disk/by-uuid/…`, so a drive re-enumerating under a
   different kernel name still remounts the same filesystem (device-verified 2026-12-08: `sde` came back as `sdc`).
   Nothing external triggers the automount on a schedule: HA Core's media source reads `/media` strictly on demand (media
