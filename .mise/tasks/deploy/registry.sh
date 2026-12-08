@@ -12,7 +12,7 @@
 #USAGE """ {
 #USAGE   choices "migrate" "reset"
 #USAGE }
-#USAGE flag "--leave-stopped" help="Do not start the app after installing – leave it in whatever state the install leaves (stopped). For scripted flows that apply options and control the start themselves (deploy:restore)."
+#USAGE flag "--leave-stopped" help="Do not start the app after installing – leave it in whatever state the install leaves (stopped). For scripted flows that apply options and control the start themselves (`deploy:restore`)."
 # shellcheck disable=SC2029  # remote commands intentionally embed client-side values
 
 set -euo pipefail
