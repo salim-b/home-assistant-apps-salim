@@ -32,6 +32,20 @@ Open work items only (resolved items live in git history). Underlying technical 
   file the mount-unit PR on operating-system and a supervisor discussion/PR with the netns analysis; implement the
   app-side switch only if welcomed.
 
+- Upstream: event-driven mounts reconcile in the supervisor *(exploratory)*
+
+  Goal: seconds-level replug recovery platform-wide. Today the supervisor's mounts reconcile is timer-driven only
+  (`RUN_RELOAD_MOUNTS = 900` in `supervisor/misc/tasks.py`), and its per-mount probe – a `statvfs`, the stat-family
+  syscall that walks with `LOOKUP_AUTOMOUNT` – is the only scheduled thing that remounts a replugged drive with zero
+  external access (≤15 min worst case; source-verified 2026-12 against supervisor main@3bf9627c; trigger landscape:
+  `KNOWLEDGE.md` §"Automatic mirror refresh (nfsd-watch)"). The supervisor's D-Bus layer already receives device events
+  live (the udisks2 manager registers for device add/remove signals), so the ask is small: fire the affected mounts'
+  `repair_trigger`/probe on those signals and keep the 15-minute timer as backstop. That would make the app's `--wake`
+  cadence a pure accelerator everywhere (it could then relax or stay as defense-in-depth). An app-side netlink listener
+  was considered and rejected first: block-device uevents reach only the host network namespace, so it needs
+  `host_network: true` (forcing a rework of the app-IP detection and port-publishing model) plus a custom netlink binary
+  the Alpine image lacks – upstream is the right venue.
+
 - Upstream: render app configuration labels as Markdown blocks instead of plain text (frontend)
 
   Submitted [`home-assistant/frontend#54839`](https://github.com/home-assistant/frontend/pull/54839), rejected. Seems we
