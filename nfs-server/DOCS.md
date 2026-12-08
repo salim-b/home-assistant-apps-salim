@@ -61,9 +61,9 @@ restart needed:
 
 - **Drive replugged** (same or different device name, mounted at the same path): the app brings the drive back on its
   own – it regularly checks for shares whose drive has not remounted yet and triggers the system to mount it, without
-  waiting for anything else to access the drive first. This takes about three minutes at worst, usually less; about half
-  a minute later the affected shares serve the drive's current content again. Connected clients keep working across this
-  via the NFSv4 state recovery described above.
+  waiting for anything else to access the drive first. This takes about three minutes at worst, usually less; within
+  about half a minute of the drive being mounted again, the affected shares serve its current content again. Connected
+  clients keep working across this via the NFSv4 state recovery described above.
 - **Drive unplugged**: the affected shares temporarily export an empty directory. The app never serves stale data from
   the detached drive's filesystem, so once the drive is gone the old files are no longer reachable over NFS. A tick
   message in the log notes the event; when the drive comes back the shares recover as above.

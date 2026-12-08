@@ -148,7 +148,7 @@ if [ "$CHECK" = 1 ]; then
     MIRROR="${PSEUDO_ROOT}${rec_path}"
     SRC_KEY="$(dir_key "$rec_path")"
     SRC_ID="$(covering_mount_id "$rec_path")"
-    ## An autofs trigger directory (drive absent – HAOS mounts media drives via systemd's autofs) is
+    ## An autofs trigger directory (drive absent – HAOS mounts external drives via systemd's autofs) is
     ## semantically absent: same treatment as in the apply loop, so the fallback state stays clean
     ## across ticks instead of cycling the server forever.
     if [ "$(mount_fstype "$SRC_ID")" = "autofs" ]; then
@@ -314,8 +314,9 @@ while IFS=$'\t' read -r path network options; do
   SRC_KEY="$(dir_key "$path")"
   MIR_KEY="$(dir_key "$MIRROR")"
   SRC_ID="$(covering_mount_id "$path")"
-  ## HAOS mounts media drives through systemd's autofs: with the drive absent, /media/<label> is the autofs trigger
-  ## directory – stat reports a plain directory, but bind-mounting from it fails with ENODEV. Such a source is
+  ## HAOS mounts external drives through systemd's autofs: with the drive absent, the share path sits on the autofs
+  ## trigger directory (e.g. /media/<label>) – stat reports a plain directory, but bind-mounting from it fails with
+  ## ENODEV. Such a source is
   ## semantically ABSENT (there is nothing to export): treat it like a missing path, so the plain-directory fallback
   ## applies and detection stays consistent across ticks.
   if [ "$SRC_KEY" != "" ] && [ "$(mount_fstype "$SRC_ID")" = "autofs" ]; then

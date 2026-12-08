@@ -257,8 +257,8 @@ the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
   on record is 2026-12-07: a container rebuilt and started with the drive absent never saw the later automount mount
   across 10+ minutes of ticks; both of its distinguishing conditions were reproduced in isolation on 2026-12-08 and
   propagated fine, so the failure's trigger is unidentified and treated as a one-off. Practical rule: if a replugged
-  drive has not reappeared under NFS within about a minute, restart the app – the start-time subtree copy always
-  includes the current mounts.
+  drive has not reappeared under NFS within about three minutes (the wake cadence's worst case), restart the app – the
+  start-time subtree copy always includes the current mounts.
 
 ## AppArmor profile – app-specific grants
 

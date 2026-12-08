@@ -102,6 +102,10 @@ per-netns rpc_pipefs)").
 - **mount/umount denied** → distinguish EACCES (mount-rule denial) from EPERM (capability denial); HAOS produces no
   AppArmor audit logs – skill `ha-app-apparmor`, root `KNOWLEDGE.md` §"AppArmor: mediation and profile mechanics",
   app-specific grants §"AppArmor profile – app-specific grants".
+- **A replugged drive has not reappeared under NFS** → the watcher wakes absent shares every fifth tick (≈2.5 min at the
+  30 s default; log line "Triggered the automount of absent shares …") and cycles on the same tick; if the share still
+  does not serve after about three minutes (the wake cadence's worst case), restart the app – §"Automatic mirror refresh
+  (nfsd-watch)".
 - **State files** under `/var/lib/nfs/`: `mirrors.state` (detection baseline), `nfsd-restart-pending` (watcher marker),
   `app.ip` (healthcheck target), `nfsdcld/` (tracker sqlite store) – all safe to delete while the server is down.
 
