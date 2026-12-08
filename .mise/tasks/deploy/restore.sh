@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Undo a restorable `deploy:local` or `test:live` run: converge the device back onto the app state recorded in its snapshot – every installed copy of the app (local or registry) is restored to its respective recorded options, run state (started/stopped) and install attributes (boot, watchdog, auto-update, protected, network), and an app that was not installed is removed completely, including its `/local_apps/<app>` folder. Exact versions are not restorable: a local copy is left at its installed (dev) version, a registry copy is re-installed at the store's ***latest*** version."
+#MISE description="Undo a restorable `deploy:local` or `test:live` run: converge the device back onto the app state recorded in its snapshot – the app's previous install (local or registry) is restored to its recorded options, run state (started/stopped) and install attributes (boot, watchdog, auto-update, protected, network), and an app that was not installed is removed completely, including its `/local_apps/<app>` folder. Exact versions are not restorable: a local install keeps its current (dev) version, a registry install is re-installed at the store's ***latest*** version."
 #USAGE arg "<app>" help="App to restore (repo subfolder name)" {
 #USAGE   complete run="git ls-files | grep -E '^[^/]+/config.yaml$' | cut -d/ -f1"
 #USAGE }
