@@ -492,6 +492,9 @@ bashio stubbing): skill `ha-app-base-image`.
   fixed, `bashio::cache` appends `.cache` and validates `^[A-Za-z0-9._-]+$`) with the crafted options JSON stubs the API
   exactly (the cache stores the raw response). Requires the `S6_KEEP_ENV=1` gotcha above, since `CACHE_DIR` is an
   inherited variable.
+- **`timeout` is a busybox applet and reports its kill as `143`, not coreutils' `124`** (and has no `--version`): a
+  wrapper testing for `124` to detect a timeout never matches – treat any nonzero status generically (observed
+  2026-12-08, nfs-server 0.7.11's watcher wake guard).
 
 ## bashio option consumption
 
