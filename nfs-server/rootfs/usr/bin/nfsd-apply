@@ -8,27 +8,42 @@ set -euo pipefail
 ## mirrors keep serving a detached superblock clone until they are rebound and the kernel server is restarted.
 ## Facts: nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)".
 ##
-## Usage: nfsd-apply [--boot] [--check] [--quiet]
+## Usage: nfsd-apply [--boot] [--check] [--wake] [--quiet] [PATH...]
 ##   --boot   create missing share directories (with the configured uid/gid/permissions) – boot-time only
 ##   --check  read-only: replay the recorded baseline against current reality without touching anything
 ##            (exit 3 = changed); no option reads – see the detection comment below
+##   --wake   probe shares whose covering mount is still an automount trigger (an absent media drive): the
+##            probe's path access makes systemd's automount mount the drive. With PATH arguments, probe
+##            exactly those paths unconditionally instead – a diagnostic/test seam that bypasses the
+##            automount-trigger gate (the watcher never passes paths). Not combinable with --boot/--check.
 ##   --quiet  no narrative/info logs and no expected-transient warnings (per-tick silence); errors always log
-## Exit codes: 0 = success (mirror state unchanged), 3 = mirror state (would) change (with --check), 1 = failure.
+## Exit codes: 0 = success (mirror state unchanged / nothing woke), 3 = mirror state (would) change (with
+## --check) or at least one share's automount was triggered (with --wake), 1 = failure.
 
 QUIET=0
 BOOT=0
 CHECK=0
+WAKE=0
+PATHS=()
 for arg in "$@"; do
   case "$arg" in
     --boot) BOOT=1 ;;
     --check) CHECK=1 ;;
+    --wake) WAKE=1 ;;
     --quiet) QUIET=1 ;;
-    *)
-      bashio::log.fatal "Unknown nfsd-apply argument: ${arg}"
-      exit 1
-      ;;
+    *) PATHS+=("$arg") ;;
   esac
 done
+## Non-flag arguments are only meaningful with --wake (the force-probe seam); in every other mode they keep
+## the established usage error (first one reported).
+if [ "${#PATHS[@]}" -gt 0 ] && [ "$WAKE" = 0 ]; then
+  bashio::log.fatal "Unknown nfsd-apply argument: ${PATHS[0]}"
+  exit 1
+fi
+if [ "$WAKE" = 1 ] && { [ "$BOOT" = 1 ] || [ "$CHECK" = 1 ]; }; then
+  bashio::log.fatal "The --wake mode cannot be combined with --boot or --check."
+  exit 1
+fi
 
 qlog_info() { [ "$QUIET" = 1 ] || bashio::log.info "$@"; }
 qlog_warning() { [ "$QUIET" = 1 ] || bashio::log.warning "$@"; }
@@ -101,6 +116,24 @@ covering_mount_id() {
 ## grep on the space-padded field would also match prefix paths; awk field equality cannot.
 is_mounted() { awk -v p="$1" '$2 == p { found = 1; exit } END { exit !found }' /proc/mounts; }
 
+## Read the shares option and parse all shares in ONE jq pass into SHARE_ROWS (TSV rows: path, network,
+## options) – shared by the wake and apply paths, which cannot run without it.
+## bashio::config echoes its default sentinel "null" for a MISSING key – not empty, so the guard must catch it
+## explicitly (an absent shares key would otherwise surface as a confusing empty-path validation error).
+## bashio::config hands out an array option as one JSON document per element, so the filter projects per share
+## object (no .[]). @tsv escapes control characters and the apply path's validation rejects backslashes, so a
+## malformed (hand-edited) value can neither survive as raw control characters nor shift the columns.
+load_share_rows() {
+  SHARES=$(bashio::config 'shares')
+  if bashio::var.is_empty "$SHARES" || [ "$SHARES" = "null" ]; then
+    bashio::exit.nok "No NFS shares configured. Please add shares in the app's configuration."
+  fi
+  SHARE_ROWS="$(bashio::jq "$SHARES" '[.path, .network, .options] | @tsv')"
+  if bashio::var.is_empty "$SHARE_ROWS"; then
+    bashio::exit.nok "No NFS shares configured. Please add shares in the app's configuration."
+  fi
+}
+
 ## One mountinfo snapshot per run: a consistent view for every covering_mount_id call.
 MOUNTINFO="$(</proc/self/mountinfo)"
 
@@ -138,25 +171,50 @@ if [ "$CHECK" = 1 ]; then
   exit 0
 fi
 
+## Wake path (--wake): trigger the automount of absent shares. HA Core's media source reads /media strictly on
+## demand (no periodic scan – nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)"), so a replugged
+## drive's remount would otherwise wait for the next on-demand access: a plain ls on a trigger-covered source
+## path is the access systemd's automount reacts to, and it blocks until the mount completed or failed. Only
+## trigger-covered sources probe (mounted drives are never touched – no spindown interference; /share paths
+## never can be – the host has no automount machinery under /share). Woken paths go to stdout one per line;
+## exit 3 when at least one woke, 0 when none did. No writes.
+if [ "$WAKE" = 1 ]; then
+  PROBE_ALL=0
+  WAKE_PATHS=()
+  if [ "${#PATHS[@]}" -gt 0 ]; then
+    ## Force-probe seam: probe exactly the given paths, unconditionally – the gate needs a mounted-or-trigger
+    ## state the harness cannot produce (no autofs), so the probe semantics are unit-tested through it.
+    PROBE_ALL=1
+    WAKE_PATHS=("${PATHS[@]}")
+  else
+    load_share_rows
+    mapfile -t WAKE_PATHS < <(awk -F '\t' '{ print $1 }' <<<"$SHARE_ROWS" | sort -u)
+  fi
+  WOKE=0
+  for path in "${WAKE_PATHS[@]}"; do
+    if [ "$PROBE_ALL" = 0 ] \
+      && [ "$(mount_fstype "$(covering_mount_id "$path")")" != "autofs" ]; then
+      continue
+    fi
+    if ls "$path" >/dev/null 2>&1; then
+      printf '%s\n' "$path"
+      WOKE=1
+    else
+      qlog_warning "Probing ${path} woke nothing (the drive is still absent or the path does not exist)"
+    fi
+  done
+  if [ "$WOKE" = 1 ]; then
+    exit 3
+  fi
+  exit 0
+fi
+
 ## Apply path (boot and watcher cycles): derive the configuration from the options (they cannot change mid-run –
 ## root KNOWLEDGE.md §"Supervisor: option schema quirks").
 DEFAULT_UID=$(bashio::config 'default_uid')
 DEFAULT_GID=$(bashio::config 'default_gid')
 DEFAULT_PERMS=$(bashio::config 'default_permissions')
-SHARES=$(bashio::config 'shares')
-## bashio::config echoes its default sentinel "null" for a MISSING key – not empty, so the guard must catch it
-## explicitly (an absent shares key would otherwise surface as a confusing empty-path validation error).
-if bashio::var.is_empty "$SHARES" || [ "$SHARES" = "null" ]; then
-  bashio::exit.nok "No NFS shares configured. Please add shares in the app's configuration."
-fi
-## Parse all shares in ONE jq pass (TSV rows: path, network, options) instead of one bashio::jq spawn per field – the
-## watcher re-runs this on every poll tick. bashio::config hands out an array option as one JSON document per element,
-## so the filter projects per share object (no .[]). @tsv escapes control characters and the validation below rejects
-## backslashes, so a malformed (hand-edited) value can neither survive as raw control characters nor shift the columns.
-SHARE_ROWS="$(bashio::jq "$SHARES" '[.path, .network, .options] | @tsv')"
-if bashio::var.is_empty "$SHARE_ROWS"; then
-  bashio::exit.nok "No NFS shares configured. Please add shares in the app's configuration."
-fi
+load_share_rows
 
 mkdir -p "$PSEUDO_ROOT" /var/lib/nfs
 
