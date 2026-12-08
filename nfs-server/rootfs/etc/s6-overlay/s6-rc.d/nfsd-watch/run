@@ -19,9 +19,31 @@ case "$INTERVAL" in
 esac
 [ "$INTERVAL" -ge 5 ] || INTERVAL=5
 PENDING_FILE=/var/lib/nfs/nfsd-restart-pending
+## Automount wake cadence: every WAKE_EVERY-th tick the watcher has nfsd-apply probe the shares whose source
+## is still an automount trigger (an absent media drive) – the probe triggers the drive's mount, so a replug
+## recovers deterministically instead of waiting for HA Core's on-demand media access (facts:
+## nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)"). Hardcoded tick count, not an option: it
+## is an internal recovery policy, not configuration.
+WAKE_EVERY=5
+TICK=0
 
 while true; do
   sleep "$INTERVAL"
+  TICK=$((TICK + 1))
+
+  ## Wake pass (every WAKE_EVERY-th tick, before the check so a successful wake is detected in the same
+  ## tick): nfsd-apply --wake prints one line per woken path, 0 = none woke, 3 = at least one, anything
+  ## else = failure (the fatal reason is already logged; a probe killed by the timeout below may still have
+  ## triggered the mount – the next cadence tick retries). The timeout bounds a hung probe (slow spin-up,
+  ## wedged automount) so it cannot stall the tick indefinitely.
+  if [ $((TICK % WAKE_EVERY)) = 0 ]; then
+    WOKEN="$(timeout 30 /usr/bin/nfsd-apply --quiet --wake)" && RCW=0 || RCW=$?
+    if [ "$RCW" = 3 ] && [ "$WOKEN" != "" ]; then
+      bashio::log.info "Triggered the automount of absent shares: ${WOKEN//$'\n'/, }"
+    elif [ "$RCW" != 0 ]; then
+      bashio::log.warning "Waking the automount of absent shares failed (status ${RCW}) – continuing with the check."
+    fi
+  fi
 
   ## Detect (read-only): 0 = clean, 3 = a share's backing mount changed, 1 = check failure (keep-current guard:
   ## a nonzero nfsd-apply always logs its own fatal reason first).
