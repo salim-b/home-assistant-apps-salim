@@ -6,8 +6,8 @@
 
 - New: the app brings a replugged drive back by itself – it periodically triggers the system's automount for shares
   whose drive has not remounted yet (about every 2.5 minutes at the default poll interval), so recovery no longer waits
-  for Home Assistant's media browsing to access the drive first. A replugged share serves its content again within about
-  three minutes at worst, with nothing else needed.
+  for something else to access the drive first. A replugged share serves its content again within about three minutes at
+  worst.
 
 ## 0.7.10
 

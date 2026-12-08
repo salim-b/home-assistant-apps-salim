@@ -12,10 +12,11 @@ set -euo pipefail
 ##   --boot   create missing share directories (with the configured uid/gid/permissions) – boot-time only
 ##   --check  read-only: replay the recorded baseline against current reality without touching anything
 ##            (exit 3 = changed); no option reads – see the detection comment below
-##   --wake   probe shares whose covering mount is still an automount trigger (an absent media drive): the
-##            probe's path access makes systemd's automount mount the drive. With PATH arguments, probe
-##            exactly those paths unconditionally instead – a diagnostic/test seam that bypasses the
-##            automount-trigger gate (the watcher never passes paths). Not combinable with --boot/--check.
+##   --wake   probe shares whose covering mount is still an automount trigger (the drive behind them is
+##            absent): the probe's path access makes systemd's automount mount the drive. With PATH
+##            arguments, probe exactly those paths unconditionally instead – a diagnostic/test seam that
+##            bypasses the automount-trigger gate (the watcher never passes paths). Not combinable with
+##            --boot/--check.
 ##   --quiet  no narrative/info logs and no expected-transient warnings (per-tick silence); errors always log
 ## Exit codes: 0 = success (mirror state unchanged / nothing woke), 3 = mirror state (would) change (with
 ## --check) or at least one share's automount was triggered (with --wake), 1 = failure.
@@ -171,10 +172,10 @@ if [ "$CHECK" = 1 ]; then
   exit 0
 fi
 
-## Wake path (--wake): trigger the automount of absent shares. HA Core's media source reads /media strictly on
-## demand (no periodic scan – nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)"), so a replugged
-## drive's remount would otherwise wait for the next on-demand access: a plain ls on a trigger-covered source
-## path is the access systemd's automount reacts to, and it blocks until the mount completed or failed. Only
+## Wake path (--wake): trigger the automount of absent shares. Nothing triggers an automount on a schedule –
+## it fires only when something accesses the trigger path (facts: nfs-server/KNOWLEDGE.md §"Automatic mirror
+## refresh (nfsd-watch)") – so without this a replugged drive's remount waits for whatever next accesses the
+## path. A plain ls is such an access, and it blocks until systemd's automount completed or failed. Only
 ## trigger-covered sources probe (mounted drives are never touched – no spindown interference; /share paths
 ## never can be – the host has no automount machinery under /share). Woken paths go to stdout one per line;
 ## exit 3 when at least one woke, 0 when none did. No writes.

@@ -20,8 +20,8 @@ esac
 [ "$INTERVAL" -ge 5 ] || INTERVAL=5
 PENDING_FILE=/var/lib/nfs/nfsd-restart-pending
 ## Automount wake cadence: every WAKE_EVERY-th tick the watcher has nfsd-apply probe the shares whose source
-## is still an automount trigger (an absent media drive) – the probe triggers the drive's mount, so a replug
-## recovers deterministically instead of waiting for HA Core's on-demand media access (facts:
+## is still an automount trigger (its drive is absent) – the probe triggers the drive's mount, so a replug
+## recovers deterministically instead of waiting for something else to access the path first (facts:
 ## nfs-server/KNOWLEDGE.md §"Automatic mirror refresh (nfsd-watch)"). Hardcoded tick count, not an option: it
 ## is an internal recovery policy, not configuration.
 WAKE_EVERY=5
