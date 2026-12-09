@@ -233,14 +233,14 @@ def _check_renovate_config(app_branches: dict[str, str]) -> None:
         )
         return
     branch = branches.pop()
-    if urls and branch not in urls:
+    if urls and urls != {branch}:
         pinned = ", v".join(sorted(urls))
         fail(
             "apk-pins",
             f"renovate.jsonc apk registryUrls pin branch(es) v{pinned} but the Dockerfiles' "
-            f"BUILD_FROM defaults pin v{branch} – apk update PRs would propose stale versions; "
-            'update the registryUrls with the branch bump (root KNOWLEDGE.md §"Base image '
-            'version policy")',
+            f"BUILD_FROM defaults pin v{branch} – apk update PRs would propose wrong-branch "
+            "versions; keep the registryUrls on exactly the Dockerfiles' branch (root "
+            'KNOWLEDGE.md §"Base image version policy")',
         )
 
 
