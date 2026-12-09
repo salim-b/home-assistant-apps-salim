@@ -192,9 +192,15 @@ def _build_branch() -> None:
         apk_pins.build_branch("ARG BUILD_FROM=ghcr.io/home-assistant/base:latest\n")
         is None
     )
+    assert (
+        apk_pins.build_branch(
+            "ARG BUILD_FROM=ghcr.io/home-assistant/base@sha256:" + "a" * 64 + "\n"
+        )
+        is None
+    )
 
 
-@_case("build tag: exact tag with and without digest suffix, no ARG")
+@_case("build tag: tag shapes – exact tag, tag@digest, tagless digest-only ref, no ARG")
 def _build_tag() -> None:
     """The tag part of the BUILD_FROM default, digest suffix stripped; None without an ARG."""
     assert (
@@ -209,6 +215,8 @@ def _build_tag() -> None:
         + "\n"
     )
     assert apk_pins.build_tag(digest_pin) == "3.24-2026.11.1"
+    tagless_pin = "ARG BUILD_FROM=ghcr.io/home-assistant/base@sha256:" + "a" * 64 + "\n"
+    assert apk_pins.build_tag(tagless_pin) is None
     assert apk_pins.build_tag("FROM alpine:3.20\n") is None
 
 
