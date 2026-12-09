@@ -508,8 +508,11 @@ authority for what CI builds; nothing in this repo passes build-args either.
   change = major. minor/patch automerge once CI is green (platformAutomerge); major bumps and digest-only tag repoints
   stay manual under `needs-review` (a repoint is a same-tag rebuild or a compromise – review tells them apart).
   `bumpVersions` bumps each app's `config.yaml` version with the apk rule's bumpType template, so the app's semver
-  mirrors the base update scale. Existing installs receive a base update only by updating the app (the image is baked at
-  build time) – the same release model as the apk pins.
+  mirrors the base update scale. A digest-only repoint still bumps the version (bumpVersions renders `patch` when
+  neither isMajor nor isMinor applies – source-verified 2026-12-09, Renovate `bump-versions.ts`), but the dep-bump
+  workflow records no changelog bullet for it (the tag is unchanged) – the reviewing human writes the changelog entry
+  before merging, or the released version ships with no changelog section. Existing installs receive a base update only
+  by updating the app (the image is baked at build time) – the same release model as the apk pins.
 - **Changelog**: post-merge, the dep-bump workflow's changelog job (label `base_image`) inserts the section via the
   shared `changelog:dep-bump` task, like the apk lane. No nudge analog: a released digest resolves immediately – no
   per-arch index race like apk's.

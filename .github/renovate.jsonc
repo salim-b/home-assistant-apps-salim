@@ -218,7 +218,7 @@
       "automerge": false
     },
     {
-      "description": "Digest-only base-image updates (an exact tag repointed without a new release): a same-tag rebuild is benign, a compromise looks identical in the diff, and green CI cannot certify a repointed tag's integrity – human review is the mitigation, mirroring the tj-actions/changed-files stance. Explicit automerge:false so no broader rule supplies it.",
+      "description": "Digest-only base-image updates (an exact tag repointed without a new release): a same-tag rebuild is benign, a compromise looks identical in the diff, and green CI cannot certify a repointed tag's integrity – human review is the mitigation, mirroring the tj-actions/changed-files stance. The repoint still bumps each app's config.yaml version automatically (bumpVersions renders patch for digest updates), but the dep-bump workflow records no changelog bullet for it (the tag is unchanged) – the reviewing human writes the changelog entry before merging (repository-root KNOWLEDGE.md §\"Base image version policy\"). Explicit automerge:false so no broader rule supplies it.",
       "matchDatasources": [
         "docker"
       ],

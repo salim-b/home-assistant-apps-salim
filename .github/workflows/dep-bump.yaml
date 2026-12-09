@@ -119,6 +119,8 @@ jobs:
                       result.append(
                           {"kind": "apk", "app": app, "pkg": pkg, "old": old, "new": new,
                            "version": None})
+                  # Digest-only repoints (same tag, new digest) are deliberately not recorded: the reviewer
+                  # hand-writes the changelog bullet (root KNOWLEDGE.md §"Base image version policy").
                   old_tag, new_tag = (
                       apk_pins.build_tag(base_text), apk_pins.build_tag(head_text))
                   if old_tag and new_tag and old_tag != new_tag:
