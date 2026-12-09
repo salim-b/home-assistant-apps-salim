@@ -237,7 +237,7 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
 fi
 
 echo "-- reloading app store metadata (rescans /local_apps; that only happens on store reload/boot)"
-ha_retry 180 ssh "${SSH_OPTS[@]}" "$host" 'ha store reload'
+ha_retry 180 ha_store_reload
 
 store_info=$(ssh "${SSH_OPTS[@]}" "$host" "ha apps info $local_slug --raw-json" 2>/dev/null || true)
 if [ "$store_info" = "" ] || ! echo "$store_info" | jq -e '.result == "ok"' >/dev/null 2>&1; then

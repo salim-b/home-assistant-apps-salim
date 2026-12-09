@@ -193,7 +193,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
     ssh "${SSH_OPTS[@]}" "$host" "rm -f '/local_apps/$app/.test-options-original.json'"
     if [ "$(jq -r '.local_apps_dir_existed' "$file")" = "false" ]; then
       ssh "${SSH_OPTS[@]}" "$host" "rm -rf '/local_apps/$app'" || return 1
-      ha_retry 180 ssh "${SSH_OPTS[@]}" "$host" 'ha store reload' || return 1
+      ha_retry 180 ha_store_reload || return 1
     fi
     echo "-- device state restored (nothing of the app remains)"
     return 0
@@ -230,7 +230,7 @@ snapshot_restore() { # snapshot_restore <snapshot-file>: converge the device ont
       && ssh "${SSH_OPTS[@]}" "$host" "test -d '/local_apps/$app'"; then
       echo "-- removing the leftover /local_apps/$app (the snapshot recorded none)"
       ssh "${SSH_OPTS[@]}" "$host" "rm -rf '/local_apps/$app'" || return 1
-      ha_retry 180 ssh "${SSH_OPTS[@]}" "$host" 'ha store reload' || return 1
+      ha_retry 180 ha_store_reload || return 1
     fi
     echo "-- registry copy restored (version $(ha_app_version "$repo_slug"))"
     return 0

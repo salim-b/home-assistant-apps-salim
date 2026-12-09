@@ -217,6 +217,22 @@ and re-applies the snapshotted options/attributes instead (facts: §"Supervisor:
 task semantics: skill `ha-app-device-testing`). Version-sensitive: re-verify against home-assistant/supervisor before
 relying.
 
+## Supervisor: store metadata staleness (reload before version reads)
+
+The store reads (`GET /store/addons`, the whole `ha store` surface) serve the supervisor's cached repository metadata: a
+push to a repository's default branch does not refresh it – `version_latest` only changes on a store reload
+(`ha store reload` → `POST /store/reload`), a supervisor restart, a repository add, or the supervisor's scheduled
+3-hourly reload (`RUN_RELOAD_APPS = 10800` in `supervisor/misc/tasks.py`, ref `main`, checked 2026-12-09). A device that
+has not reloaded since before a release's push therefore keeps reporting the previous version, and device tasks that act
+on the store's latest version must reload first (`ha_store_reload` in `.mise/tasks/lib/ssh-ha.sh` – `deploy:registry`
+does). `POST /store/reload` properties (source: `supervisor/api/store.py` `APIStore.reload` → `sys_store.reload()`, ref
+`main`, checked 2026-12-09): the supervisor holds the response until every repository is fetched, so the ha CLI's 30 s
+API cap (§"Supervisor: ha CLI HTTP client timeouts") can expire first – POST it directly with a controlled curl timeout;
+per-repository fetch failures are logged only and the response still says ok, so success is no proof a specific
+repository refreshed; there is no per-repository reload endpoint (only `repair`, which resets a broken clone). The
+`installed` and `version` fields of the listing are live app-manager state – staleness affects the store-metadata fields
+(`version_latest`) only.
+
 ## Supervisor: install attributes via the REST API
 
 An uninstall resets an app's install attributes; they are readable from `ha apps info` (`boot`, `watchdog`,

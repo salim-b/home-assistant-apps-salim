@@ -91,6 +91,28 @@ ha_app_start() { # ha_app_start <slug>: start the app, tolerating slow startups 
   fi
 }
 
+STORE_RELOAD_TIMEOUT=180
+ha_store_reload() { # ha_store_reload: refresh the store metadata (all repositories) – the supervisor serves
+  # cached repository metadata until an explicit reload, so reads of e.g. version_latest must go through this
+  # first (fact: root KNOWLEDGE.md §"Supervisor: store metadata staleness (reload before version reads)").
+  # POSTs it directly like ha_app_start: the supervisor holds the response until every repository is fetched,
+  # which can exceed the ha CLI's hard 30 s API cap (root KNOWLEDGE.md §"Supervisor: ha CLI HTTP client
+  # timeouts"). NB: repositories that fail to fetch are logged only – an ok response is no proof that a
+  # specific repository refreshed.
+  local result rc
+  result=$(ssh "${SSH_OPTS[@]}" "$host" \
+    "curl -s --max-time ${STORE_RELOAD_TIMEOUT} -H \"Authorization: Bearer \$SUPERVISOR_TOKEN\" \
+      -X POST http://supervisor/store/reload") && rc=0 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "ERROR: the store reload failed or timed out after ${STORE_RELOAD_TIMEOUT}s (curl rc=$rc)" >&2
+    return 1
+  fi
+  if ! echo "$result" | jq -e '.result == "ok"' >/dev/null 2>&1; then
+    printf 'ERROR: the supervisor rejected the store reload: %s\n' "$result" >&2
+    return 1
+  fi
+}
+
 ha_ensure_running() { # ha_ensure_running <slug>: ensure the app runs after an install/update/restart ('ha apps install'
   # never auto-starts; updates/rebuilds only restart when it was running): start it when the state check finds it not
   # running, then verify again. Progress on stderr, final state on stdout (capture-safe); fails with a log hint when

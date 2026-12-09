@@ -37,6 +37,14 @@ wait_supervisor
 
 echo "== switching $app to the registry version on $host =="
 
+# --- refresh the store metadata first --------------------------------------------------------
+# The store endpoints serve cached metadata until an explicit reload – without this, version_latest
+# below trails the repository's latest release and the task installs that older version believing it
+# is the latest (fact: root KNOWLEDGE.md §"Supervisor: store metadata staleness (reload before
+# version reads)").
+echo "-- refreshing the store metadata"
+ha_retry 180 ha_store_reload
+
 # --- derive the repository URL (git remote origin; fallback: config.yaml url:)
 repo_url=$(git remote get-url origin 2>/dev/null || true)
 if [ "$repo_url" != "" ]; then
@@ -76,9 +84,9 @@ store_slug="${repo_slug}_${slug}"
 store_entry=$(echo "$store" | jq -c --arg s "$store_slug" \
   '[.data.addons[] | select(.slug == $s)] | .[0] // empty')
 if [ "$store_entry" = "" ]; then
-  echo "ERROR: the app '${slug}' (expected store slug: $store_slug) is not available in repository $repo_url on $host." >&2
-  echo "       Is the app pushed to the repository's default branch? Refresh the store and re-run:" >&2
-  echo "         ssh $host 'ha store reload'" >&2
+  echo "ERROR: the app '${slug}' (expected store slug: $store_slug) is not available in repository" >&2
+  echo "       $repo_url on $host – even after the store refresh above. Is the app pushed to the" >&2
+  echo "       repository's default branch (that is the only branch the store loads)?" >&2
   exit 1
 fi
 store_version=$(echo "$store_entry" | jq -r '.version_latest')
