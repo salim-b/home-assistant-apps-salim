@@ -17,6 +17,7 @@ server.
   byte-range locks and delegations (details in the [documentation](/config/app/f8b2d53d_nfs-server/documentation)).
 - **Hardened runtime**: Ships a custom [AppArmor](https://apparmor.net/) profile that restricts mounts and capabilities
   to what the server needs.
+- **Extensively tested**: Over 50 unit tests cover the app's runtime code.
 
 ## Limitations
 
