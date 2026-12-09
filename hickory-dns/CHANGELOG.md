@@ -4,9 +4,9 @@
 
 ## 0.3.8
 
-- Internals: no behavior change – the `Dockerfile` pins the base image to an exact upstream version and digest instead
-  of the floating `3.24` branch tag, so rebuilds are reproducible and future base-image updates arrive as deliberate app
-  releases. No configuration change.
+- Internals: no behavior change – the `Dockerfile` pins the base image to the `3.24` branch tag plus its digest: the
+  mutable branch tag tracks the branch's newest point release, the digest fixes the image content, so rebuilds are
+  reproducible and future base-image updates arrive as deliberate app releases. No configuration change.
 
 ## 0.3.7
 

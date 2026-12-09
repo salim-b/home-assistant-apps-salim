@@ -1,7 +1,8 @@
 # https://contributors.home-assistant.io/apps/guides/dockerfile/
-# Base image pinned to an exact version tag + digest; Renovate bumps it (and the app version) as a deliberate
-# release – policy and branch-bump checklist: repository-root KNOWLEDGE.md §"Base image version policy".
-ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:5021aac8a4b7f2a1397e23a9749dfe9f736463ffa471df6b200216c68d530fe6
+# Base image pinned to the bare Alpine branch tag + digest: the branch tag tracks the branch's newest point release
+# (Renovate bumps it and the app version as a deliberate release), the digest is what makes the pin immutable –
+# policy: repository-root KNOWLEDGE.md §"Base image version policy".
+ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24@sha256:5021aac8a4b7f2a1397e23a9749dfe9f736463ffa471df6b200216c68d530fe6
 FROM ${BUILD_FROM}
 
 # Pinned apk versions: the app's runtime logic encodes nfs-utils's interface (exportfs's export-table/fsid semantics
