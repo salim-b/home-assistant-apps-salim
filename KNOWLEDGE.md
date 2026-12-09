@@ -424,24 +424,31 @@ engine (re2 1.27.1 from the pinned Renovate install) against all three `config.y
 styles)/commented/malformed variants; also verified in a trace-level dry-run of the pinned Renovate that the config
 resolves with `isPatch` present in the branch context (note local-platform dry-runs stop before the branch pipeline and
 a personal-token GitHub dry-run skips `renovate[bot]`'s PRs at the PR-cache author filter – the `bumpVersions` execution
-itself is only observable on the hosted app's real run). Only the FIRST match per file is bumped; each pin update
-applies its own bumpVersions pass, so two drifted pins in one app bump that app's version twice – bumpVersions is
-experimental, verify on the first grouped PR. Grouping is per update type (`apk-patch-version-pins` /
-`apk-minor-major-version-pins` branch slugs): split packages built from one APKBUILD share pkgver and pkgrel and drift
-together, so per-package PRs would leave the sibling pin stale in each PR's own tree – its build's `apk add` cannot
-resolve the stale pin and the automerge deadlocks against the sibling PR – while one grouped PR per upstream event
-carries every drifted pin and stays self-consistent (all updates sharing a `groupName` go into one branch/PR; Renovate
-docs, configuration-options: groupName/rebaseWhen, verified 2026-11-12). Residual edge: independent packages pinned in
-one Dockerfile can drift with different update types – the two group branches then both touch that Dockerfile and the
-automerging patch PR stays red until the minor/major PR merges (its build needs the newer sibling pin); the patch group
-then automerges once the minor/major PR lands and the branch conflicts with base (`rebaseWhen: conflicted` – repo-level,
-no behind-base rebasing), so the delay is bounded by the minor/major review. The version-guard workflow still passes on
-the Renovate PR as opened. The hosted app runs no custom post-upgrade commands (facts: §"CI: Renovate post-upgrade
-command execution"), so the changelog entry is filled post-merge by the CI changelog job instead. The rule's
-registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM` default on an Alpine-branch bump
-of the pinned base image (point bumps keep the branch – §"Base image version policy"); the validate:apk-pins task
-derives the branch dynamically and remains the config-independent net. Floating apk packages are skipped
-(`unspecified-version`), as intended.
+itself is only observable on the hosted app's real run). bumpVersions runs once per branch, not once per pin: the
+per-upgrade configs are de-duplicated and compiled once, so two drifted pins in one app bump that app's version once
+(the first grouped apk PR's observed outcome: 0.3.6 → 0.3.7), and the `filePatterns` must cover every upgraded package
+file's directory in one rendered regex – a plain `{{packageFileDir}}` resolves to a single directory per branch and
+would bump only the first app's version in a multi-app grouped PR (every base-image update is one: all apps share the
+pinned dep) – so both bumpVersions entries render the union of the upgraded directories via the `lookupArray`/`distinct`
+handlebars template in `.github/renovate.jsonc` (verified 2026-12-09 by rendering it under the pinned Renovate 45.17.1's
+own `compile()` against the three apps' `config.{yaml,yml}` paths). The bumpType template renders `patch` when neither
+isMajor nor isMinor applies – digest-only updates included, so a repoint's version bumps even though its tag does not
+move. bumpVersions stays experimental – verify the first real multi-app PR's execution on the hosted app. Grouping is
+per update type (`apk-patch-version-pins` / `apk-minor-major-version-pins` branch slugs): split packages built from one
+APKBUILD share pkgver and pkgrel and drift together, so per-package PRs would leave the sibling pin stale in each PR's
+own tree – its build's `apk add` cannot resolve the stale pin and the automerge deadlocks against the sibling PR – while
+one grouped PR per upstream event carries every drifted pin and stays self-consistent (all updates sharing a `groupName`
+go into one branch/PR; Renovate docs, configuration-options: groupName/rebaseWhen, verified 2026-11-12). Residual edge:
+independent packages pinned in one Dockerfile can drift with different update types – the two group branches then both
+touch that Dockerfile and the automerging patch PR stays red until the minor/major PR merges (its build needs the newer
+sibling pin); the patch group then automerges once the minor/major PR lands and the branch conflicts with base
+(`rebaseWhen: conflicted` – repo-level, no behind-base rebasing), so the delay is bounded by the minor/major review. The
+version-guard workflow still passes on the Renovate PR as opened. The hosted app runs no custom post-upgrade commands
+(facts: §"CI: Renovate post-upgrade command execution"), so the changelog entry is filled post-merge by the CI changelog
+job instead. The rule's registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM` default on
+an Alpine-branch bump of the pinned base image (point bumps keep the branch – §"Base image version policy"); the
+validate:apk-pins task derives the branch dynamically and remains the config-independent net. Floating apk packages are
+skipped (`unspecified-version`), as intended.
 
 **Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – one of the repo's
 Renovate fast lanes (base-image updates are the other, §"Base image version policy"), PRs open on the next run at any
