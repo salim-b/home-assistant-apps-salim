@@ -4,9 +4,9 @@ name: Dependency pin bump
 # version policy" and §"Base image version policy"):
 #
 # changelog: a merged renovate[bot] apk_pin or base_image PR gets its templated changelog section(s)
-# inserted post-merge (Renovate automerges patch-class apk bumps and minor/patch base bumps without
-# one). Docs-only CHANGELOG.md commit pushed with the GITHUB_TOKEN – its workflow suppression is
-# intended (no rebuild is needed).
+# inserted post-merge (Renovate automerges patch-class apk bumps and base-image digest repoints
+# without one; a repoint's bullet names the resolved point release). Docs-only CHANGELOG.md commit
+# pushed with the GITHUB_TOKEN – its workflow suppression is intended (no rebuild is needed).
 #
 # nudge (apk pins only): Alpine repushes land per-arch asynchronously, so an early bump PR
 # legitimately stays red until every arch index serves the new pin (the PR build's apk add fails on
@@ -79,13 +79,16 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 <<'PY'
+          import base_release
+          import http.client
           import json
           import os
           import re
           import sys
 
           # The shared modules under .github/scripts: apk_pins is the single pin parser (canary
-          # fixtures: mise run validate:apk-pin-parser), gh_api the single GitHub REST client.
+          # fixtures: mise run validate:apk-pin-parser), gh_api the single GitHub REST client,
+          # base_release the ghcr digest-to-release-tag lookup for base records.
           sys.path.insert(0, ".github/scripts")
           import apk_pins
           from gh_api import GhApi
@@ -119,13 +122,32 @@ jobs:
                       result.append(
                           {"kind": "apk", "app": app, "pkg": pkg, "old": old, "new": new,
                            "version": None})
-                  # Digest-only repoints (same tag, new digest) are deliberately not recorded: the reviewer
-                  # hand-writes the changelog bullet (root KNOWLEDGE.md §"Base image version policy").
+                  # Branch-tag digest repoints ARE the point-release lane (they automerge; no
+                  # reviewer hand-writes the bullet any more): resolve the repoint to the dated
+                  # release tags it moves between so the changelog names the release, falling back
+                  # to digest short forms when the registry lookup fails.
                   old_tag, new_tag = (
                       apk_pins.build_tag(base_text), apk_pins.build_tag(head_text))
+                  old_digest, new_digest = (
+                      apk_pins.build_digest(base_text), apk_pins.build_digest(head_text))
                   if old_tag and new_tag and old_tag != new_tag:
                       result.append(
                           {"kind": "base", "app": app, "old": old_tag, "new": new_tag,
+                           "version": None})
+                  elif (
+                      old_tag and new_tag and old_digest and new_digest
+                      and old_digest != new_digest
+                  ):
+                      try:
+                          releases = base_release.resolve_point_release(
+                              old_tag, [old_digest, new_digest])
+                      except (OSError, http.client.HTTPException) as err:
+                          print(f"::warning::release lookup failed ({err}) – digest short forms")
+                          releases = {}
+                      result.append(
+                          {"kind": "base", "app": app,
+                           "old": releases.get(old_digest, base_release.short(old_digest)),
+                           "new": releases.get(new_digest, base_release.short(new_digest)),
                            "version": None})
               elif path.endswith("/config.yaml") or path.endswith("/config.yml"):
                   app = re.sub(r"/config\.ya?ml$", "", path)

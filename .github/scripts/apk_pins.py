@@ -85,6 +85,19 @@ def build_branch(dockerfile_text: str) -> str | None:
     return match.group(1) if match else None
 
 
+def build_digest(dockerfile_text: str) -> str | None:
+    """The Dockerfile's BUILD_FROM default digest (`sha256:…`), None without a digest or an ARG.
+
+    Independent of the ref's tag part – a digest-only ref still carries the digest that pins its
+    content, so the dep-bump base records' digest comparison survives every tag shape.
+    """
+    match = re.search(r"(?m)^ARG BUILD_FROM=(\S+)", dockerfile_text)
+    if not match:
+        return None
+    parts = match.group(1).split("@", 1)
+    return parts[1] if len(parts) == 2 else None
+
+
 def app_arches(config_text: str) -> list[str]:
     """HA arch list from a config.yaml text (block or flow form), [] when absent or unreadable.
 

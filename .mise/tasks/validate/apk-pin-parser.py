@@ -41,6 +41,11 @@ PIN_REGEX_FRAGMENT = r"[\w.+-]"
 # both jobs import the client from there (this file carries it too, but is not scanned).
 GH_API_FRAGMENT = "def api_list"
 
+# Distinctive fragment of the ghcr digest-to-release-tag lookup – dedupe canary: it lives only in
+# base_release.py and the changelog job imports the module (this file carries it too, but is not
+# scanned).
+BASE_RELEASE_FRAGMENT = "def resolve_point_release"
+
 _CASES: list[tuple[str, Callable[[], None]]] = []
 
 
@@ -200,7 +205,9 @@ def _build_branch() -> None:
     )
 
 
-@_case("build tag: tag shapes – exact tag, tag@digest, tagless digest-only ref, no ARG")
+@_case(
+    "build tag: tag shapes – exact tag, tag@digest, bare branch tag, tagless digest-only ref, no ARG"
+)
 def _build_tag() -> None:
     """The tag part of the BUILD_FROM default, digest suffix stripped; None without an ARG."""
     assert (
@@ -215,9 +222,32 @@ def _build_tag() -> None:
         + "\n"
     )
     assert apk_pins.build_tag(digest_pin) == "3.24-2026.11.1"
+    bare_tag_pin = (
+        "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24@sha256:" + "a" * 64 + "\n"
+    )
+    assert apk_pins.build_tag(bare_tag_pin) == "3.24"
     tagless_pin = "ARG BUILD_FROM=ghcr.io/home-assistant/base@sha256:" + "a" * 64 + "\n"
     assert apk_pins.build_tag(tagless_pin) is None
     assert apk_pins.build_tag("FROM alpine:3.20\n") is None
+
+
+@_case("build digest: tag@digest, digest-only ref, tag only, no ARG")
+def _build_digest() -> None:
+    """The digest part of the BUILD_FROM default, independent of the tag part."""
+    digest_hex = "sha256:" + "a" * 64
+    digest_pin = (
+        "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:"
+        + "a" * 64
+        + "\n"
+    )
+    tagless_pin = "ARG BUILD_FROM=ghcr.io/home-assistant/base@sha256:" + "a" * 64 + "\n"
+    assert apk_pins.build_digest(digest_pin) == digest_hex
+    assert apk_pins.build_digest(tagless_pin) == digest_hex
+    assert (
+        apk_pins.build_digest("ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24\n")
+        is None
+    )
+    assert apk_pins.build_digest("FROM alpine:3.20\n") is None
 
 
 @_case("arches: block and flow forms, trailing newline optional, absent list")
@@ -294,7 +324,8 @@ def _wiring() -> None:
     """Triplication canary: nothing duplicated survives outside the shared modules.
 
     The pin regex appears in no consumer and every consumer imports apk_pins; the GitHub API
-    plumbing lives only in gh_api.py and both jobs import GhApi from there.
+    plumbing lives only in gh_api.py and both jobs import GhApi from there; the ghcr digest-to-
+    release-tag lookup lives only in base_release.py and the changelog job imports the module.
     """
     task, workflow, lib, gh_lib = (
         TASK.read_text(),
@@ -317,6 +348,16 @@ def _wiring() -> None:
     assert GH_API_FRAGMENT in gh_lib, "GitHub API plumbing missing from gh_api.py"
     assert workflow.count("from gh_api import GhApi") >= 2, (
         "a dep-bump job does not use the shared GitHub API client"
+    )
+    base_lib = (ROOT / ".github" / "scripts" / "base_release.py").read_text()
+    assert BASE_RELEASE_FRAGMENT not in workflow, (
+        "inline ghcr release lookup in the dep-bump workflow"
+    )
+    assert BASE_RELEASE_FRAGMENT in base_lib, (
+        "ghcr release lookup missing from base_release.py"
+    )
+    assert workflow.count("import base_release") == 1, (
+        "the changelog job does not use the shared ghcr release lookup"
     )
 
 
