@@ -74,7 +74,8 @@ log** a persistent per-drive record – both field descriptions in the options U
   device-mapper devices attributed to them; NVMe, SD/eMMC and loop devices are never touched, and NVMe drives cannot be
   managed.
 - **Do not run SMART-polling tools alongside** (smartmontools and apps built on it): their polling keeps waking drives
-  and their activities are invisible to hd-idle. The same caveat may apply to other kinds of disk monitoring tools.
+  and their activities are invisible to hd-idle – the same applies to any tool that regularly polls a drive, whatever it
+  polls for.
 - **Spin-up wear**: frequent spin-down/spin-up cycles stress the spindle motor and bearings; keep idle times
   conservative (hd-idle's default is 10 minutes) – the **Idle time** field description's tip has the manufacturers'
   guidance.
