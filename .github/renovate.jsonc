@@ -216,7 +216,7 @@
       "automerge": false
     },
     {
-      "description": "The ghcr-image managers' updates – the dockerfile manager's (base-image ARG defaults plus the apk pins the apk rules above handle) and the devcontainer manager's (the devcontainer image) – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor holds these updates pending forever over green required checks – observed on the devcontainer v6 PR #84 (pending stability check that never ages out, fixed by this override 2026-12-09). The apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every dockerfile bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image major bumps keep human review while digest repoints automerge like the apk patch lane (the base-image rules above); devcontainer bumps stay manual regardless (no automerge rule matches the manager).",
+      "description": "The ghcr-image managers' updates (dockerfile and devcontainer) are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor holds these updates pending forever over green required checks – observed on the devcontainer v6 PR #84 (pending stability check that never ages out, fixed by this override 2026-12-09). The apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every dockerfile bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and every manual lane keeps its needs-review rule.",
       "matchManagers": [
         "dockerfile",
         "devcontainer"
@@ -256,7 +256,7 @@
       ]
     },
     {
-      "description": "mise [tools] pins (mise manager; registry-backed: github/aqua/npm/core backends; weekly cadence via the schedule-strip rule): Renovate updates the pinned version and runs `mise lock` in safe mode so mise.lock stays in sync; the CI check job (hk lint gate + validate) validates the bumped toolset before merge.",
+      "description": "mise [tools] pins (mise manager; weekly cadence via the schedule-strip rule): Renovate updates the pinned version and runs `mise lock` in safe mode so mise.lock stays in sync; the CI check job (hk lint gate + validate) validates the bumped toolset before merge.",
       "matchManagers": [
         "mise"
       ],
@@ -277,7 +277,7 @@
       ]
     },
     {
-      "description": "Supervisor schema pin: automerged once CI is green – the Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). Scoped by package: as a manager-wide custom.regex rule it would set this automerge and label for every other custom.regex dep too (hk majors, gh-actions-lock, the entire-plugin pins).",
+      "description": "Supervisor schema pin: automerged once CI is green – the Renovate PR body lists the upstream changelog for an audit trail. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"). Scoped by package: as a manager-wide custom.regex rule it would set this automerge and label for every other custom.regex dep too.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -290,7 +290,7 @@
       "automerge": true
     },
     {
-      "description": "Automerge minor and patch mise [tools] bumps once CI is green: the PR's check job runs the lint gate plus validate:apps on the toolset it installs, so green certifies the eagerly-installed tools against the repo exactly as they will run after merge – a release that newly fires rules fails the bump PR's own gate instead of landing, and later PRs run the same gate, so nothing slips through post-merge. mise-action's bare install skips lazy-declared tools (copilot, go, the go:-backend agent, vendir) – their bumps ride on the install's lockfile gate (mise-action adds --locked when a lockfile is present, so a mise.toml/mise.lock desync fails the check) rather than on tool execution. Majors keep human review: they can redefine semantics the config was verified against (hk's hk.pkl contract, renovate config flags, runtime majors like node/python/go).",
+      "description": "Automerge minor and patch mise [tools] bumps once CI is green: the PR's check job runs the lint gate plus validate:apps on the toolset it installs, so green certifies the eagerly-installed tools against the repo exactly as they will run after merge – a release that newly fires rules fails the bump PR's own gate instead of landing, and later PRs run the same gate, so nothing slips through post-merge. mise-action's bare install skips lazy-declared tools – their bumps ride on the install's lockfile gate (mise-action adds --locked when a lockfile is present, so a mise.toml/mise.lock desync fails the check) rather than on tool execution. Majors keep human review – they can redefine semantics the config was verified against (the majors rule below).",
       "matchManagers": [
         "mise"
       ],
@@ -314,7 +314,7 @@
       "automerge": false
     },
     {
-      "description": "Automerge minor and patch hk bumps for the mise-custom pair: Renovate folds mise.toml, mise.lock and hk.pkl into one branch anyway, and the check job runs hk itself – a green PR certifies the bumped hk plus the desync invariant (mise install --locked). Majors keep human review – hk majors may redefine the hk.pkl step contract this repo's lint gate is built on.",
+      "description": "Automerge minor and patch hk bumps for the mise-custom pair: Renovate folds mise.toml, mise.lock and hk.pkl into one branch anyway, and the check job runs hk itself – a green PR certifies the bumped hk plus the desync invariant (mise install --locked). Majors keep human review (the majors rule below).",
       "matchManagers": [
         "custom.regex"
       ],
@@ -380,7 +380,7 @@
       "automerge": false
     },
     {
-      "description": "Automerge minor and patch updates of the pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub pinned action the PR-path workflows execute (lint, dep-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on the repo-wide 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – its build-path actions keep human review (see below). The lockfile (.github/workflows/actions.lock) pins the commit every tag resolves to, so a tag repointed without a release cannot change what runs – the scheduled lockfile-drift workflow surfaces it instead. Majors keep human review (runtime switches such as node20 → node24 ride major bumps). Everything else stays manual too: tj-actions/changed-files (see its rule), and the build-path actions home-assistant/builder and nick-fields/retry – these do run in PR CI whenever a PR touches build files (the full build matrix, minus publishing), but they execute with id-token: write and packages: write on the publish path and every one of their bumps triggers the whole multi-arch build matrix; privilege blast radius plus cost warrant human review.",
+      "description": "Automerge minor and patch updates of the pinned actions that need no human review beyond the release-age gate: GitHub's own actions (the {/,}** glob covers subpath actions like actions/cache/save too) and jdx/mise-action, the one non-GitHub pinned action the PR-path workflows execute (lint, dep-bump, action-bump-review) – green CI runs these exact action versions, so the bump is exercised before merge. Both gate on the repo-wide 3-day minimum release age (a dependency cooldown) instead of an AI supply-chain review: the minified dist bundles are unreviewable in the compare API's diff, so the AI verdict would systematically fail closed – blocking automerge without adding signal – while not bumping well-maintained popular actions is the higher risk, and the cooldown provides the discovery window that matters at this scale. The actions org is owned and staff-maintained by GitHub – a verified org (checked via the GitHub API, 2026-11-16); mise-action rides the same gate on popularity and unreviewability, not org trust. The review workflow excludes these slugs from AI review to match. Keep the package list in sync when PR-path workflows gain pinned actions outside GitHub's actions org; home-assistant/** is absent on purpose – its build-path actions keep human review (see below). The lockfile (.github/workflows/actions.lock) pins the commit every tag resolves to, so a tag repointed without a release cannot change what runs – the scheduled lockfile-drift workflow surfaces it instead. Majors and every other manual lane in this manager keep human review via their own rules below.",
       "matchManagers": [
         "github-actions"
       ],
@@ -422,7 +422,7 @@
       "automerge": false
     },
     {
-      "description": "The build-path and org-external actions outside the minor/patch automerge rule keep human review at every update type: home-assistant/{/,}** (the find-addons/info helpers feed the PR-path lint and the multi-arch build path; home-assistant/builder executes with id-token: write and packages: write on the publish path) and nick-fields/retry (wraps the multi-arch build) – privilege blast radius plus cost warrant human review (rationale: the automerge rule above, which keeps home-assistant/** absent on purpose). The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
+      "description": "The actions outside the minor/patch automerge rule's package list keep human review at every update type (home-assistant/** is absent from that rule on purpose). The build-path ones execute with id-token: write and packages: write on the publish path, and every one of their bumps triggers the whole multi-arch build matrix – privilege blast radius plus cost warrant human review. The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
       "matchManagers": [
         "github-actions"
       ],
