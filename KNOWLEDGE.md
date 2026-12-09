@@ -502,7 +502,7 @@ build-args either.
 
 - **Tag landscape** (ghcr.io/home-assistant/base, verified 2026-12-09): every branch carries a bare tag (`3.24`) that
   upstream repoints to the branch's newest point release (digest-identical to the newest dated tag in all four branches
-  at verification time), dated point-release tags (`3.24-2026.12.0`) that persist once published, `latest`, and
+  at verification time), dated point-release tags (`3.24-2026.11.1`) that persist once published, `latest`, and
   registry-internal digester tags (`sha256-…`). The bare tag is mutable by design – the digest is what makes the pin
   immutable.
 - **Why the digest**: a tag is conventionally immutable but nothing enforces it; the digest turns a repoint into a

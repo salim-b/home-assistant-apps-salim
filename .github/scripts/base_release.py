@@ -3,7 +3,7 @@
 
 The dep-bump changelog job uses it to name a base-image digest repoint after the point release it
 carries: a Renovate digest-only PR shows digest short forms only, but the registry persists the
-dated tags (`3.24-2026.12.0`) beside the repointed bare branch tag, so a digest resolves to the
+dated tags (`3.24-2026.11.1`) beside the repointed bare branch tag, so a digest resolves to the
 release that carried it by comparing manifest digests (tag landscape: root KNOWLEDGE.md §"Base
 image version policy"). Anonymous pull-token flow, stdlib only; one token and one tags listing per
 resolution call.
