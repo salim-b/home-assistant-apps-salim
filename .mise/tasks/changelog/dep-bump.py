@@ -84,8 +84,9 @@ def bullet(kind: str, pkg: str, old: str, new: str) -> str:
 def _unwrapped_bullets(body: list[str]) -> set[str]:
     """Unwrapped bullet texts of a changelog section body (continuation lines re-joined).
 
-    A fmt-wrapped bullet's continuation lines are indented; the unwrap re-joins each bullet with
-    single spaces so presence checks compare against the unwrapped bullet() output.
+    A fmt-wrapped bullet's continuation lines are indented (panache's 2-space list style); the
+    unwrap re-joins only those, so unindented section prose never pollutes the presence check
+    against the unwrapped bullet() output.
     """
     bullets: list[str] = []
     for line in body:
@@ -94,7 +95,7 @@ def _unwrapped_bullets(body: list[str]) -> set[str]:
             continue
         if line.startswith("- "):
             bullets.append(line.rstrip())
-        elif bullets:
+        elif bullets and line[:1].isspace():
             bullets[-1] += f" {stripped}"
     return set(bullets)
 
