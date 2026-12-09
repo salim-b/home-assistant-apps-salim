@@ -269,7 +269,7 @@ jobs:
       pull-requests: read
       contents: read
     concurrency:
-      group: apk-bump-nudge
+      group: dep-bump-nudge
       cancel-in-progress: false
     steps:
       - name: Check out the repository (the step below imports the shared pin parser from it)
@@ -294,7 +294,7 @@ jobs:
           import apk_pins
           from gh_api import GhApi
 
-          gh = GhApi("apk-bump-nudge")
+          gh = GhApi("dep-bump-nudge")
           DRY_RUN = os.environ.get("DRY_RUN", "").lower() in ("1", "true")
           MAX_NUDGES_PER_PR = 3  # cap github-actions[bot] rebase comments per PR
           RENOVATE_BOT_USER_ID = 29139614  # renovate[bot]

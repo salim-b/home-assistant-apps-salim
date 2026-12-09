@@ -190,7 +190,7 @@ Non-idempotent requests (`GhApi.post`) stay single-shot; device/supervisor calls
   with `ZIZMOR_NO_ONLINE_AUDITS=1`). Online results depend on remote state: a once-green run can go red when, e.g., a
   security advisory lands for a pinned action – that is signal; re-run or fix forward. zizmor caches API responses
   (~/.cache/zizmor), so a local run shortly after another can reuse them. A finding that must stay (a checkout whose
-  later step pushes, e.g. apk-bump's changelog job) carries an inline `# zizmor: ignore[<audit-id>]` comment stating the
+  later step pushes, e.g. dep-bump's changelog job) carries an inline `# zizmor: ignore[<audit-id>]` comment stating the
   reason.
 - Local `uses:` references use GitHub's self-repository syntax (`$/.github/workflows/…`), not `./`: `$/` resolves the
   reference from the running commit by construction, so it needs no pin (zizmor `self-repository` audit; needs runner
