@@ -79,7 +79,6 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           python3 <<'PY'
-          import base_release
           import http.client
           import json
           import os
@@ -91,6 +90,7 @@ jobs:
           # base_release the ghcr digest-to-release-tag lookup for base records.
           sys.path.insert(0, ".github/scripts")
           import apk_pins
+          import base_release
           from gh_api import GhApi
 
           gh = GhApi("dep-bump-changelog")

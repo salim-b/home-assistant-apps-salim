@@ -326,6 +326,7 @@ def _wiring() -> None:
     The pin regex appears in no consumer and every consumer imports apk_pins; the GitHub API
     plumbing lives only in gh_api.py and both jobs import GhApi from there; the ghcr digest-to-
     release-tag lookup lives only in base_release.py and the changelog job imports the module.
+    Every shared import must also follow the sys.path insert that makes it importable.
     """
     task, workflow, lib, gh_lib = (
         TASK.read_text(),
@@ -359,6 +360,14 @@ def _wiring() -> None:
     assert workflow.count("import base_release") == 1, (
         "the changelog job does not use the shared ghcr release lookup"
     )
+    for module in (
+        "import apk_pins",
+        "import base_release",
+        "from gh_api import GhApi",
+    ):
+        assert workflow.index('sys.path.insert(0, ".github/scripts")') < workflow.index(
+            module
+        ), f"{module} runs before the sys.path insert that makes it importable"
 
 
 def main() -> int:
