@@ -248,11 +248,23 @@ jobs:
             exit 0
           fi
 
-          # merge races with Renovate's own merges are possible: rebase before pushing
-          git fetch origin main
-          git rebase origin/main
-          # GITHUB_TOKEN push: workflow suppression intended (docs-only; see the workflow header)
-          git push origin HEAD:main
+          # merge races with Renovate's own merges are possible: rebase before pushing, and
+          # retry – a merge landing between the rebase and the push would fail the job and
+          # lose the changelog (the changelog path is gated on the pull_request event, so a
+          # failed run cannot be replayed via workflow_dispatch).
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            # GITHUB_TOKEN push: workflow suppression intended (docs-only; see the workflow header)
+            if git push origin HEAD:main; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::changelog push failed after 3 attempts – merge race persisted"
+              exit 1
+            fi
+            sleep 5
+          done
 
   nudge:
     name: Rebase ready apk pin PRs
