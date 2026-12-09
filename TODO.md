@@ -161,3 +161,9 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   directory or above it, so the shim only still serves such sessions; goose, Codex, Cursor and friends read `AGENTS.md`
   natively regardless. Nothing in the repository references `CLAUDE.md` (verified 2026-11-14). If such legacy sessions
   ever matter again, a one-line `@AGENTS.md` `CLAUDE.md` import is the Windows-safe replacement.
+
+- Verify `bumpVersions`' multi-app execution on the first real dependency-pin PR (a grouped apk PR or a base-image PR):
+  the feature is experimental and its `filePatterns` template was verified by simulation only – rendered under the
+  pinned Renovate's own `compile()` against the three apps' `config.{yaml,yml}` paths; execution is observable only on
+  the hosted Renovate app (root `KNOWLEDGE.md`, apk package version policy). Failure mode to watch: a missing version
+  bump in some app's `config.yaml` (red `version-guard` on the PR).
