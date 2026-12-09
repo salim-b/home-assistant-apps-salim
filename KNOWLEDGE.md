@@ -739,10 +739,12 @@ itself.
   including the stability check – pass. Digest- and pin-typed updates are exempt by design (`minimumReleaseAge` never
   applies to them); the only digest-shaped class here is a repointed base-image tag – human-reviewed, never automerged
   (§"Base image version policy"); version bumps carry their new digest along, so no separate pin-typed class occurs.
-- The dockerfile manager (base-image ARG defaults, apk pins) overrides the floor to `0 days`: rationale in
-  renovate.jsonc's dockerfile rule description – in short, ghcr.io reports no release timestamps and the apk
-  datasource's support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending
-  indefinitely, while the multi-arch build and human review gate them instead.
+- The ghcr-image managers (dockerfile: base-image ARG defaults + apk pins; devcontainer: the devcontainer image)
+  override the floor to `0 days`: rationale in renovate.jsonc's floor rule – in short, ghcr.io reports no release
+  timestamps and the apk datasource's support is only partial, so under `timestamp-required` a nonzero floor holds these
+  updates pending indefinitely over green required checks (observed: devcontainer v6 PR #84, fixed 2026-12-09), while
+  the multi-arch build and human review gate the dockerfile manager's updates and the devcontainer manager stays manual
+  regardless.
 
 ## CI: Renovate package-rule matching
 
@@ -773,7 +775,9 @@ The `devcontainer` manager covers `.devcontainer.json`'s `image` pin (`ghcr.io/h
 (`-supervisor` 1–5, `-addons` 1–3, `-apps` 3–5); docker versioning reads the leading integer as the major, so a
 successor tag like `6-apps` is a major bump, while the sha-suffixed rolling tags (`apps-<sha>`) and the bare floating
 tags are not versions and yield nothing (verified 2026-12-03 in Renovate 45.3.0's docker versioning and against the GHCR
-tag list). No automerge rule matches the manager, so its bumps stay manual in the weekly strip.
+tag list). No automerge rule matches the manager, so its bumps stay manual in the weekly strip, and they ride the ghcr
+release-age exemption (the floor rule matching dockerfile + devcontainer) – without it a ghcr update's stability check
+pends forever over green required checks (the v6 PR #84 case, fixed 2026-12-09).
 
 ## CI: GitHub Actions workflow lockfiles
 

@@ -12,7 +12,8 @@
   "enabledManagers": [
     // devcontainer covers .devcontainer.json's image pin (ghcr.io/home-assistant/devcontainer:5-apps); the
     // mise:latest feature is unversioned and stays unmanaged. No automerge rule matches the manager, so its
-    // bumps stay manual in the weekly strip. Facts: root KNOWLEDGE.md §"CI: Renovate devcontainer manager".
+    // bumps stay manual in the weekly strip and ride the ghcr release-age exemption (the floor rule below).
+    // Facts: root KNOWLEDGE.md §"CI: Renovate devcontainer manager".
     "custom.regex",
     "devcontainer",
     "dockerfile",
@@ -225,9 +226,10 @@
       "automerge": false
     },
     {
-      "description": "Dockerfile-manager updates – base-image ARG defaults plus the apk pins the apk rules above handle – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor would hold base-image bumps pending forever and no PR would ever open; the apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image major bumps and digest-only tag repoints keep human review (the base-image rules above).",
+      "description": "The ghcr-image managers' updates – the dockerfile manager's (base-image ARG defaults plus the apk pins the apk rules above handle) and the devcontainer manager's (the devcontainer image) – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor holds these updates pending forever over green required checks – observed on the devcontainer v6 PR #84 (pending stability check that never ages out, fixed by this override 2026-12-09). The apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every dockerfile bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image major bumps and digest-only tag repoints keep human review (the base-image rules above); devcontainer bumps stay manual regardless (no automerge rule matches the manager).",
       "matchManagers": [
-        "dockerfile"
+        "dockerfile",
+        "devcontainer"
       ],
       "minimumReleaseAge": "0 days"
     },
