@@ -150,7 +150,8 @@ fi
 # store, skipping the registry-metadata DNS path that fails on devices whose resolver answers are
 # source-mismatched for container clients (root KNOWLEDGE.md §"Supervisor: DNS resolution chain
 # (CoreDNS)"). Digests are resolved HERE, where DNS works; refs that cannot be resolved keep their
-# tag form. ghcr.io only – Docker Hub is banned from app Dockerfiles.
+# tag form. Exact-version pins carrying a digest (`…:tag@sha256:…`) are fetched BY digest – still no
+# tag resolution. ghcr.io only – Docker Hub is banned from app Dockerfiles.
 bf_path="/local_apps/$app/Dockerfile"
 bf_content=$(ssh "${SSH_OPTS[@]}" "$host" "cat '$bf_path' 2>/dev/null") || bf_content=""
 bf_arch=$(ssh "${SSH_OPTS[@]}" "$host" 'uname -m' 2>/dev/null) || bf_arch=""
@@ -178,7 +179,7 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
   bf_new=$bf_content
   while IFS= read -r bf_from; do
     [ "$bf_from" != "" ] || continue
-    case "$bf_from" in *@sha256:* | scratch) continue ;; esac
+    case "$bf_from" in scratch) continue ;; esac
     bf_ref=$bf_from
     # \${ matches a literal Dockerfile "${VAR}" placeholder here, not an expansion (SC2016 false positive)
     # shellcheck disable=SC2016
@@ -192,11 +193,22 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
       *) continue ;;
     esac
     [ "${bf_ref%%/*}" = "ghcr.io" ] || continue
-    bf_repo_path=${bf_ref#*/}
-    case "$bf_repo_path" in
+    # An exact-version pin carries its digest (`…:tag@sha256:…`) – remember it and fetch by digest,
+    # so the tag is never resolved.
+    case "$bf_ref" in
+      *@sha256:*)
+        bf_ref_path=${bf_ref%%@*}
+        bf_pin_digest=${bf_ref##*@}
+        ;;
+      *)
+        bf_ref_path=$bf_ref
+        bf_pin_digest=""
+        ;;
+    esac
+    case "$bf_ref_path" in
       *:*)
-        bf_repo=${bf_repo_path%:*}
-        bf_tag=${bf_repo_path##*:}
+        bf_repo=${bf_ref_path%:*}
+        bf_tag=${bf_ref_path##*:}
         ;;
       *) continue ;;
     esac
@@ -208,7 +220,7 @@ if [ "$bf_content" != "" ] && [ "$bf_docker_arch" != "" ]; then
       if curl -fsSL -o "$bf_body" -D "$bf_headers" \
         -H "Authorization: Bearer $bf_token" \
         -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
-        "https://ghcr.io/v2/${bf_repo}/manifests/${bf_tag}"; then
+        "https://ghcr.io/v2/${bf_repo}/manifests/${bf_pin_digest:-$bf_tag}"; then
         if jq -e 'has("manifests")' "$bf_body" >/dev/null 2>&1; then
           if [ "$bf_variant" = "" ]; then
             bf_digest=$(jq -r --arg arch "$bf_docker_arch" '.manifests[] | select(.platform.architecture == $arch) | .digest' "$bf_body" | head -1)

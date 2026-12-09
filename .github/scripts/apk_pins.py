@@ -2,7 +2,7 @@
 """Shared apk-pin parsing for the apk-pin tooling – the single pin parser.
 
 Consumers: the validate:apk-pins task (`.mise/tasks/validate/apk-pins.py`) and both jobs of the
-apk-bump workflow (`.github/workflows/apk-bump.yaml`). The `pkg=version` regex plus the apk-add
+dep-bump workflow (`.github/workflows/dep-bump.yaml`). The `pkg=version` regex plus the apk-add
 backslash-continuation state machine exist only here; canary fixtures lock the behavior
 (`mise run validate:apk-pin-parser`). Index/arch facts: root KNOWLEDGE.md §"apk package version
 policy".

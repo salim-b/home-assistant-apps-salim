@@ -490,9 +490,9 @@ update it). Since Supervisor 2026.04.0 the builder passes no `BUILD_FROM` (same 
 authority for what CI builds; nothing in this repo passes build-args either.
 
 - **Why the digest**: an exact tag is conventionally immutable but nothing enforces it; the digest turns a repoint into
-  a visible, human-reviewed PR instead of silent content drift. `deploy:local` keeps the ref content-addressed in the
-  device copy either way – its FROM pinning skips `@sha256:` refs because the on-device invariant is "no tag
-  resolution", which a tag+digest ref already satisfies (§"Supervisor: DNS resolution chain (CoreDNS)").
+  a visible, human-reviewed PR instead of silent content drift. `deploy:local` re-pins the device copy's FROM refs to
+  the device-arch manifest digest either way – tag+digest refs are fetched BY digest, preserving the on-device build's
+  no-registry-round-trip invariant (§"Supervisor: DNS resolution chain (CoreDNS)").
 - **Renovate tracks it** (dockerfile manager, docker datasource; base packageRule in `.github/renovate.jsonc`):
   `versionCompatibility` + `pep440` versioning (the official apps' scheme) make the exact tag's date part the comparable
   version and restrict candidates to the pinned Alpine branch's tags – other branch tags (`3.25-…`) and `latest` never

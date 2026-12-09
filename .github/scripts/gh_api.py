@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Shared GitHub REST client for the apk-bump workflow jobs' heredoc scripts.
+"""Shared GitHub REST client for the dep-bump workflow jobs' heredoc scripts.
 
-Both jobs of `.github/workflows/apk-bump.yaml` talk to the GitHub API – PR/file reads in both, the
+Both jobs of `.github/workflows/dep-bump.yaml` talk to the GitHub API – PR/file reads in both, the
 rebase-comment post in the nudge job – and this module is their single copy of the request plumbing
 (the same dedupe rationale as the pin parser, `apk_pins.py`). Heredoc scripts import it via a
 runtime sys.path insert of `.github/scripts`, like `apk_pins`.

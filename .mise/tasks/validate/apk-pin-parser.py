@@ -296,19 +296,19 @@ def _wiring() -> None:
     )
     assert PIN_REGEX_FRAGMENT not in task, "inline pin regex in the apk-pins task"
     assert PIN_REGEX_FRAGMENT not in workflow, (
-        "inline pin regex in the apk-bump workflow"
+        "inline pin regex in the dep-bump workflow"
     )
     assert PIN_REGEX_FRAGMENT in lib, "pin regex fragment missing from apk_pins.py"
     assert "import apk_pins" in task, "apk-pins task does not import apk_pins"
     assert workflow.count("import apk_pins") >= 2, (
-        "an apk-bump job does not import apk_pins"
+        "a dep-bump job does not import apk_pins"
     )
     assert GH_API_FRAGMENT not in workflow, (
-        "inline GitHub API helpers in the apk-bump workflow"
+        "inline GitHub API helpers in the dep-bump workflow"
     )
     assert GH_API_FRAGMENT in gh_lib, "GitHub API plumbing missing from gh_api.py"
     assert workflow.count("from gh_api import GhApi") >= 2, (
-        "an apk-bump job does not use the shared GitHub API client"
+        "a dep-bump job does not use the shared GitHub API client"
     )
 
 

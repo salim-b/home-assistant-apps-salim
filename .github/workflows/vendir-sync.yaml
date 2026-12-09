@@ -9,7 +9,7 @@ name: Vendir sync
 # PR is opened or updated – the branch is force-pushed on every refresh, so the PR rolls until merged.
 # No drift means no PR; workflow_dispatch is safe for manual verification runs.
 #
-# Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, apk-bump 01:30,
+# Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, dep-bump 01:30,
 # publish-reconcile 03:15).
 
 on:
