@@ -447,8 +447,10 @@ version-guard workflow still passes on the Renovate PR as opened. The hosted app
 (facts: §"CI: Renovate post-upgrade command execution"), so the changelog entry is filled post-merge by the CI changelog
 job instead. The rule's registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM` default on
 an Alpine-branch bump of the pinned base image (point bumps keep the branch – §"Base image version policy"); the
-validate:apk-pins task derives the branch dynamically and remains the config-independent net. Floating apk packages are
-skipped (`unspecified-version`), as intended.
+validate:apk-pins task derives the branch dynamically and remains the config-independent net, and it also cross-checks
+the config's own branch pins – the `versionCompatibility` regex and the apk registryUrls – against the Dockerfiles'
+BUILD_FROM defaults (a forgotten regex bump matches no tag and stops base updates silently; added 2026-12-09). Floating
+apk packages are skipped (`unspecified-version`), as intended.
 
 **Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – one of the repo's
 Renovate fast lanes (base-image updates are the other, §"Base image version policy"), PRs open on the next run at any
@@ -520,7 +522,9 @@ authority for what CI builds; nothing in this repo passes build-args either.
   `versionCompatibility` regex `3\.24` → `3\.25`; apk rule registryUrls branch `v3.24` → `v3.25`; app versions and
   changelogs by hand. The validate:apk-pins drift alarm derives the branch from the BUILD_FROM default dynamically
   (`apk_pins.build_branch` strips the exact-tag date suffix and the digest) and cross-checks the apk pins against the
-  new branch – pins that don't resolve there are repointed by the apk fast lane.
+  new branch – pins that don't resolve there are repointed by the apk fast lane. The alarm also cross-checks the
+  config's branch pins (the `versionCompatibility` regex, the apk registryUrls) against the Dockerfiles' BUILD_FROM
+  defaults.
 - Cadence observed 2026-12: nine 3.24 point releases between 2026-06 and 2026-11 (~1–2 per month).
 
 ## HA base image: shell gotchas

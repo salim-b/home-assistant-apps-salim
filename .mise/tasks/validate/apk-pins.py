@@ -8,14 +8,20 @@
 
 Drift = guided release (policy + why: root KNOWLEDGE.md §"apk package version policy"); CI runs
 this task only on main pushes and the daily cron, never in the PR gate. Parsing and index/arch
-semantics are the shared apk_pins module (canary fixtures: mise run validate:apk-pin-parser).
+semantics are the shared apk_pins module (canary fixtures: mise run validate:apk-pin-parser). The
+task also cross-checks the Alpine branch the Renovate config pins (`versionCompatibility` regex,
+apk registryUrls) against the Dockerfiles' BUILD_FROM defaults – the Alpine-branch-bump checklist's
+config-side edits, which fail silently when forgotten (root KNOWLEDGE.md §"Base image version
+policy").
 """
 
 from __future__ import annotations
 
 import http.client
+import json
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.request
@@ -140,8 +146,122 @@ def _apkindex_maps(branch: str, arch: str) -> dict[str, str] | None:
     return result
 
 
+def _strip_jsonc_comments(text: str) -> str:
+    """The JSONC text with // and /* */ comments removed, string contents preserved.
+
+    A scanner state machine: inside a string it tracks escapes and the closing quote, so the `//`
+    in `https://` URLs and comment-lookalikes in descriptions survive; a `/*` block comment is
+    dropped through its closing `*/` (unterminated input drops the remainder). text is the raw
+    `.github/renovate.jsonc` content; the result is plain JSON for json.loads.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    in_string = False
+    escaped = False
+    while i < n:
+        ch = text[i]
+        if in_string:
+            out.append(ch)
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_string = False
+            i += 1
+        elif ch == '"':
+            in_string = True
+            out.append(ch)
+            i += 1
+        elif ch == "/" and i + 1 < n and text[i + 1] == "/":
+            i = text.find("\n", i)
+            if i == -1:
+                break
+        elif ch == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            i = n if end == -1 else end + 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _config_branches(config_text: str) -> tuple[set[str], set[str]]:
+    """The Alpine branches pinned in the Renovate config: (versionCompatibility, registryUrls).
+
+    config_text is the raw `.github/renovate.jsonc` content. Both sets are the Alpine-branch-bump
+    checklist's config-side edits; empty when absent (only presence-and-mismatch is checked –
+    removing a key is a redesign, not drift).
+    """
+    config = json.loads(_strip_jsonc_comments(config_text))
+    compat: set[str] = set()
+    urls: set[str] = set()
+    for rule in config.get("packageRules", []):
+        # The value is a regex whose head carries the branch (`^3\\.24-…` in the file, `^3\.24-…`
+        # unescaped): strip the backslashes so the digit.dot.digit head matches.
+        value = rule.get("versionCompatibility", "")
+        match = re.match(r"\^?(\d+\.\d+)", value.replace("\\", ""))
+        if match:
+            compat.add(match.group(1))
+        for url in rule.get("registryUrls", []):
+            match = re.search(r"[?&]branch=v(\d+\.\d+)", url)
+            if match:
+                urls.add(match.group(1))
+    return compat, urls
+
+
+def _check_renovate_config(app_branches: dict[str, str]) -> None:
+    """Cross-check the Renovate config's pinned Alpine branches against the Dockerfiles'.
+
+    app_branches maps app dir to BUILD_FROM branch. A stale config-side branch pin fails silently:
+    a versionCompatibility regex left on the old branch matches no tag, so base updates stop with
+    no error at all (stale apk registryUrls at least break the next apk PR's build) – the daily cron
+    is the net for exactly such silent failures.
+    """
+    if not app_branches:
+        return
+    config_path = ROOT / ".github" / "renovate.jsonc"
+    if not config_path.is_file():
+        fail(
+            "apk-pins",
+            f"{config_path} is missing – cannot cross-check the pinned Alpine branches",
+        )
+        return
+    compat, urls = _config_branches(config_path.read_text())
+    branches = set(app_branches.values())
+    if len(branches) > 1:
+        listing = ", ".join(
+            f"{app}: v{branch}" for app, branch in sorted(app_branches.items())
+        )
+        fail(
+            "apk-pins",
+            f"apps sit on different Alpine branches ({listing}) – the Renovate config pins one "
+            "branch for all of them; reconcile the Dockerfiles or split the config",
+        )
+        return
+    branch = branches.pop()
+    if compat and branch not in compat:
+        pinned = ", v".join(sorted(compat))
+        fail(
+            "apk-pins",
+            f"renovate.jsonc versionCompatibility pins branch(es) v{pinned} but the Dockerfiles' "
+            f"BUILD_FROM defaults pin v{branch} – the regex matches no tag and base updates stop "
+            'silently; update the regex with the branch bump (root KNOWLEDGE.md §"Base image '
+            'version policy")',
+        )
+    if urls and branch not in urls:
+        pinned = ", v".join(sorted(urls))
+        fail(
+            "apk-pins",
+            f"renovate.jsonc apk registryUrls pin branch(es) v{pinned} but the Dockerfiles' "
+            f"BUILD_FROM defaults pin v{branch} – apk update PRs would propose stale versions; "
+            "update the registryUrls with the branch bump",
+        )
+
+
 def main() -> int:
     """Check every app's pinned apk versions against the Alpine indexes; exits nonzero on drift."""
+    app_branches: dict[str, str] = {}
     for app in find_apps():
         dockerfile = ROOT / app / "Dockerfile"
         if not dockerfile.is_file():
@@ -150,6 +270,7 @@ def main() -> int:
         branch = apk_pins.build_branch(text)
         if not branch:
             continue
+        app_branches[app] = branch
         config = ROOT / app / "config.yaml"
         if not config.is_file():
             config = ROOT / app / "config.yml"
@@ -181,6 +302,8 @@ def main() -> int:
                         f"pinned apk {pkg}={pin} differs from the Alpine "
                         f"v{branch} {arch} index ({ver})",
                     )
+
+    _check_renovate_config(app_branches)
 
     if drifts or problems:
         if drifts:
