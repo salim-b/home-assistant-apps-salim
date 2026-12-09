@@ -34,7 +34,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
   output = "keep-order"
 
 [tasks.fmt]
-  description = "Auto-format the repository's Markdown (Panache), TOML (Tombi), Python (Ruff), YAML (Ryl) and Dockerfiles (dockerfmt)"
+  description = "Auto-format the repository's Markdown (**Panache**), TOML (**Tombi**), Python (**Ruff**), YAML (**Ryl**) and Dockerfiles (**dockerfmt**)"
   run = [
     "panache format .",
     "tombi format .",
@@ -45,7 +45,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
   ]
 
 [tasks.install-git-hooks]
-  description = "Install hk git hooks user-wide via `~/.gitconfig` (needs Git 2.54+)"
+  description = "Install **hk** git hooks user-wide via `~/.gitconfig` (needs Git 2.54+)"
   run = """
 need=2.54
 have=$(git --version | sed 's/^git version //;s/ .*$//')
@@ -62,7 +62,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
 """
 
 [tasks.lint]
-  description = "Lint all tracked files via hk (same checks as the pre-commit hook)"
+  description = "Lint all tracked files via **hk** (same checks as the pre-commit hook)"
   run = "hk check --all --no-fail-fast"
   output = "interleave"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the ha-blog-apps-review recipe's apps enum against the repository's actual app directories (drift alarm)"
+#MISE description="Check the **ha-blog-apps-review** recipe's `apps` enum against the repository's actual app directories (drift alarm)"
 # Apps-enum drift alarm (contract: root KNOWLEDGE.md §"CI: HA contributors blog watch").
 
 set -euo pipefail

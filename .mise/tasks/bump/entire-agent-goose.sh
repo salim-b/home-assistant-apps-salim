@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Bump the entire-agent-goose pin to the latest upstream commit touching agents/entire-agent-goose (mise.toml pseudo-version + mise.lock)"
+#MISE description="Bump the **entire-agent-goose** pin to the latest upstream commit touching `agents/entire-agent-goose` (`mise.toml` pseudo-version + `mise.lock`)"
 #USAGE arg "[commit]" help="Target commit SHA (full or any prefix); defaults to the latest upstream commit touching agents/entire-agent-goose"
 #USAGE flag "--dry-run" help="Print the planned changes without writing files"
 

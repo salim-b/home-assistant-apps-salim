@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Check the entire-agent-goose commit pseudo-version pin against the latest upstream commit touching agents/entire-agent-goose (drift alarm)"
+#MISE description="Check the **entire-agent-goose** commit pseudo-version pin against the latest upstream commit touching `agents/entire-agent-goose` (drift alarm)"
 # CI runs this task only on main pushes and the daily cron, never in the PR gate (mirrors validate:apk-pins):
 # the upstream publishing state is not the PR's.
 

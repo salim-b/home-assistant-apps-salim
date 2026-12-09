@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Guarded entire-brain distillation: distills ONLY derivably-pending sessions (one pinned per-session run each, failed sessions retried twice), then hands the new-fact delta to the brain-dedup goose recipe for hygiene, and finalizes with 'refresh delta'. Never runs a bare/cached-blind distill: with a cold distill cache that would re-extract already-curated sessions (the duplicate-flood trap)."
+#MISE description="Guarded **entire-brain** distillation: distills ONLY derivably-pending sessions (one pinned per-session run each, failed sessions retried twice), then hands the new-fact delta to the **brain-dedup** goose recipe for hygiene, and finalizes with `refresh delta`. Never runs a bare/cached-blind distill: with a cold distill cache that would re-extract already-curated sessions (the duplicate-flood trap)."
 #USAGE flag "--dry-run" help="Pre-flight only: CLI distill totals, derived pending set, cross-checks – no distill, no backup, no spend"
 #USAGE flag "--session <session>" help="Distill only this session id (deliberate one-off, same pinned invocation), then still run the delta snapshot + dedup recipe + finalize over the result"
 

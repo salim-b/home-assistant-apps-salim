@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Make the entire plugins (graph, investigate, run, brain) match the mise.toml [vars] pins: no-op at pin, first-install at the pin, and a brain version change over an existing store pauses background work and backs up the store before the swap (in spirit of https://docs.entire.com/guides/brain/upgrade). Never touches repo files – run entire:setup-plugins afterwards to refresh the generated agent instruction files. Facts: root KNOWLEDGE.md §'Entire: plugin management'."
+#MISE description="Make the entire plugins (**graph**, **investigate**, **run**, **brain**) match the `mise.toml` `[vars]` pins: no-op at pin, first-install at the pin, and a brain version change over an existing store pauses background work and backs up the store before the swap (in spirit of https://docs.entire.com/guides/brain/upgrade). Never touches repo files – run `entire:setup-plugins` afterwards to refresh the generated agent instruction files. Facts: root `KNOWLEDGE.md` §'Entire: plugin management'."
 #USAGE flag "--dry-run" help="Print the planned actions without installing, pausing or backing up"
 
 set -euo pipefail

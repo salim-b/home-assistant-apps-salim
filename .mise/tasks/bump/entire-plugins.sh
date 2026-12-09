@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Bump entire-plugin pins in mise.toml [vars] to explicit versions or the latest stable release (manual local bumps; the Renovate custom managers own the usual weekly cadence). Afterwards run entire:install-plugins and entire:setup-plugins."
+#MISE description="Bump entire-plugin pins in `mise.toml` `[vars]` to explicit versions or the latest stable release (manual local bumps; the Renovate custom managers own the usual weekly cadence). Afterwards run `entire:install-plugins` and `entire:setup-plugins`."
 #USAGE arg "[plugin]" help="Plugin to bump: graph, brain, investigate or run (empty = all four)"
 #USAGE arg "[version]" help="Target release tag, e.g. v0.7.0 (v prefix tolerated). Defaults to the latest stable GitHub release per plugin."
 #USAGE flag "--dry-run" help="Print the planned changes without writing files"

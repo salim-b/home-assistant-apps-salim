@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # fmt: off
-#MISE description="Canary fixtures locking the shared apk pin parser's behavior (apk_pins module)"
+#MISE description="Canary fixtures locking the shared apk pin parser's behavior (`apk_pins` module)"
 # fmt: on
 
 """validate:apk-pin-parser: canary fixtures for the shared apk pin parser (.github/scripts/apk_pins.py).
