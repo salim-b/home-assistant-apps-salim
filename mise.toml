@@ -4,12 +4,6 @@
 
 min_version = "2026.10.4"  # task `secrets` grants (below) – older mise rejects them
 
-[settings]
-  experimental = true  # enables mise secrets ([secrets.fnox] below)
-
-# fnox as the secrets source (fnox.toml) – docs: README §"Secrets".
-[secrets.fnox]
-
 [env]
   DOCKER_BUILDKIT = "1"
   # hk env knobs (whys: .agents/skills/ha-app-tooling, "Lint gate").
@@ -25,6 +19,12 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
   # hides user-level model providers; upstream ask: TODO.md), so distill workers reach the
   # user's provider instead of the built-in OpenAI fallback.
   _.path = [ ".mise/shims" ]
+
+# fnox as the secrets source (fnox.toml) – docs: README §"Secrets".
+[secrets.fnox]
+
+[settings]
+  experimental = true  # enables mise secrets (`[secrets.fnox]` above)
 
 # Task docs: https://mise.jdx.dev/tasks/ – file tasks live in `.mise/tasks/`
 [tasks.check]
@@ -64,32 +64,6 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   description = "Lint all tracked files via hk (same checks as the pre-commit hook)"
   run = "hk check --all --no-fail-fast"
   output = "interleave"
-
-# Auto-run `hk fix` on files changed since the last prompt (mise-activated shells only; skipped when git
-# rewrote files from commits). hk's step selection (hk.pkl) decides which fix steps apply to each file –
-# keep the patterns in sync with hk.pkl's fix-step globs (whys: .agents/skills/ha-app-tooling, "Lint gate").
-[[watch_files]]
-  patterns = [
-    "**/*.md",
-    "**/*.markdown",
-    "**/*.toml",
-    "**/*.py",
-    "**/*.yml",
-    "**/*.yaml",
-    "**/*.sh",
-    "**/*.bash",
-    "**/*.mksh",
-    "**/*.bats",
-    "**/*.zsh",
-    "**/shims/*",
-    "**/Dockerfile",
-    "**/cont-init.d/*",
-    "**/s6-overlay/scripts/*",
-    "**/s6-rc.d/*/run",
-    "**/s6-rc.d/*/finish",
-    "**/rootfs/usr/bin/*",
-  ]
-  run = '[ -n "$MISE_WATCH_FILES_GIT_REWRITTEN" ] || { IFS=:; hk fix $MISE_WATCH_FILES_MODIFIED; }'
 
 [tools]
   copilot = { version = "v1.0.121", lazy = true }
@@ -173,3 +147,29 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   entire_graph_version = "v0.6.0"
   entire_investigate_version = "v0.1.0"
   entire_run_version = "v0.1.0"
+
+# Auto-run `hk fix` on files changed since the last prompt (mise-activated shells only; skipped when git
+# rewrote files from commits). hk's step selection (hk.pkl) decides which fix steps apply to each file –
+# keep the patterns in sync with hk.pkl's fix-step globs (whys: .agents/skills/ha-app-tooling, "Lint gate").
+[[watch_files]]
+  patterns = [
+    "**/*.md",
+    "**/*.markdown",
+    "**/*.toml",
+    "**/*.py",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.sh",
+    "**/*.bash",
+    "**/*.mksh",
+    "**/*.bats",
+    "**/*.zsh",
+    "**/shims/*",
+    "**/Dockerfile",
+    "**/cont-init.d/*",
+    "**/s6-overlay/scripts/*",
+    "**/s6-rc.d/*/run",
+    "**/s6-rc.d/*/finish",
+    "**/rootfs/usr/bin/*",
+  ]
+  run = '[ -n "$MISE_WATCH_FILES_GIT_REWRITTEN" ] || { IFS=:; hk fix $MISE_WATCH_FILES_MODIFIED; }'
