@@ -114,7 +114,7 @@ jobs:
                   head_text = gh.contents(path, HEAD_SHA)
                   for pkg, pair in apk_pins.pin_changes(base_text, head_text).items():
                       new, old = pair.get("new"), pair.get("old")
-                      if not old or not new or old == new:
+                      if not old or not new:
                           continue
                       result.append(
                           {"kind": "apk", "app": app, "pkg": pkg, "old": old, "new": new,
@@ -176,14 +176,9 @@ jobs:
             old=$(jq -r '.old // empty' <<<"$bump")
             new=$(jq -r .new <<<"$bump")
             version=$(jq -r '.version // empty' <<<"$bump")
-            if [ -z "$version" ] || [ -z "$old" ]; then
-              echo "::warning::PR #${PR_NUMBER}: no version bump and/or old pin found for app '${app}'" \
+            if [ -z "$version" ]; then
+              echo "::warning::PR #${PR_NUMBER}: no version bump found for app '${app}'" \
                 "– no changelog section for the ${kind} pin"
-              continue
-            fi
-            if [ "$old" = "$new" ]; then
-              echo "::warning::PR #${PR_NUMBER}: tag-unchanged (${old}) digest-only change for app" \
-                "'${app}' – no changelog section"
               continue
             fi
             if [ "$kind" = apk ]; then
@@ -245,7 +240,7 @@ jobs:
             git commit -F "$RUNNER_TEMP/commitmsg"
             committed=1
           done < <(jq -c '
-            [.[] | select(.version != null and .old != null and .old != .new)]
+            [.[] | select(.version != null)]
             | group_by(.app) | .[]' <<<"${BUMPS_JSON}")
 
           if [ "$committed" -eq 0 ]; then
