@@ -19,8 +19,9 @@ runs share the same code path. Idempotent: the `## <version>` section is inserte
 heading is absent, and a bullet already recorded under an existing section is not duplicated –
 several pins of one app can share one version (split packages drift together; a record that arrives
 after its section exists is appended as an additional bullet). Bullets are end-user phrased (versions
-in code spans) and greedy-wrapped at the repository's Markdown width (panache, 120 chars) so
-`mise run fmt` right after the insertion is a no-op and the dry-run output matches the committed form.
+in code spans) and written unwrapped – `mise run fmt` right after the insertion (the workflow's next
+step) reflows them to the repository's Markdown width; the presence check re-joins wrapped
+continuation lines, so re-runs stay idempotent.
 """
 
 from __future__ import annotations
@@ -31,9 +32,6 @@ import re
 import sys
 
 ROOT = pathlib.Path(os.environ.get("MISE_PROJECT_ROOT", "."))
-
-WIDTH = 120  # panache's reflow width (panache.toml)
-CONTINUATION_INDENT = "  "  # Markdown list-item continuation indent
 
 KINDS = ("apk", "base")
 
@@ -70,28 +68,6 @@ def _flag(name: str) -> bool:
     return os.environ.get(env, "").lower() in ("true", "1") or f"--{name}" in sys.argv
 
 
-def wrap_bullet(text: str) -> list[str]:
-    """Greedy word wrap at WIDTH with a CONTINUATION_INDENT continuation.
-
-    The emitted bullet is already in panache's reflowed form (`mise run fmt`
-    after the insertion does not rewrite it).
-    """
-    words = text.split()
-    lines: list[str] = []
-    current = ""
-    for word in words:
-        candidate = f"{current} {word}" if current else word
-        indent = CONTINUATION_INDENT if lines else ""
-        if len(indent + candidate) > WIDTH and current:
-            lines.append(indent + current)
-            current = word
-        else:
-            current = candidate
-    if current:
-        lines.append((CONTINUATION_INDENT if lines else "") + current)
-    return lines
-
-
 def bullet(kind: str, pkg: str, old: str, new: str) -> str:
     """The changelog bullet for one dependency pin bump."""
     if kind == "apk":
@@ -108,8 +84,8 @@ def bullet(kind: str, pkg: str, old: str, new: str) -> str:
 def _unwrapped_bullets(body: list[str]) -> set[str]:
     """Unwrapped bullet texts of a changelog section body (continuation lines re-joined).
 
-    A wrapped bullet's continuation lines carry CONTINUATION_INDENT; the unwrap re-joins each bullet
-    with single spaces so presence checks compare against the unwrapped bullet() output.
+    A fmt-wrapped bullet's continuation lines are indented; the unwrap re-joins each bullet with
+    single spaces so presence checks compare against the unwrapped bullet() output.
     """
     bullets: list[str] = []
     for line in body:
@@ -165,7 +141,6 @@ def main() -> int:
     heading = f"## {version}"
     heading_re = re.compile(rf"^## {re.escape(version)}(?:\s|$)")
     bullet_text = bullet(kind, pkg, old, new)
-    bullet_lines = wrap_bullet(bullet_text)
     detail = (
         f"{kind} pin {old} -> {new}" if kind == "apk" else f"base image {old} -> {new}"
     )
@@ -186,7 +161,7 @@ def main() -> int:
         rest = lines[anchor + 1 :]
         while rest and not rest[0].strip():
             rest.pop(0)
-        section = ["", heading, "", *bullet_lines, ""]
+        section = ["", heading, "", bullet_text, ""]
         new_lines = lines[: anchor + 1] + section + rest
         done, plan = (
             f"inserted '{heading}' section",
@@ -204,10 +179,10 @@ def main() -> int:
             return 0
         last = max((idx for idx, line in enumerate(body) if line.strip()), default=-1)
         insert_at = start + 1 + last + 1
-        new_lines = lines[:insert_at] + bullet_lines + lines[insert_at:]
+        new_lines = lines[:insert_at] + [bullet_text] + lines[insert_at:]
         done = f"appended bullet to '{heading}' section"
         plan = f"would append a bullet to '{heading}' section"
-        preview = "\n".join(bullet_lines)
+        preview = bullet_text
 
     if dry_run:
         print(f"changelog:dep-bump: [{app}] {plan} ({detail}):")
