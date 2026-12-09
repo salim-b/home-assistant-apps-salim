@@ -75,6 +75,11 @@ def _digest(token: str, tag: str) -> str | None:
         return None
 
 
+def _dated_key(tag: str) -> tuple[int, ...]:
+    """The parsed (year, month, hotfix) of a dated tag – numeric, so hotfix 10 sorts after 9."""
+    return tuple(int(part) for part in tag.split("-", 1)[1].split("."))
+
+
 def resolve_point_release(branch: str, digests: list[str]) -> dict[str, str]:
     """Map each resolvable digest to the newest dated point-release tag that carries it.
 
@@ -90,6 +95,7 @@ def resolve_point_release(branch: str, digests: list[str]) -> dict[str, str]:
             for tag in _tags(token)
             if re.fullmatch(rf"{re.escape(branch)}-\d+\.\d+\.\d+", tag)
         ),
+        key=_dated_key,
         reverse=True,
     )
     result: dict[str, str] = {}

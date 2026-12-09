@@ -518,11 +518,11 @@ build-args either.
   registryUrls stay on the old branch.
 - **Update classes**: point release (digest repoint) = patch app-version bump (`bumpVersions` renders `patch` for digest
   updates – source-verified 2026-12-09, Renovate `bump-versions.ts`), automerged once CI is green (platformAutomerge;
-  §"CI: Branch protection and platform-native automerge") – the same trust class as the automerged apk patch pins, whose
-  version information comes from the dl-cdn index the same way: upstream's release pipeline is the trust root either
-  way. A branch bump = major, human review under `needs-review` (breaking userspace, s6-overlay or bashio potential the
-  green build cannot certify). Existing installs receive a base update only by updating the app (the image is baked at
-  build time) – the same release model as the apk pins.
+  §"CI: Branch protection and platform-native automerge") – the same trust class as the automerged apk patch pins
+  (upstream's release pipeline is the trust root either way: the dl-cdn index for apk, the branch tag's repoint for the
+  base image). A branch bump = major, human review under `needs-review` (breaking userspace, s6-overlay or bashio
+  potential the green build cannot certify). Existing installs receive a base update only by updating the app (the image
+  is baked at build time) – the same release model as the apk pins.
 - **Changelog**: post-merge, the dep-bump workflow's changelog job (label `base_image`) inserts the section via the
   shared `changelog:dep-bump` task, like the apk lane. A digest repoint's bullet names the point release: the job
   resolves the old and new digests to their dated release tags through the registry (`.github/scripts/base_release.py`;

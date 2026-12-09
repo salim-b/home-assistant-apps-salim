@@ -150,7 +150,7 @@ fi
 # store, skipping the registry-metadata DNS path that fails on devices whose resolver answers are
 # source-mismatched for container clients (root KNOWLEDGE.md §"Supervisor: DNS resolution chain
 # (CoreDNS)"). Digests are resolved HERE, where DNS works; refs that cannot be resolved keep their
-# tag form. Exact-version pins carrying a digest (`…:tag@sha256:…`) are fetched BY digest – still no
+# tag form. Tag pins carrying a digest (`…:tag@sha256:…`) are fetched BY digest – still no
 # tag resolution. ghcr.io only – Docker Hub is banned from app Dockerfiles.
 bf_path="/local_apps/$app/Dockerfile"
 bf_content=$(ssh "${SSH_OPTS[@]}" "$host" "cat '$bf_path' 2>/dev/null") || bf_content=""
