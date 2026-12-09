@@ -166,4 +166,6 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   the feature is experimental and its `filePatterns` template was verified by simulation only – rendered under the
   pinned Renovate's own `compile()` against the three apps' `config.{yaml,yml}` paths; execution is observable only on
   the hosted Renovate app (root `KNOWLEDGE.md`, apk package version policy). Failure mode to watch: a missing version
-  bump in some app's `config.yaml` (red `version-guard` on the PR).
+  bump in some app's `config.yaml` (red `version-guard` on the PR). A base-image PR additionally first-exercises the
+  changelog job's digest-repoint records and their ghcr release-name resolution (`base_release.py`; a failed lookup
+  degrades to digest short forms in the bullet, a `::warning::` in the job log).

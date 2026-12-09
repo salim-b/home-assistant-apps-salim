@@ -448,9 +448,9 @@ post-upgrade commands (facts: §"CI: Renovate post-upgrade command execution"), 
 post-merge by the CI changelog job instead. The rule's registryUrls branch value must be updated together with the
 Dockerfile's `BUILD_FROM` default on an Alpine-branch bump of the pinned base image (point bumps keep the branch –
 §"Base image version policy"); the validate:apk-pins task derives the branch dynamically and remains the
-config-independent net, and it also cross-checks the config's own branch pins – the `versionCompatibility` regex and the
-apk registryUrls – against the Dockerfiles' BUILD_FROM defaults (a forgotten regex bump matches no tag and stops base
-updates silently; added 2026-12-09). Floating apk packages are skipped (`unspecified-version`), as intended.
+config-independent net, and it also cross-checks the apk rule's registryUrls branch pins against the Dockerfiles'
+BUILD_FROM defaults and guards the BUILD_FROM tag shape (a dated tag stops base-image updates silently; §"Base image
+version policy"). Floating apk packages are skipped (`unspecified-version`), as intended.
 
 **Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – one of the repo's
 Renovate fast lanes (base-image updates are the other, §"Base image version policy"), PRs open on the next run at any
@@ -491,39 +491,52 @@ Version-sensitive gotchas:
 
 ## Base image version policy
 
-The apps pin the HA base image to an exact version tag plus digest in the `BUILD_FROM` default
-(`ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:…`), the official apps' practice (home-assistant/app-\*, verified
-2026-12-09) and one step past the contributors guide's minimum ([Dockerfile
+The apps pin the HA base image to the bare Alpine branch tag plus digest in the `BUILD_FROM` default
+(`ghcr.io/home-assistant/base:3.24@sha256:…`) – one step past the contributors guide's minimum ([Dockerfile
 guide](https://contributors.home-assistant.io/apps/guides/dockerfile/), verified 2026-12-09: pin a version, let Renovate
-update it). Since Supervisor 2026.04.0 the builder passes no `BUILD_FROM` (same guide) – the ARG default is the only
-authority for what CI builds; nothing in this repo passes build-args either.
+update it). The official apps pin dated tags instead (`3.24-2026.11.1`, home-assistant/app-\*, verified 2026-12-09); the
+bare branch tag is this repo's deliberate divergence – the branch number is the tracked version, so an Alpine branch
+bump surfaces as a regular Renovate major PR instead of a manual edit. Since Supervisor 2026.04.0 the builder passes no
+`BUILD_FROM` (same guide) – the ARG default is the only authority for what CI builds; nothing in this repo passes
+build-args either.
 
-- **Why the digest**: an exact tag is conventionally immutable but nothing enforces it; the digest turns a repoint into
-  a visible, human-reviewed PR instead of silent content drift. `deploy:local` re-pins the device copy's FROM refs to
-  the device-arch manifest digest either way – tag+digest refs are fetched BY digest, preserving the on-device build's
+- **Tag landscape** (ghcr.io/home-assistant/base, verified 2026-12-09): every branch carries a bare tag (`3.24`) that
+  upstream repoints to the branch's newest point release (digest-identical to the newest dated tag in all four branches
+  at verification time), dated point-release tags (`3.24-2026.12.0`) that persist once published, `latest`, and
+  registry-internal digester tags (`sha256-…`). The bare tag is mutable by design – the digest is what makes the pin
+  immutable.
+- **Why the digest**: a tag is conventionally immutable but nothing enforces it; the digest turns a repoint into a
+  visible PR instead of silent content drift. `deploy:local` re-pins the device copy's FROM refs to the device-arch
+  manifest digest either way – tag+digest refs are fetched BY digest, preserving the on-device build's
   no-registry-round-trip invariant (§"Supervisor: DNS resolution chain (CoreDNS)").
-- **Renovate tracks it** (dockerfile manager, docker datasource; base packageRule in `.github/renovate.jsonc`):
-  `versionCompatibility` + `pep440` versioning (the official apps' scheme) make the exact tag's date part the comparable
-  version and restrict candidates to the pinned Alpine branch's tags – other branch tags (`3.25-…`) and `latest` never
-  propose updates. Renovate updates tag and digest together when a newer point release exists.
-- **Update classes** (pep440 on the date part): month change (2026.10→2026.11) = minor, hotfix digit = patch, year
-  change = major. minor/patch automerge once CI is green (platformAutomerge); major bumps and digest-only tag repoints
-  stay manual under `needs-review` (a repoint is a same-tag rebuild or a compromise – review tells them apart).
-  `bumpVersions` bumps each app's `config.yaml` version with the apk rule's bumpType template, so the app's semver
-  mirrors the base update scale. A digest-only repoint still bumps the version (bumpVersions renders `patch` when
-  neither isMajor nor isMinor applies – source-verified 2026-12-09, Renovate `bump-versions.ts`), but the dep-bump
-  workflow records no changelog bullet for it (the tag is unchanged) – the reviewing human writes the changelog entry
-  before merging, or the released version ships with no changelog section. Existing installs receive a base update only
-  by updating the app (the image is baked at build time) – the same release model as the apk pins.
+- **Renovate tracking** (dockerfile manager, docker datasource; base packageRule in `.github/renovate.jsonc`): the regex
+  versioning `^3\.(?<major>\d+)$` makes the branch number the comparable version (source-verified 2026-12-09, Renovate
+  45.17.1: lookup filters candidates by `isVersion`, `update-type.ts` classifies by comparing the `getMajor` numbers):
+  dated tags, `latest` and digester tags are not versions and never propose updates; a point release arrives as a
+  digest-only update of the bare tag; an Alpine branch bump arrives as a major update PR (`3.24` → `3.25`). pep440 on
+  the bare tags would be wrong instead: `3.24` → `3.25` parses as a minor there and would automerge while the apk rule's
+  registryUrls stay on the old branch.
+- **Update classes**: point release (digest repoint) = patch app-version bump (`bumpVersions` renders `patch` for digest
+  updates – source-verified 2026-12-09, Renovate `bump-versions.ts`), automerged once CI is green (platformAutomerge;
+  §"CI: Branch protection and platform-native automerge") – the same trust class as the automerged apk patch pins, whose
+  version information comes from the dl-cdn index the same way: upstream's release pipeline is the trust root either
+  way. A branch bump = major, human review under `needs-review` (breaking userspace, s6-overlay or bashio potential the
+  green build cannot certify). Existing installs receive a base update only by updating the app (the image is baked at
+  build time) – the same release model as the apk pins.
 - **Changelog**: post-merge, the dep-bump workflow's changelog job (label `base_image`) inserts the section via the
-  shared `changelog:dep-bump` task, like the apk lane. No nudge analog: a released digest resolves immediately – no
-  per-arch index race like apk's.
-- **Alpine branch bump checklist** (manual, rare): BUILD_FROM tag+digest → the new branch's latest release;
-  `versionCompatibility` regex `3\.24` → `3\.25`; apk rule registryUrls branch `v3.24` → `v3.25`; app versions and
-  changelogs by hand. The validate:apk-pins drift alarm derives the branch from the BUILD_FROM default dynamically
-  (`apk_pins.build_branch` strips the exact-tag date suffix and the digest) and cross-checks the apk pins against the
-  new branch – pins that don't resolve there are repointed by the apk fast lane; the alarm cross-checks the config's
-  branch pins too (§"apk package version policy").
+  shared `changelog:dep-bump` task, like the apk lane. A digest repoint's bullet names the point release: the job
+  resolves the old and new digests to their dated release tags through the registry (`.github/scripts/base_release.py`;
+  a Renovate digest-only PR shows digest short forms only), falling back to digest short forms when the registry lookup
+  fails. No nudge analog: a released digest resolves immediately – no per-arch index race like apk's.
+- **Alpine branch bump checklist** (rare, reviewer of the major PR): update the apk rule's registryUrls branch (`v3.24`
+  → `v3.25`) in the PR before merge – apk update PRs would otherwise propose stale versions; app versions and changelogs
+  are handled by the PR itself (`bumpVersions` renders major). The validate:apk-pins alarm derives the branch from the
+  BUILD_FROM default dynamically (`apk_pins.build_branch` strips the digest) and cross-checks the apk pins against the
+  new branch – pins that don't resolve there are repointed by the apk fast lane (§"apk package version policy").
+- **Silent-failure net**: a BUILD_FROM default that is not the bare branch tag (a dated tag, `latest`, a digest-only
+  ref) fails the regex versioning's `isVersion` check and stops base-image updates with no error at all; the
+  registryUrls cross-check cannot see same-branch drift. The validate:apk-pins alarm fails on exactly that shape (tag ≠
+  bare branch, or no branch derivable) and on the registryUrls cross-check.
 - Cadence observed 2026-12: nine 3.24 point releases between 2026-06 and 2026-11 (~1–2 per month).
 
 ## HA base image: shell gotchas
@@ -754,7 +767,7 @@ itself.
   `applyMinimumReleaseAgeToDigestUpdate`; only an unversioned ref's `pinDigest` skips it) – with ghcr.io reporting no
   release timestamps they would pend exactly like version updates, so it is the floor override below, not an exemption,
   that keeps these updates out of the soak. The classes that occur here: base-image tag repoints (digest-only –
-  human-reviewed, never automerged, §"Base image version policy"); version bumps carry their new digest along; and the
+  automerged like the apk patch lane, §"Base image version policy"); version bumps carry their new digest along; and the
   one-time `pinDigest` update that digest-pins the devcontainer image (top-level `pinDigests`; manual – no automerge
   rule matches the devcontainer manager).
 - The ghcr-image managers (dockerfile: base-image ARG defaults + apk pins; devcontainer: the devcontainer image)
