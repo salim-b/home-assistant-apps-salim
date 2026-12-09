@@ -104,7 +104,10 @@ jobs:
           from gh_api import GhApi
 
           gh = GhApi("dep-bump-changelog")
-          PR = int(os.environ["PR_NUMBER"])
+          try:
+              PR = int(os.environ["PR_NUMBER"])
+          except ValueError:
+              sys.exit(f"pr_number input {os.environ['PR_NUMBER']!r} is not a PR number")
           BASE_SHA = os.environ["PR_BASE_SHA"]
           HEAD_SHA = os.environ["PR_HEAD_SHA"]
           if not BASE_SHA or not HEAD_SHA:
@@ -112,7 +115,10 @@ jobs:
               # resolve the PR and re-verify the guards the pull_request trigger enforces at job
               # level (same renovate[bot] id, 29139614), so a dispatch can never replay an
               # ineligible PR.
-              pr = gh.api(f"pulls/{PR}")
+              try:
+                  pr = gh.api(f"pulls/{PR}")
+              except OSError as err:
+                  sys.exit(f"PR #{PR}: lookup failed ({err})")
               if not (
                   pr["merged"]
                   and pr["base"]["ref"] == "main"
