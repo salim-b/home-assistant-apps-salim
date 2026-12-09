@@ -62,12 +62,25 @@ def pin_changes(base_text: str, head_text: str) -> dict[str, dict[str, str | Non
     return changes
 
 
-def build_branch(dockerfile_text: str) -> str | None:
-    """Alpine branch from the Dockerfile's BUILD_FROM default (e.g. `3.24`), None without one."""
+def build_tag(dockerfile_text: str) -> str | None:
+    """The Dockerfile's BUILD_FROM default tag (e.g. `3.24-2026.11.1`), digest suffix stripped.
+
+    None without an ARG default.
+    """
     match = re.search(r"(?m)^ARG BUILD_FROM=(\S+)", dockerfile_text)
     if not match:
         return None
-    return match.group(1).rsplit(":", 1)[-1].lstrip("v")
+    return match.group(1).split("@", 1)[0].rsplit(":", 1)[-1]
+
+
+def build_branch(dockerfile_text: str) -> str | None:
+    """Alpine branch from the Dockerfile's BUILD_FROM default tag, None without a branch tag.
+
+    `3.24` and `3.24-2026.11.1` yield `3.24` (the exact-tag date suffix is stripped); a tag without
+    a leading major.minor (e.g. `latest`) and a missing ARG yield None.
+    """
+    match = re.match(r"v?(\d+\.\d+)", build_tag(dockerfile_text) or "")
+    return match.group(1) if match else None
 
 
 def app_arches(config_text: str) -> list[str]:

@@ -5,7 +5,7 @@
 
 """validate:apk-pin-parser: canary fixtures for the shared apk pin parser (.github/scripts/apk_pins.py).
 
-The validate:apk-pins task and both apk-bump workflow jobs parse Dockerfiles through one module –
+The validate:apk-pins task and both dep-bump workflow jobs parse Dockerfiles through one module –
 these fixtures lock its behavior so a parser change cannot silently diverge the three consumers
 (facts: root KNOWLEDGE.md §"apk package version policy"). Hermetic: no network, no app files.
 """
@@ -26,10 +26,10 @@ ROOT = pathlib.Path(os.environ.get("MISE_PROJECT_ROOT", "."))
 sys.path.insert(0, str(ROOT / ".github" / "scripts"))
 import apk_pins  # noqa: E402
 
-# The three consumers of apk_pins: the validate task and the two jobs of the apk-bump workflow
+# The three consumers of apk_pins: the validate task and the two jobs of the dep-bump workflow
 # (both jobs live in one workflow file).
 TASK = ROOT / ".mise" / "tasks" / "validate" / "apk-pins.py"
-WORKFLOW = ROOT / ".github" / "workflows" / "apk-bump.yaml"
+WORKFLOW = ROOT / ".github" / "workflows" / "dep-bump.yaml"
 LIB = ROOT / ".github" / "scripts" / "apk_pins.py"
 GH_LIB = ROOT / ".github" / "scripts" / "gh_api.py"
 
@@ -162,9 +162,11 @@ def _pin_changes() -> None:
     assert apk_pins.pin_changes(base, base) == {}
 
 
-@_case("branch: BUILD_FROM default tag after the last colon, optional v prefix")
+@_case(
+    "branch: BUILD_FROM tag shapes – branch tag, exact tag, digest pin, non-branch tag"
+)
 def _build_branch() -> None:
-    """`ghcr.io/home-assistant/base:3.24` yields `3.24`, `:v3.19` yields `3.19`; no ARG yields None."""
+    """Branch, exact-version and tag@digest pins yield the Alpine branch; others yield None."""
     assert (
         apk_pins.build_branch("ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24\n")
         == "3.24"
@@ -173,7 +175,41 @@ def _build_branch() -> None:
         apk_pins.build_branch("ARG BUILD_FROM=ghcr.io/home-assistant/base:v3.19\n")
         == "3.19"
     )
+    digest_pin = (
+        "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:"
+        + "a" * 64
+        + "\n"
+    )
+    assert apk_pins.build_branch(digest_pin) == "3.24"
+    assert (
+        apk_pins.build_branch(
+            "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1\n"
+        )
+        == "3.24"
+    )
     assert apk_pins.build_branch("FROM alpine:3.20\n") is None
+    assert (
+        apk_pins.build_branch("ARG BUILD_FROM=ghcr.io/home-assistant/base:latest\n")
+        is None
+    )
+
+
+@_case("build tag: exact tag with and without digest suffix, no ARG")
+def _build_tag() -> None:
+    """The tag part of the BUILD_FROM default, digest suffix stripped; None without an ARG."""
+    assert (
+        apk_pins.build_tag(
+            "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1\n"
+        )
+        == "3.24-2026.11.1"
+    )
+    digest_pin = (
+        "ARG BUILD_FROM=ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:"
+        + "a" * 64
+        + "\n"
+    )
+    assert apk_pins.build_tag(digest_pin) == "3.24-2026.11.1"
+    assert apk_pins.build_tag("FROM alpine:3.20\n") is None
 
 
 @_case("arches: block and flow forms, trailing newline optional, absent list")

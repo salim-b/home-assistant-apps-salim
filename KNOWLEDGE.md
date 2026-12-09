@@ -391,7 +391,7 @@ reflect Alpine's current publishing state, not a PR's changes, so a repoint woul
 bump PRs meant to resolve the drift; a PR's own pin correctness is enforced by its build instead, where
 `apk add pkg=pin` resolves or fails. A red main-push or cron run is the drift alarm. The pin parser (the `pkg=version`
 regex plus the `apk add` backslash-continuation state machine) and the index/arch semantics are one shared module,
-`.github/scripts/apk_pins.py`, consumed by this task and both apk-bump workflow jobs alike, with its behavior locked by
+`.github/scripts/apk_pins.py`, consumed by this task and both dep-bump workflow jobs alike, with its behavior locked by
 canary fixtures (`mise run validate:apk-pin-parser`, part of `mise run check`). The comparison is per-arch, with the
 arch list derived from each app's `config.yaml` (HA names mapped to Alpine's: amd64→x86_64, i386→x86) and against BOTH
 Alpine repos merged with main winning – the deterministic tie-break mirroring the base images' repositories order (main
@@ -438,31 +438,33 @@ then automerges once the minor/major PR lands and the branch conflicts with base
 no behind-base rebasing), so the delay is bounded by the minor/major review. The version-guard workflow still passes on
 the Renovate PR as opened. The hosted app runs no custom post-upgrade commands (facts: §"CI: Renovate post-upgrade
 command execution"), so the changelog entry is filled post-merge by the CI changelog job instead. The rule's
-registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM` default on a base-image bump; the
-validate:apk-pins task derives the branch dynamically and remains the config-independent net. Floating apk packages are
-skipped (`unspecified-version`), as intended.
+registryUrls branch value must be updated together with the Dockerfile's `BUILD_FROM` default on an Alpine-branch bump
+of the pinned base image (point bumps keep the branch – §"Base image version policy"); the validate:apk-pins task
+derives the branch dynamically and remains the config-independent net. Floating apk packages are skipped
+(`unspecified-version`), as intended.
 
-**Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – the repo's only
-Renovate fast lane, PRs open on the next run at any time of week – and are classified by the apk versioning, which
-treats the FIRST version segment as semver: patch = pkgrel-only rebuilds (`1.22-r7` → `1.22-r8`, CLI unchanged) and
-upstream patch releases (`0.26.3-r0` → `0.26.4-r0`, third pkgver segment) – patch-class bumps **automerge once CI is
-green** (rebase strategy – linear history); first/second-segment pkgver changes (`0.27.x`, `1.x`) classify minor/major
-and stay manual under the `needs-review` label (CLI semantics may change). Merges ride GitHub's native auto-merge, gated
-on branch protection's required checks (platformAutomerge; see §"CI: Branch protection and platform-native automerge") –
-the required `Build gate` context re-gates the multi-arch build at platform level. Post-merge, the apk-bump workflow's
-changelog job (a merged `renovate[bot]` PR labeled `apk_pin`) inserts the templated `## <version>` section via the
-shared `changelog:apk-bump` mise task – idempotent, a pre-written section is never touched. The same workflow's nudge
-job (daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run` input) comments `@renovate rebase` (capped at 3 per PR)
-once ALL of the app's arch indexes serve the new pin: an early bump PR legitimately stays red until the lagging arch's
-index catches up, and re-running failed check runs can still count as red in Renovate's automerge evaluation. Missed
-image publishes self-heal via the publish-reconcile workflow (daily 03:15 UTC): GHCR version-tag probes for every app
-(per-arch tags plus the multi-arch manifest, via the shared `.github/scripts/probe-ghcr-tag.sh`; not-found-class errors
-mean a missing tag, other failures are retried with backoff then fail red) dispatch `build-app.yaml`
-(`workflow_dispatch`-able; publish=true, ref=main) on a genuine miss – idempotent, a healthy registry is a green no-op.
-Tag existence only: stale-content tags are not detected. Tooling landscape (researched 2026-10-18): no OSS tooling
-exists for apk-pin bumping with arch gates (linuxserver.io's scheduled external-trigger workflows are the closest
-precedent); Dependabot cannot bump apk pins at all (dependabot-core#2129), updatecli has no apk/APKINDEX plugin, and
-Chainguard's `melange bump` rewrites melange build YAML, not Dockerfiles.
+**Release automation**, chained apk rules in `.github/renovate.jsonc`: apk updates are unscheduled – one of the repo's
+Renovate fast lanes (base-image updates are the other, §"Base image version policy"), PRs open on the next run at any
+time of week – and are classified by the apk versioning, which treats the FIRST version segment as semver: patch =
+pkgrel-only rebuilds (`1.22-r7` → `1.22-r8`, CLI unchanged) and upstream patch releases (`0.26.3-r0` → `0.26.4-r0`,
+third pkgver segment) – patch-class bumps **automerge once CI is green** (rebase strategy – linear history);
+first/second-segment pkgver changes (`0.27.x`, `1.x`) classify minor/major and stay manual under the `needs-review`
+label (CLI semantics may change). Merges ride GitHub's native auto-merge, gated on branch protection's required checks
+(platformAutomerge; see §"CI: Branch protection and platform-native automerge") – the required `Build gate` context
+re-gates the multi-arch build at platform level. Post-merge, the dep-bump workflow's changelog job (a merged
+`renovate[bot]` PR labeled `apk_pin` or `base_image`) inserts the templated `## <version>` section via the shared
+`changelog:dep-bump` mise task – idempotent: a pre-written section is never re-created and an already-recorded bullet is
+not duplicated. The same workflow's nudge job (apk pins only; daily 01:30 UTC, `workflow_dispatch`-able with a `dry_run`
+input) comments `@renovate rebase` (capped at 3 per PR) once ALL of the app's arch indexes serve the new pin: an early
+bump PR legitimately stays red until the lagging arch's index catches up, and re-running failed check runs can still
+count as red in Renovate's automerge evaluation. Missed image publishes self-heal via the publish-reconcile workflow
+(daily 03:15 UTC): GHCR version-tag probes for every app (per-arch tags plus the multi-arch manifest, via the shared
+`.github/scripts/probe-ghcr-tag.sh`; not-found-class errors mean a missing tag, other failures are retried with backoff
+then fail red) dispatch `build-app.yaml` (`workflow_dispatch`-able; publish=true, ref=main) on a genuine miss –
+idempotent, a healthy registry is a green no-op. Tag existence only: stale-content tags are not detected. Tooling
+landscape (researched 2026-10-18): no OSS tooling exists for apk-pin bumping with arch gates (linuxserver.io's scheduled
+external-trigger workflows are the closest precedent); Dependabot cannot bump apk pins at all (dependabot-core#2129),
+updatecli has no apk/APKINDEX plugin, and Chainguard's `melange bump` rewrites melange build YAML, not Dockerfiles.
 
 Version-sensitive gotchas:
 
@@ -477,6 +479,39 @@ Version-sensitive gotchas:
   builder's layer cache can mask this for a while), while the lagging arch's mismatch is transient and self-heals when
   its repush lands. Pinning the older version instead would leave both arches failing once the lagging arch repushes.
   During the window, a red check on the lagging arch is accurate signal.
+
+## Base image version policy
+
+The apps pin the HA base image to an exact version tag plus digest in the `BUILD_FROM` default
+(`ghcr.io/home-assistant/base:3.24-2026.11.1@sha256:…`), the official apps' practice (home-assistant/app-\*, verified
+2026-12-09) and one step past the contributors guide's minimum ([Dockerfile
+guide](https://contributors.home-assistant.io/apps/guides/dockerfile/), verified 2026-12-09: pin a version, let Renovate
+update it). Since Supervisor 2026.04.0 the builder passes no `BUILD_FROM` (same guide) – the ARG default is the only
+authority for what CI builds; nothing in this repo passes build-args either.
+
+- **Why the digest**: an exact tag is conventionally immutable but nothing enforces it; the digest turns a repoint into
+  a visible, human-reviewed PR instead of silent content drift. `deploy:local` keeps the ref content-addressed in the
+  device copy either way – its FROM pinning skips `@sha256:` refs because the on-device invariant is "no tag
+  resolution", which a tag+digest ref already satisfies (§"Supervisor: DNS resolution chain (CoreDNS)").
+- **Renovate tracks it** (dockerfile manager, docker datasource; base packageRule in `.github/renovate.jsonc`):
+  `versionCompatibility` + `pep440` versioning (the official apps' scheme) make the exact tag's date part the comparable
+  version and restrict candidates to the pinned Alpine branch's tags – other branch tags (`3.25-…`) and `latest` never
+  propose updates. Renovate updates tag and digest together when a newer point release exists.
+- **Update classes** (pep440 on the date part): month change (2026.10→2026.11) = minor, hotfix digit = patch, year
+  change = major. minor/patch automerge once CI is green (platformAutomerge); major bumps and digest-only tag repoints
+  stay manual under `needs-review` (a repoint is a same-tag rebuild or a compromise – review tells them apart).
+  `bumpVersions` bumps each app's `config.yaml` version with the apk rule's bumpType template, so the app's semver
+  mirrors the base update scale. Existing installs receive a base update only by updating the app (the image is baked at
+  build time) – the same release model as the apk pins.
+- **Changelog**: post-merge, the dep-bump workflow's changelog job (label `base_image`) inserts the section via the
+  shared `changelog:dep-bump` task, like the apk lane. No nudge analog: a released digest resolves immediately – no
+  per-arch index race like apk's.
+- **Alpine branch bump checklist** (manual, rare): BUILD_FROM tag+digest → the new branch's latest release;
+  `versionCompatibility` regex `3\.24` → `3\.25`; apk rule registryUrls branch `v3.24` → `v3.25`; app versions and
+  changelogs by hand. The validate:apk-pins drift alarm derives the branch from the BUILD_FROM default dynamically
+  (`apk_pins.build_branch` strips the exact-tag date suffix and the digest) and cross-checks the apk pins against the
+  new branch – pins that don't resolve there are repointed by the apk fast lane.
+- Cadence observed 2026-12: nine 3.24 point releases between 2026-06 and 2026-11 (~1–2 per month).
 
 ## HA base image: shell gotchas
 
@@ -649,7 +684,7 @@ Required set (contexts are the job `name:` strings):
   apps).
 - Deliberately not required: `Action supply-chain review (shadow)` (path-filtered, shadow phase – see §"CI: AI
   supply-chain review of action bumps"), `Build <app>` (dynamic matrix names; skipped legs never report), the
-  apk-bump/publish-reconcile/vendir-sync workflows (post-merge or scheduled only).
+  dep-bump/publish-reconcile/vendir-sync workflows (post-merge or scheduled only).
 
 Protection specifics: `strict_required_status_checks_policy: false` – no "require branches up to date". With it on,
 every merge invalidates every other in-flight PR, and each invalidation becomes a rebase plus a fresh CI cycle; without
@@ -660,24 +695,24 @@ in renovate.jsonc's rule descriptions). `main-basic-rules`' `required_linear_his
 merge bubbles; GitHub replays the branch's single commit onto the tip at merge time – which also requires the repository
 setting "Allow rebase merging" to stay enabled). `rebaseWhen: conflicted` keeps Renovate from force-push-rebasing
 behind-but-clean branches: green check runs stay attached to the unchanged head, so a batch opens in one window and
-drains in parallel – the apk-bump nudge's explicit `@renovate rebase` comments still force rebase when the Alpine index
-race requires fresh runs.
+drains in parallel – the dep-bump workflow's apk-pin nudge still forces rebase with explicit `@renovate rebase` comments
+when the Alpine index race requires fresh runs.
 
 Schedules: `after 8pm on sunday` + `before 8am on monday` (12 h strip, Europe/Zurich), owned by one packageRule matching
-every manager EXCEPT the dockerfile manager – apk pin updates are unscheduled (the fast lane: PRs open, and patch-class
-ones automerge, on the next Renovate run at any time of week). The hosted app's runs are irregular and
-`updateNotScheduled` (default `true`) suppresses branch/PR creation outside the window, so a missed run pushes a whole
-week's other bumps out by a week. Batch intent: non-apk PRs open Sunday evening, required checks run in parallel,
+every manager EXCEPT the dockerfile manager – apk pin and base-image updates are unscheduled (the fast lanes: PRs open,
+and automerge-class ones automerge, on the next Renovate run at any time of week). The hosted app's runs are irregular
+and `updateNotScheduled` (default `true`) suppresses branch/PR creation outside the window, so a missed run pushes a
+whole week's other bumps out by a week. Batch intent: non-apk PRs open Sunday evening, required checks run in parallel,
 releases already old enough for the release-age floor (§"CI: Renovate release-age floor") merge before Monday 8am,
-younger ones automerge mid-week once their floor elapses; apk PRs bypass the batch entirely. `automergeSchedule` stays
-unset ("at any time"): a batch whose CI finishes after 8am should still land instead of waiting a week. When changing
-this setup, apply the rulesets (and "Allow auto-merge") *before* flipping `platformAutomerge` on. The GitHub-side wait
-exists only for an *armed* PR: with no required contexts, GitHub merges an armed PR the moment Renovate arms it – even
-while its checks are still pending or yet to start – so in that window Renovate's own observed-green is the only
-validation. Arming is Renovate's act: at its run cadence, and only once its own conditions pass (release-age floor,
-observed green checks) – a green but unarmed PR merges nothing, however live `platformAutomerge` is, until the next run
-arms it. And once a required context is added, heads that predate it can never report it – they must be merged or
-rebased before the rule applies.
+younger ones automerge mid-week once their floor elapses; apk and base-image PRs bypass the batch entirely.
+`automergeSchedule` stays unset ("at any time"): a batch whose CI finishes after 8am should still land instead of
+waiting a week. When changing this setup, apply the rulesets (and "Allow auto-merge") *before* flipping
+`platformAutomerge` on. The GitHub-side wait exists only for an *armed* PR: with no required contexts, GitHub merges an
+armed PR the moment Renovate arms it – even while its checks are still pending or yet to start – so in that window
+Renovate's own observed-green is the only validation. Arming is Renovate's act: at its run cadence, and only once its
+own conditions pass (release-age floor, observed green checks) – a green but unarmed PR merges nothing, however live
+`platformAutomerge` is, until the next run arms it. And once a required context is added, heads that predate it can
+never report it – they must be merged or rebased before the rule applies.
 
 ## CI: Renovate release-age floor
 
@@ -702,8 +737,8 @@ itself.
   strip.
 - The soak holds for every automerged class: Renovate arms GitHub's platform automerge only after its own checks –
   including the stability check – pass. Digest- and pin-typed updates are exempt by design (`minimumReleaseAge` never
-  applies to them); none occur here – actions pin by tag under the lockfile (§"CI: GitHub Actions workflow lockfiles")
-  and the Dockerfiles pin base images by tag.
+  applies to them); the only digest-shaped class here is a repointed base-image tag – human-reviewed, never automerged
+  (§"Base image version policy"); version bumps carry their new digest along, so no separate pin-typed class occurs.
 - The dockerfile manager (base-image ARG defaults, apk pins) overrides the floor to `0 days`: rationale in
   renovate.jsonc's dockerfile rule description – in short, ghcr.io reports no release timestamps and the apk
   datasource's support is only partial, so under `timestamp-required` a nonzero floor would hold these updates pending
@@ -728,8 +763,8 @@ allowlists: `allowedCommands` in the self-hosted configuration (formerly `allowe
 allowlist runs none). The Mend-hosted app allowlists only its own fixed set of pre-approved commands – undocumented,
 discoverable from the app's log output – and Free plans can neither modify nor request any ([Mend-hosted
 FAQ](https://docs.renovatebot.com/mend-hosted/faq), verified 2026-12-03). Anything that must execute as part of an
-upgrade is therefore a CI workflow: the apk changelog fill (apk-bump) and the entire-plugin agent-file refresh
-(refresh-entire-managed-files).
+upgrade is therefore a CI workflow: the dependency-pin changelog fill (dep-bump) and the entire-plugin agent-file
+refresh (refresh-entire-managed-files).
 
 ## CI: Renovate devcontainer manager
 

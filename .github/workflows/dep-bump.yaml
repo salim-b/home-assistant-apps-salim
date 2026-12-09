@@ -1,16 +1,18 @@
-name: Apk pin bump
+name: Dependency pin bump
 
-# Post-merge follow-up for Renovate apk-pin PRs (policy: root KNOWLEDGE.md §apk package version
-# policy):
+# Post-merge follow-up for Renovate dependency-pin PRs (policies: root KNOWLEDGE.md §"apk package
+# version policy" and §"Base image version policy"):
 #
-# changelog: a merged renovate[bot] apk_pin PR gets its templated changelog section inserted
-# post-merge (Renovate automerges patch-class apk bumps without one). Docs-only CHANGELOG.md commit pushed
-# with the GITHUB_TOKEN – its workflow suppression is intended (no rebuild is needed).
+# changelog: a merged renovate[bot] apk_pin or base_image PR gets its templated changelog section(s)
+# inserted post-merge (Renovate automerges patch-class apk bumps and minor/patch base bumps without
+# one). Docs-only CHANGELOG.md commit pushed with the GITHUB_TOKEN – its workflow suppression is
+# intended (no rebuild is needed).
 #
-# nudge: Alpine repushes land per-arch asynchronously, so an early bump PR legitimately stays red
-# until every arch index serves the new pin (the PR build's apk add fails on the lagging arch).
-# Rebases such PRs daily (@renovate rebase – fresh check runs; re-running failed runs can still
-# count as red) once ALL arch indexes serve the pin; while an index lags it does nothing.
+# nudge (apk pins only): Alpine repushes land per-arch asynchronously, so an early bump PR
+# legitimately stays red until every arch index serves the new pin (the PR build's apk add fails on
+# the lagging arch). Rebases such PRs daily (@renovate rebase – fresh check runs; re-running failed
+# runs can still count as red) once ALL arch indexes serve the pin; while an index lags it does
+# nothing. Base-image PRs need no nudge: a released digest resolves the moment upstream publishes it.
 # workflow_dispatch accepts dry_run for log-only verification runs.
 #
 # Cron offset: 01:30 Europe/Zurich – away from the lint cron (00:00) and publish-reconcile (03:15).
@@ -37,7 +39,7 @@ permissions:
 
 jobs:
   changelog:
-    name: Fill changelog for merged apk pin bump
+    name: Fill changelog for merged dependency pin bump
     # 29139614 = renovate[bot]
     if: >-
       github.repository == 'salim-b/home-assistant-apps-salim' &&
@@ -45,7 +47,8 @@ jobs:
       github.event.pull_request.merged == true &&
       github.event.pull_request.base.ref == 'main' &&
       github.event.pull_request.user.id == 29139614 &&
-      contains(github.event.pull_request.labels.*.name, 'apk_pin')
+      (contains(github.event.pull_request.labels.*.name, 'apk_pin') ||
+        contains(github.event.pull_request.labels.*.name, 'base_image'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -53,7 +56,7 @@ jobs:
       pull-requests: read
     # Serialize changelog jobs – merge races with Renovate's own merges are possible
     concurrency:
-      group: apk-bump-changelog
+      group: dep-bump-changelog
       cancel-in-progress: false
     steps:
       - name: Check out main
@@ -67,8 +70,8 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Parse apk pins and version bump from the merged PR
-        id: pins
+      - name: Parse dependency pin changes and version bump from the merged PR
+        id: bumps
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -87,7 +90,7 @@ jobs:
           import apk_pins
           from gh_api import GhApi
 
-          gh = GhApi("apk-bump-changelog")
+          gh = GhApi("dep-bump-changelog")
           PR = int(os.environ["PR_NUMBER"])
           BASE_SHA = os.environ["PR_BASE_SHA"]
           HEAD_SHA = os.environ["PR_HEAD_SHA"]
@@ -107,77 +110,100 @@ jobs:
               patch = entry.get("patch") or ""
               if path.endswith("/Dockerfile"):
                   app = path.removesuffix("/Dockerfile")
-                  changes = apk_pins.pin_changes(
-                      gh.contents(path, BASE_SHA), gh.contents(path, HEAD_SHA)
-                  )
-                  for pkg, pair in changes.items():
+                  base_text = gh.contents(path, BASE_SHA)
+                  head_text = gh.contents(path, HEAD_SHA)
+                  for pkg, pair in apk_pins.pin_changes(base_text, head_text).items():
                       new, old = pair.get("new"), pair.get("old")
                       if not old or not new or old == new:
                           continue
-                      result.append({"app": app, "pkg": pkg, "old": old, "new": new, "version": None})
+                      result.append(
+                          {"kind": "apk", "app": app, "pkg": pkg, "old": old, "new": new,
+                           "version": None})
+                  old_tag, new_tag = (
+                      apk_pins.build_tag(base_text), apk_pins.build_tag(head_text))
+                  if old_tag and new_tag and old_tag != new_tag:
+                      result.append(
+                          {"kind": "base", "app": app, "old": old_tag, "new": new_tag,
+                           "version": None})
               elif path.endswith("/config.yaml") or path.endswith("/config.yml"):
                   app = re.sub(r"/config\.ya?ml$", "", path)
                   version = parse_version(patch)
                   if version:
                       versions[app] = version
 
-          for pin in result:
-              pin["version"] = versions.get(pin["app"])
+          for bump in result:
+              bump["version"] = versions.get(bump["app"])
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
-              fh.write(f"### apk pin changes parsed from PR #{PR}\n\n")
+              fh.write(f"### dependency pin changes parsed from PR #{PR}\n\n")
               if result:
-                  fh.write("| App | Package | Old | New | App version |\n| --- | --- | --- | --- | --- |\n")
-                  for pin in result:
-                      fh.write(f"| {pin['app']} | {pin['pkg']} | {pin['old'] or '-'} | {pin['new']} | "
-                               f"{pin['version'] or '(not bumped in PR)'} |\n")
+                  fh.write(
+                      "| Kind | App | Dependency | Old | New | App version |\n"
+                      "| --- | --- | --- | --- | --- | --- |\n")
+                  for bump in result:
+                      dep = bump.get("pkg") or "base image"
+                      fh.write(
+                          f"| {bump['kind']} | {bump['app']} | {dep} | {bump['old'] or '-'} | "
+                          f"{bump['new']} | {bump['version'] or '(not bumped in PR)'} |\n")
               else:
-                  fh.write("No apk pin changes found – nothing to do.\n")
+                  fh.write("No dependency pin changes found – nothing to do.\n")
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              out.write(f"pins={json.dumps(result)}\n")
-              out.write(f"has_pins={'true' if result else 'false'}\n")
+              out.write(f"bumps={json.dumps(result)}\n")
+              out.write(f"has_bumps={'true' if result else 'false'}\n")
           PY
 
-      - name: Stop when the PR has no apk pin changes
-        if: steps.pins.outputs.has_pins != 'true'
-        run: echo "No apk pin changes in the merged PR – green no-op."
+      - name: Stop when the PR has no dependency pin changes
+        if: steps.bumps.outputs.has_bumps != 'true'
+        run: echo "No dependency pin changes in the merged PR – green no-op."
 
       - name: Set up mise
-        if: steps.pins.outputs.has_pins == 'true'
+        if: steps.bumps.outputs.has_bumps == 'true'
         uses: jdx/mise-action@v5.5.0
 
       - name: Insert changelog sections
-        if: steps.pins.outputs.has_pins == 'true'
+        if: steps.bumps.outputs.has_bumps == 'true'
         env:
-          PINS_JSON: ${{ steps.pins.outputs.pins }}
+          BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          jq -c '.[]' <<<"${PINS_JSON}" | while read -r pin; do
-            app=$(jq -r .app <<<"$pin")
-            pkg=$(jq -r .pkg <<<"$pin")
-            old=$(jq -r '.old // empty' <<<"$pin")
-            new=$(jq -r .new <<<"$pin")
-            version=$(jq -r '.version // empty' <<<"$pin")
+          jq -c '.[]' <<<"${BUMPS_JSON}" | while read -r bump; do
+            kind=$(jq -r .kind <<<"$bump")
+            app=$(jq -r .app <<<"$bump")
+            old=$(jq -r '.old // empty' <<<"$bump")
+            new=$(jq -r .new <<<"$bump")
+            version=$(jq -r '.version // empty' <<<"$bump")
             if [ -z "$version" ] || [ -z "$old" ]; then
               echo "::warning::PR #${PR_NUMBER}: no version bump and/or old pin found for app '${app}'" \
-                "– no changelog section for ${pkg}"
+                "– no changelog section for the ${kind} pin"
               continue
             fi
-            mise run changelog:apk-bump --app "$app" --pkg "$pkg" --old "$old" --new "$new" --version "$version"
+            if [ "$old" = "$new" ]; then
+              echo "::warning::PR #${PR_NUMBER}: tag-unchanged (${old}) digest-only change for app" \
+                "'${app}' – no changelog section"
+              continue
+            fi
+            if [ "$kind" = apk ]; then
+              pkg=$(jq -r .pkg <<<"$bump")
+              mise run changelog:dep-bump --kind apk --app "$app" --pkg "$pkg" \
+                --old "$old" --new "$new" --version "$version"
+            else
+              mise run changelog:dep-bump --kind base --app "$app" \
+                --old "$old" --new "$new" --version "$version"
+            fi
           done
 
       - name: Format and lint
-        if: steps.pins.outputs.has_pins == 'true'
+        if: steps.bumps.outputs.has_bumps == 'true'
         run: |
           mise run fmt
           mise run lint
 
       - name: Commit and push changelog entries
-        if: steps.pins.outputs.has_pins == 'true'
+        if: steps.bumps.outputs.has_bumps == 'true'
         env:
-          PINS_JSON: ${{ steps.pins.outputs.pins }}
+          BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
@@ -194,21 +220,31 @@ jobs:
               continue
             fi
             subject=$(jq -r 'if length == 1 then
-                "docs(\(.[0].app)): changelog for apk pin bump \(.[0].old) -> \(.[0].new)"
+                (if .[0].kind == "apk" then
+                  "docs(\(.[0].app)): changelog for apk pin bump \(.[0].old) -> \(.[0].new)"
+                else
+                  "docs(\(.[0].app)): changelog for base image bump \(.[0].old) -> \(.[0].new)"
+                end)
               else
-                "docs(\(.[0].app)): changelog for apk pin bumps"
+                "docs(\(.[0].app)): changelog for dependency pin bumps"
               end' <<<"$group")
-            body=$(jq -r 'map("  - \(.pkg): \(.old) -> \(.new) (app version \(.version))") | join("\n")' <<<"$group")
+            body=$(jq -r 'map(if .kind == "apk" then
+                    "  - \(.pkg): \(.old) -> \(.new) (app version \(.version))"
+                  else
+                    "  - base image \(.old) -> \(.new) (app version \(.version))"
+                  end) | join("\n")' <<<"$group")
             {
               printf '%s\n' "$subject"
-              msg="Post-merge changelog entry for the apk pin bump merged in PR #$PR_NUMBER"
-              msg="$msg (changelog:apk-bump task template)"
+              msg="Post-merge changelog entry for the dependency pin bump merged in PR #$PR_NUMBER"
+              msg="$msg (changelog:dep-bump task template)"
               printf '%s\n' "$msg"
               printf '\n%s\n' "$body"
             } > "$RUNNER_TEMP/commitmsg"
             git commit -F "$RUNNER_TEMP/commitmsg"
             committed=1
-          done < <(jq -c '[.[] | select(.version != null and .old != null)] | group_by(.app) | .[]' <<<"${PINS_JSON}")
+          done < <(jq -c '
+            [.[] | select(.version != null and .old != null and .old != .new)]
+            | group_by(.app) | .[]' <<<"${BUMPS_JSON}")
 
           if [ "$committed" -eq 0 ]; then
             echo "Nothing to commit – no changelog sections were inserted."
@@ -253,6 +289,7 @@ jobs:
           import http.client
           import os
           import sys
+          import urllib.request
 
           # The shared modules under .github/scripts: apk_pins is the single pin parser (canary
           # fixtures: mise run validate:apk-pin-parser), gh_api the single GitHub REST client.

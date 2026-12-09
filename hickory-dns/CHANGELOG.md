@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 0.3.8
+
+- Internals: no behavior change – the `Dockerfile` pins the base image to an exact upstream version and digest instead
+  of the floating `3.24` branch tag, so rebuilds are reproducible and future base-image updates arrive as deliberate app
+  releases. No configuration change.
+
 ## 0.3.7
 
 - Updated the bundled `hickory-dns` from `0.26.3-r0` to `0.26.4-r0` ([upstream release

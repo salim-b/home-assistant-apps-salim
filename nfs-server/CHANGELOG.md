@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 0.7.12
+
+- Internals: no behavior change – the `Dockerfile` pins the base image to an exact upstream version and digest instead
+  of the floating `3.24` branch tag, so rebuilds are reproducible and future base-image updates arrive as deliberate app
+  releases. No configuration change.
+
 ## 0.7.11
 
 - New: the app brings a replugged drive back by itself – it periodically triggers the system's automount for shares

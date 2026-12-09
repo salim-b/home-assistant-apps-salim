@@ -2,6 +2,12 @@
 
 # Changelog
 
+## 0.2.5
+
+- Internals: no behavior change – the `Dockerfile` pins the base image to an exact upstream version and digest instead
+  of the floating `3.24` branch tag, so rebuilds are reproducible and future base-image updates arrive as deliberate app
+  releases. No configuration change.
+
 ## 0.2.4
 
 - Internals: no behavior change – dash punctuation in log messages is normalized to the repository's spaced en dash (the

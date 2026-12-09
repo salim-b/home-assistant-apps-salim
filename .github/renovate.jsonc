@@ -98,7 +98,7 @@
   ],
   "packageRules": [
     {
-      "description": "Alpine apk pins in app Dockerfiles (e.g. hd-idle=1.22-r8): read the apk datasource's versions from the Alpine binary repositories and bump the app's config.yaml version in the same PR (experimental bumpVersions feature; generic for all apps; the bumpType template mirrors the apk update scale – patch/minor/major; the matchString must fit config.yaml's UNQUOTED version spelling, it skips silently otherwise – see repository-root KNOWLEDGE.md apk package version policy). Renovate cannot infer the branch from the base-image ARG default – without registryUrls it silently skips these pins (skipReason unknown-registry) – so the branch is pinned here; update it together with the Dockerfile BUILD_FROM default on a base-image bump (the validate:apk-pins drift check derives the branch dynamically and cross-checks the pins either way). The changelog entry for the bumped version is filled post-merge by the apk-bump workflow (CI; the hosted Renovate app runs no custom post-upgrade commands – repository-root KNOWLEDGE.md §\"CI: Renovate post-upgrade command execution\"). Timing: apk updates are unscheduled – the repo's only fast lane, opened on the next Renovate run at any time of week – while all other managers batch in the weekly Sunday 8pm–Monday 8am strip (Europe/Zurich). They are exempt from the repo-wide 3-day minimum release age too: the dockerfile-manager rule below overrides it to `0 days`, since the fast lane would otherwise wait out the floor (see repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). Merge behavior and grouping are decided per update type by the chained apk rules below – see the repository-root KNOWLEDGE.md apk package version policy.",
+      "description": "Alpine apk pins in app Dockerfiles (e.g. hd-idle=1.22-r8): read the apk datasource's versions from the Alpine binary repositories and bump the app's config.yaml version in the same PR (experimental bumpVersions feature; generic for all apps; the bumpType template mirrors the apk update scale – patch/minor/major; the matchString must fit config.yaml's UNQUOTED version spelling, it skips silently otherwise – see repository-root KNOWLEDGE.md apk package version policy). Renovate cannot infer the branch from the base-image ARG default – without registryUrls it silently skips these pins (skipReason unknown-registry) – so the branch is pinned here; update it together with the Dockerfile BUILD_FROM default on an Alpine-branch bump of the pinned base image (point bumps don't change the branch – checklist: repository-root KNOWLEDGE.md §\"Base image version policy\"; the validate:apk-pins drift check derives the branch dynamically and cross-checks the pins either way). The changelog entry for the bumped version is filled post-merge by the apk-bump workflow (CI; the hosted Renovate app runs no custom post-upgrade commands – repository-root KNOWLEDGE.md §\"CI: Renovate post-upgrade command execution\"). Timing: apk updates are unscheduled – the repo's only fast lane, opened on the next Renovate run at any time of week – while all other managers batch in the weekly Sunday 8pm–Monday 8am strip (Europe/Zurich). They are exempt from the repo-wide 3-day minimum release age too: the dockerfile-manager rule below overrides it to `0 days`, since the fast lane would otherwise wait out the floor (see repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). Merge behavior and grouping are decided per update type by the chained apk rules below – see the repository-root KNOWLEDGE.md apk package version policy.",
       "matchDatasources": [
         "apk"
       ],
@@ -150,14 +150,89 @@
       ]
     },
     {
-      "description": "Dockerfile-manager updates – base-image ARG defaults plus the apk pins the apk rules above handle – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor would hold base-image bumps pending forever and no PR would ever open; the apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image bumps keep human review (no automerge rule matches them).",
+      "description": "HA base image updates (the BUILD_FROM ARG default in every app's Dockerfile, pinned to an exact version tag plus digest like the official home-assistant/app-* apps): the versionCompatibility scheme makes the exact tag's date part the comparable version (pep440) and restricts candidates to the pinned Alpine branch's tags, so other branch tags (3.25-…) and latest never propose updates – an Alpine branch bump stays a manual edit (checklist: repository-root KNOWLEDGE.md §\"Base image version policy\"). Renovate updates tag AND digest together when a newer point release exists. bumpVersions bumps each app's config.yaml version in the same PR – same matchString and bumpType mechanics as the apk rule, so the app's semver mirrors the base update scale (pep440 month change = minor, hotfix digit = patch, year change = major). Fast lane: the dockerfile manager sits outside the weekly schedule strip, like the apk pins. The changelog entry is filled post-merge by the dep-bump workflow (base_image label; shared changelog:dep-bump task).",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-assistant/base"
+      ],
+      "versionCompatibility": "^3\\.24-(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioning": "pep440",
+      "sourceUrl": "https://github.com/home-assistant/docker-base",
+      "groupName": "docker-base",
+      "commitMessageTopic": "home-assistant/base image",
+      "bumpVersions": [
+        {
+          "name": "app config version bump for base image updates",
+          "filePatterns": [
+            "{{packageFileDir}}/config.{yaml,yml}"
+          ],
+          "matchStrings": [
+            "(?:^|\\n)version:[ \\t]*[\"']?(?<version>[^ \\t\"'\\n#][^\"'\\n#]*?)[\"']?[ \\t]*(?:#.*)?(?:\\r?\\n|$)"
+          ],
+          "bumpType": "{{#if isMajor}}major{{else}}{{#if isMinor}}minor{{else}}patch{{/if}}{{/if}}"
+        }
+      ],
+      "addLabels": [
+        "base_image"
+      ]
+    },
+    {
+      "description": "Automerge minor and patch base-image bumps once CI is green: a point release rebuilds the pinned Alpine branch's userspace (fresh apk snapshot, bashio/s6 refreshes) and the green multi-arch build matrix gates it – and a merged release is the only mechanism by which base fixes reach users at all, since images are baked at CI build time. Majors and digest-only tag repoints keep human review via the two rules below. Merged by GitHub's native auto-merge once branch protection's required checks are green (platformAutomerge; see repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\").",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-assistant/base"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Major base-image bumps (pep440 year change in the exact tag, e.g. 2026.x → 2027.x) may carry breaking userspace, s6-overlay or bashio changes the green build cannot certify behaviorally – human review, like the apk minor/major rule. Explicit automerge:false keeps the rule independent of other rules' scoping (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\").",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-assistant/base"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Digest-only base-image updates (an exact tag repointed without a new release): a same-tag rebuild is benign, a compromise looks identical in the diff, and green CI cannot certify a repointed tag's integrity – human review is the mitigation, mirroring the tj-actions/changed-files stance. Explicit automerge:false so no broader rule supplies it.",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/home-assistant/base"
+      ],
+      "matchUpdateTypes": [
+        "digest"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Dockerfile-manager updates – base-image ARG defaults plus the apk pins the apk rules above handle – are exempt from the repo-wide 3-day minimum release age (`0 days` normalizes to no value, so no renovate/stability-days check appears at all; mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate release-age floor\"). A nonzero floor cannot work here: the docker datasource reports release timestamps only for Docker Hub (tag_last_pushed; ghcr.io yields none, verified against the docker datasource docs 2026-11-29), so under the default minimumReleaseAgeBehaviour=timestamp-required any nonzero floor would hold base-image bumps pending forever and no PR would ever open; the apk datasource's timestamp support is likewise partial (APKINDEX buildDate, officially rated only 'Maybe'). The real gates stay: every bump PR touches build files and runs the full multi-arch build matrix (which resolves the base image and every pin), and base-image major bumps and digest-only tag repoints keep human review (the base-image rules above).",
       "matchManagers": [
         "dockerfile"
       ],
       "minimumReleaseAge": "0 days"
     },
     {
-      "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin updates are the unscheduled fast lane. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs, so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
+      "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin and base-image updates are the unscheduled fast lanes. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs, so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
       "matchManagers": [
         "custom.regex",
         "devcontainer",
