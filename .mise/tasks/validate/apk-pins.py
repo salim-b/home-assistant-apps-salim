@@ -255,7 +255,8 @@ def _check_renovate_config(app_branches: dict[str, str]) -> None:
             "apk-pins",
             f"renovate.jsonc apk registryUrls pin branch(es) v{pinned} but the Dockerfiles' "
             f"BUILD_FROM defaults pin v{branch} – apk update PRs would propose stale versions; "
-            "update the registryUrls with the branch bump",
+            'update the registryUrls with the branch bump (root KNOWLEDGE.md §"Base image '
+            'version policy")',
         )
 
 
