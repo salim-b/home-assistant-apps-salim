@@ -224,6 +224,16 @@
       "minimumReleaseAge": "0 days"
     },
     {
+      "description": "Devcontainer image updates (.devcontainer.json's image pin, digest-pinned by the top-level pinDigests) keep human review: CI never runs the devcontainer environment, so a green build certifies nothing about the bumped image (manager mechanics: repository-root KNOWLEDGE.md §\"CI: Renovate devcontainer manager\"). The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
+      "matchManagers": [
+        "devcontainer"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
       "description": "The weekly dependency strip: one rule owns the schedule of every manager except the dockerfile manager – apk pin and base-image updates are the unscheduled fast lanes. A mismatched per-manager schedule would open one-sided desync PRs on off-window runs, so the strip lives in exactly one rule. The strip gates branch/PR creation only – automerged PRs merge whenever branch protection's required checks go green (facts: repository-root KNOWLEDGE.md §\"CI: Branch protection and platform-native automerge\"; release-age timing: §\"CI: Renovate release-age floor\").",
       "matchManagers": [
         "custom.regex",
@@ -291,6 +301,19 @@
       "automerge": true
     },
     {
+      "description": "Mise [tools] majors keep human review: a major can redefine semantics the config was verified against (runtime majors like node/python/go, renovate config flags) – the automerge rule above deliberately covers minor/patch only. The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Automerge minor and patch hk bumps for the mise-custom pair: Renovate folds mise.toml, mise.lock and hk.pkl into one branch anyway, and the check job runs hk itself – a green PR certifies the bumped hk plus the desync invariant (mise install --locked). Majors keep human review – hk majors may redefine the hk.pkl step contract this repo's lint gate is built on.",
       "matchManagers": [
         "custom.regex"
@@ -305,7 +328,23 @@
       "automerge": true
     },
     {
-      "description": "gh-actions-lock extension pin (custom.regex): both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName – the hk pair pattern. Stays manual via an explicit automerge:false – matching packageRules merge, so without it the supervisor rule's manager-wide match would supply automerge (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\"). Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file.",
+      "description": "hk majors keep human review: a major may redefine the hk.pkl step contract this repo's lint gate is built on (the automerge rule above covers the minor/patch pair lane). The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchPackageNames": [
+        "jdx/hk"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "gh-actions-lock extension pin (custom.regex): both pin spellings (mise.toml gh postinstall + top-level constraints.ghActionsLock) fold into one branch by depName – the hk pair pattern. Stays manual via an explicit automerge:false – matching packageRules merge, so without it the supervisor rule's manager-wide match would supply automerge (facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\"). Both domain labels ride along (github_actions: the pin drives the Actions-lockfile update flow; mise_tools: the install is the mise-managed gh tool's postinstall) – the bump edits that gh [tools] entry, where the pin lives in its postinstall, but never gh's own version, and touches no workflow file. The release-notes-only review carries the needs-review label (repository-root KNOWLEDGE.md §\"CI: needs-review label\").",
       "matchManagers": [
         "custom.regex"
       ],
@@ -314,12 +353,13 @@
       ],
       "addLabels": [
         "github_actions",
-        "mise_tools"
+        "mise_tools",
+        "needs-review"
       ],
       "automerge": false
     },
     {
-      "description": "entire-plugin pins (custom.regex, the manager above): grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the post-merge ritual is in the PR body.",
+      "description": "entire-plugin pins (custom.regex, the manager above): grouped into one branch/PR – the four move as a set because the refresh-entire-managed-files workflow refreshes the generated agent instruction files against the merged pins, and a staggered cadence would multiply that churn. Stays manual like gh-actions-lock (CI never runs the plugins; the release notes are the review) – the explicit automerge:false keeps the rule independent of other rules' scoping; the release-notes review carries the needs-review label (repository-root KNOWLEDGE.md §\"CI: needs-review label\"), and the post-merge ritual is in the PR body.",
       "matchManagers": [
         "custom.regex"
       ],
@@ -331,7 +371,8 @@
       ],
       "groupName": "entire plugins",
       "addLabels": [
-        "mise_tools"
+        "mise_tools",
+        "needs-review"
       ],
       "prBodyNotes": [
         "After merging, the push-triggered refresh-entire-managed-files workflow refreshes `.entire/agent-guide.md` and the managed AGENTS.md block automatically – or run `mise run entire:install-plugins && mise run entire:setup-plugins` locally and commit the diff."
@@ -354,12 +395,43 @@
       "automerge": true
     },
     {
-      "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. The lockfile pins the commit every tag resolves to (a repointed tag cannot change what runs), human review of every lockfile-entry change for this action stays the mitigation, and a tag moved without a release surfaces via the scheduled lockfile-drift workflow. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens.",
+      "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. The lockfile pins the commit every tag resolves to (a repointed tag cannot change what runs), human review of every lockfile-entry change for this action stays the mitigation, and a tag moved without a release surfaces via the scheduled lockfile-drift workflow. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens. Every update type carries the needs-review label (repository-root KNOWLEDGE.md §\"CI: needs-review label\").",
       "matchManagers": [
         "github-actions"
       ],
       "matchPackageNames": [
         "tj-actions/changed-files"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "GitHub Actions major updates keep human review: a major can switch the action's runtime or behavior the workflows were verified against (node20 → node24 rides major bumps) – the kind of semantic change the minor/patch automerge rule's cooldown-only gate deliberately does not cover. Digest updates cannot arise today (the pinDigests:false rule below keeps actions tag-pinned) but stay review-gated if an action is ever digest-pinned. The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping – the automerge rule above never matches these update types.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "digest"
+      ],
+      "addLabels": [
+        "needs-review"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The build-path and org-external actions outside the minor/patch automerge rule keep human review at every update type: home-assistant/{/,}** (the find-addons/info helpers feed the PR-path lint and the multi-arch build path; home-assistant/builder executes with id-token: write and packages: write on the publish path) and nick-fields/retry (wraps the multi-arch build) – privilege blast radius plus cost warrant human review (rationale: the automerge rule above, which keeps home-assistant/** absent on purpose). The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "home-assistant/{/,}**",
+        "nick-fields/retry"
+      ],
+      "addLabels": [
+        "needs-review"
       ],
       "automerge": false
     },

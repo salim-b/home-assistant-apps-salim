@@ -789,6 +789,19 @@ packageName spelling and keep no dual spellings; manager-wide rules are scoped b
 so it lives once at top level; the weekly schedule strip is owned by one dedicated rule – a schedule mismatch across
 managers would open one-sided desync PRs, so the strip must not be spread over per-manager copies.
 
+## CI: needs-review label
+
+The `needs-review` GitHub label marks an automated change whose merge-readiness green CI cannot certify – a human must
+review it before merge. It is a disposition label, orthogonal to the Renovate category labels (`apk_pin`, `base_image`,
+`github_actions`, `mise_tools`, `supervisor_pin`), and both directions of its invariant hold by construction: every
+Renovate lane without a matching automerge rule carries the label (apk pin minor/major, base-image Alpine branch bumps,
+devcontainer image updates, GitHub Actions majors and digest updates, the always-manual actions
+`tj-actions/changed-files`, `home-assistant/{/,}**` and `nick-fields/retry`, mise and hk majors, and the
+release-notes-only reviews `gh-actions-lock` and the entire-plugin set), and nothing labeled `needs-review` automerges.
+If a lane gains automerge, removing the label from its packageRule is part of that change. `addLabels` from multiple
+matching rules union (the gh-actions-lock rule's three labels prove it), so a package scoped into several rules is
+labeled once. The label's GitHub description states the same semantics.
+
 ## CI: Renovate post-upgrade command execution
 
 Renovate can run custom commands inside an upgrade PR (`postUpgradeTasks`), but only commands the Renovate operator
