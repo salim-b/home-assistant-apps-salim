@@ -24,7 +24,8 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
 [secrets.fnox]
 
 [settings]
-  experimental = true  # enables mise secrets (`[secrets.fnox]` above)
+  experimental = true                                      # enables mise secrets (`[secrets.fnox]` above)
+  task.disable_paths = [ ".mise/tasks/test/unit/vendor" ]
 
 # Task docs: https://mise.jdx.dev/tasks/ – file tasks live in `.mise/tasks/`
 [tasks.check]
