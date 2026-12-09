@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # fmt: off
-#MISE description="Check pinned apk package versions in app Dockerfiles against the Alpine binary indexes (drift alarm)"
+#MISE description="Check apk pins against the Alpine indexes and guard the base-image pin shape (drift alarm)"
 #USAGE arg "[app]" help="App directory to check (default: all apps)"
 # fmt: on
 
@@ -9,10 +9,10 @@
 Drift = guided release (policy + why: root KNOWLEDGE.md §"apk package version policy"); CI runs
 this task only on main pushes and the daily cron, never in the PR gate. Parsing and index/arch
 semantics are the shared apk_pins module (canary fixtures: mise run validate:apk-pin-parser). The
-task also cross-checks the Alpine branch the Renovate config pins (`versionCompatibility` regex,
-apk registryUrls) against the Dockerfiles' BUILD_FROM defaults – the Alpine-branch-bump checklist's
-config-side edits, which fail silently when forgotten (root KNOWLEDGE.md §"Base image version
-policy").
+task also guards the base-image pin shape and cross-checks the Alpine branch the Renovate config
+pins (apk registryUrls) against the Dockerfiles' BUILD_FROM defaults – the Alpine-branch-bump
+checklist's config-side edits, which fail silently when forgotten (root KNOWLEDGE.md §"Base image
+version policy").
 """
 
 from __future__ import annotations
@@ -186,37 +186,30 @@ def _strip_jsonc_comments(text: str) -> str:
     return "".join(out)
 
 
-def _config_branches(config_text: str) -> tuple[set[str], set[str]]:
-    """The Alpine branches pinned in the Renovate config: (versionCompatibility, registryUrls).
+def _config_urls(config_text: str) -> set[str]:
+    """The Alpine branches pinned in the Renovate config's apk registryUrls.
 
-    config_text is the raw `.github/renovate.jsonc` content. Both sets are the Alpine-branch-bump
-    checklist's config-side edits; empty when absent (only presence-and-mismatch is checked –
-    removing a key is a redesign, not drift).
+    config_text is the raw `.github/renovate.jsonc` content. The set is the Alpine-branch-bump
+    checklist's remaining config-side edit (the base-image branch lives only in the Dockerfiles'
+    bare branch tags since the branch-tag tracking scheme); empty when absent (only
+    presence-and-mismatch is checked – removing the key is a redesign, not drift).
     """
     config = json.loads(_strip_jsonc_comments(config_text))
-    compat: set[str] = set()
     urls: set[str] = set()
     for rule in config.get("packageRules", []):
-        # The value is a regex whose head carries the branch (`^3\\.24-…` in the file, `^3\.24-…`
-        # unescaped): strip the backslashes so the digit.dot.digit head matches.
-        value = rule.get("versionCompatibility", "")
-        match = re.match(r"\^?(\d+\.\d+)", value.replace("\\", ""))
-        if match:
-            compat.add(match.group(1))
         for url in rule.get("registryUrls", []):
             match = re.search(r"[?&]branch=v(\d+\.\d+)", url)
             if match:
                 urls.add(match.group(1))
-    return compat, urls
+    return urls
 
 
 def _check_renovate_config(app_branches: dict[str, str]) -> None:
     """Cross-check the Renovate config's pinned Alpine branches against the Dockerfiles'.
 
-    app_branches maps app dir to BUILD_FROM branch. A stale config-side branch pin fails silently:
-    a versionCompatibility regex left on the old branch matches no tag, so base updates stop with
-    no error at all (stale apk registryUrls at least break the next apk PR's build) – the daily cron
-    is the net for exactly such silent failures.
+    app_branches maps app dir to BUILD_FROM branch. A stale registryUrls branch pin fails silently
+    in the worst way: apk update PRs would propose stale versions while the base-image lane moves
+    on – the daily cron is the net for exactly such silent failures.
     """
     if not app_branches:
         return
@@ -227,7 +220,7 @@ def _check_renovate_config(app_branches: dict[str, str]) -> None:
             f"{config_path} is missing – cannot cross-check the pinned Alpine branches",
         )
         return
-    compat, urls = _config_branches(config_path.read_text())
+    urls = _config_urls(config_path.read_text())
     branches = set(app_branches.values())
     if len(branches) > 1:
         listing = ", ".join(
@@ -240,15 +233,6 @@ def _check_renovate_config(app_branches: dict[str, str]) -> None:
         )
         return
     branch = branches.pop()
-    if compat and branch not in compat:
-        pinned = ", v".join(sorted(compat))
-        fail(
-            "apk-pins",
-            f"renovate.jsonc versionCompatibility pins branch(es) v{pinned} but the Dockerfiles' "
-            f"BUILD_FROM defaults pin v{branch} – the regex matches no tag and base updates stop "
-            'silently; update the regex with the branch bump (root KNOWLEDGE.md §"Base image '
-            'version policy")',
-        )
     if urls and branch not in urls:
         pinned = ", v".join(sorted(urls))
         fail(
@@ -270,7 +254,22 @@ def main() -> int:
         text = dockerfile.read_text()
         branch = apk_pins.build_branch(text)
         if not branch:
+            fail(
+                app,
+                "cannot derive an Alpine branch from the BUILD_FROM default – the Renovate "
+                'base-image rule tracks the bare branch tag (root KNOWLEDGE.md §"Base image '
+                'version policy")',
+            )
             continue
+        tag = apk_pins.build_tag(text)
+        if tag != branch:
+            fail(
+                app,
+                f"BUILD_FROM pins '{tag}', not the bare Alpine branch tag '{branch}' – the "
+                "Renovate base-image rule's regex versioning matches only bare branch tags, so a "
+                'dated tag stops base-image updates silently (root KNOWLEDGE.md §"Base image '
+                'version policy")',
+            )
         app_branches[app] = branch
         config = ROOT / app / "config.yaml"
         if not config.is_file():
