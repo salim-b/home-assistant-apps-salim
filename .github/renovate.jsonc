@@ -12,7 +12,8 @@
   "enabledManagers": [
     // devcontainer covers .devcontainer.json's image pin (ghcr.io/home-assistant/devcontainer:5-apps); the
     // mise:latest feature is unversioned and stays unmanaged. No automerge rule matches the manager, so its
-    // bumps stay manual in the weekly strip and ride the ghcr release-age exemption (the floor rule below).
+    // bumps stay manual in the weekly strip and ride the ghcr release-age exemption (the floor rule below); its
+    // image is digest-pinned (top-level pinDigests; the manager keeps feature deps unpinned).
     // Facts: root KNOWLEDGE.md §"CI: Renovate devcontainer manager".
     "custom.regex",
     "devcontainer",
@@ -35,6 +36,13 @@
   "rebaseWhen": "conflicted",
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "flexible",
+  // Digest-pin every container-image dep (the dockerfile and devcontainer managers): the base-image
+  // ARGs already carry tag+digest (root KNOWLEDGE.md §"Base image version policy"), so this adds the
+  // devcontainer image, whose one-time pin update and later digest-only tag repoints stay manual (no
+  // automerge rule matches the devcontainer manager). GitHub Actions are carved back out by a
+  // packageRule below: they are pinned by tag under the actions lockfile
+  // (§"CI: GitHub Actions workflow lockfiles"), which in-file digests would obsolete.
+  "pinDigests": true,
   "labels": [
     "dependencies"
   ],
@@ -372,6 +380,13 @@
         "tj-actions/changed-files"
       ],
       "automerge": false
+    },
+    {
+      "description": "GitHub Actions stay pinned by TAG under the actions lockfile (repository-root KNOWLEDGE.md §\"CI: GitHub Actions workflow lockfiles\"): the lockfile maps every tag to its commit, the lockfile-drift workflow surfaces repointed tags, and gh-actions-lock scans tag-form uses refs – in-file digest pins (which the top-level pinDigests would otherwise add) would obsolete that machinery. Only the container-image managers digest-pin: the dockerfile manager's base image already carries tag+digest, the devcontainer image gains it from the top-level setting.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "pinDigests": false
     }
   ]
 }

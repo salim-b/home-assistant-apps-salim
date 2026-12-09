@@ -737,8 +737,10 @@ itself.
   strip.
 - The soak holds for every automerged class: Renovate arms GitHub's platform automerge only after its own checks –
   including the stability check – pass. Digest- and pin-typed updates are exempt by design (`minimumReleaseAge` never
-  applies to them); the only digest-shaped class here is a repointed base-image tag – human-reviewed, never automerged
-  (§"Base image version policy"); version bumps carry their new digest along, so no separate pin-typed class occurs.
+  applies to them). The classes that occur here: base-image tag repoints (digest-only – human-reviewed, never
+  automerged, §"Base image version policy"); version bumps carry their new digest along; and the one-time `pinDigest`
+  update that digest-pins the devcontainer image (top-level `pinDigests`; manual – no automerge rule matches the
+  devcontainer manager).
 - The ghcr-image managers (dockerfile: base-image ARG defaults + apk pins; devcontainer: the devcontainer image)
   override the floor to `0 days`: rationale in renovate.jsonc's floor rule – in short, ghcr.io reports no release
   timestamps and the apk datasource's support is only partial, so under `timestamp-required` a nonzero floor holds these
@@ -777,7 +779,9 @@ successor tag like `6-apps` is a major bump, while the sha-suffixed rolling tags
 tags are not versions and yield nothing (verified 2026-12-03 in Renovate 45.3.0's docker versioning and against the GHCR
 tag list). No automerge rule matches the manager, so its bumps stay manual in the weekly strip, and they ride the ghcr
 release-age exemption (the floor rule matching dockerfile + devcontainer) – without it a ghcr update's stability check
-pends forever over green required checks (the v6 PR #84 case, fixed 2026-12-09).
+pends forever over green required checks (the v6 PR #84 case, fixed 2026-12-09). The image dep is digest-pinned: the
+top-level `pinDigests` adds the digest via a one-time pin update and Renovate maintains tag+digest together afterward
+(the manager itself hardcodes `pinDigests: false` for its feature deps; source-verified 2026-12-09).
 
 ## CI: GitHub Actions workflow lockfiles
 
