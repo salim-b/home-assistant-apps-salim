@@ -32,26 +32,26 @@ mount -t nfs4 homeassistant.local:/ /mnt/nfs
 
 The NFS server requires appropriate filesystem permissions on shared directories.
 
-- Shares must be **directories** located underneath `/share/` or `/media/` (the mapped roots themselves may be shared
-  too); files cannot be NFS export points, and other paths cannot be exported.
+- Shares must be **directories** – the **Path** field description has the location rules (the mapped roots themselves
+  may be shared too); files cannot be NFS export points, and other paths cannot be exported.
 
 - For new directories: The app will create new directories with the default ownership and permissions configured in the
   app's settings.
 
 - For existing directories: The app will not modify existing permissions. Note that export options like `rw` do not
   override file permissions: NFS requests are evaluated with the client's effective user/group (after `root_squash` /
-  `all_squash` squashing to `anonuid`/`anongid`), so the shared directory must be readable/writable for those identities
-  (e.g. a directory owned by `root:root` will not be writable by clients squashed to uid/gid `1000`).
+  `all_squash` squashing), so the shared directory must be readable/writable for those identities (e.g. a directory
+  owned by `root:root` will not be writable by clients squashed to uid/gid `1000`).
 
 ## NFSv4 client state recovery
 
 The app runs the kernel's client-recovery tracker (`nfsdcld`, with a persistent SQLite store in the app's data
-directory), so clients that are connected across an app (re)start keep their state – open files, byte-range locks and
-delegations: they reclaim it from the tracker's records during the grace period that follows the restart, instead of
-losing it. Held locks surviving an app update/restart are the visible effect.
+directory), so clients that are connected across an app (re)start keep their client state: they reclaim it from the
+tracker's records during the grace period that follows the restart, instead of losing it. Held locks surviving an app
+update/restart are the visible effect.
 
-Idle clients renew their state at ~`lease/3` intervals, which is why `grace_time` relates to `lease_time` – the option's
-field description in the configuration dialog has the details.
+Idle clients renew their state at ~`lease/3` intervals – the **Grace time** field description in the configuration
+dialog has the details.
 
 ## Automatic drive remount handling
 
@@ -85,10 +85,10 @@ does not apply to them.
 - **Access control**: The `network` option of each share is the only access control (plus the port being published on
   **all** host interfaces by the container runtime – restricting reachability to the intended LAN is a router/firewall
   concern). Prefer listing specific networks over `*` (all clients).
-- **Read-only by default**: Exports without `rw` in their options are read-only. For shares that only need to be read
-  (e.g. media), omit `rw`.
-- **User identity mapping**: By default, requests from user ID `0` (root) are squashed to the anonymous user defined via
-  `anonuid` and `anongid` – see the option descriptions in the configuration dialog.
+- **Read-only shares**: for shares that only need to be read (e.g. media), omit `rw` – the export-option defaults are in
+  the **Options** field description.
+- **User identity mapping**: requests from user ID `0` (root) are squashed by default – the option descriptions in the
+  configuration dialog have the details.
 
 ## Requirements
 

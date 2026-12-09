@@ -58,8 +58,8 @@ upstreams:
 
 Some names never leave the device – the daemon answers them from its own authoritative zones:
 
-- **Static entries**: each configured hostname-to-IP pair is served as its own zone (winning over public records), and
-  the matching reverse (PTR) lookup is served too.
+- **Static entries**: every configured hostname-to-IP pair is answered locally – the **Static entries** field
+  description in the options UI has the mechanics.
 - **Private-use reverse space (RFC 6303)**: reverse lookups for RFC 1918, unique-local and link-local addresses
   (`10.in-addr.arpa`, `16.172.in-addr.arpa` – `31.172.in-addr.arpa`, `168.192.in-addr.arpa`, `d.f.ip6.arpa`,
   `8.e.f.ip6.arpa`) are answered locally with authoritative negative answers. Public resolvers respond to these
@@ -82,8 +82,8 @@ Everything else is forwarded to the configured upstream resolvers.
 - **Query test**: from a LAN device, `dig @<HAOS-IP> example.com A` – `NOERROR` with an answer means the app serves;
   `REFUSED` means the client network is not in **Allowed networks**; `SERVFAIL` usually means the upstream connection
   failed (check the app log).
-- **Upstream problems**: enable **Debug mode** and restart – every query and upstream interaction is logged. Also test
-  the upstream itself from the HAOS host perspective with the packaged query tool:
+- **Upstream problems**: enable **Debug mode** and restart, then read the app log (its field description says what it
+  logs). Also test the upstream itself from the HAOS host perspective with the packaged query tool:
   `docker exec -it addon_<slug> dns -n 9.9.9.9:53 query quad9.net A` is a plaintext check, while the app itself uses TLS
   (a failed TLS handshake to the upstream appears in the app log on debug).
 - **Port conflict**: if the log shows the daemon failing to bind port 53, another app on the host owns the port – see

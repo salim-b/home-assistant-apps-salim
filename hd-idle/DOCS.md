@@ -9,9 +9,8 @@ restarts the app, which re-validates the configuration and regenerates the hd-id
 ### Drive list semantics
 
 Every **listed** drive is managed with the settings configured on its own entry (**Idle time (seconds)**, **Command
-type**, **Power condition** – all required); an idle time of `0` never spins it down, and unlisted drives – including
-anything that appears on the system later – are never touched. Only listed drives receive device access on Home
-Assistant OS, which also keeps the system disk out of reach.
+type**, **Power condition** – all required); unlisted drives – including anything that appears on the system later – are
+never touched. The system disk stays out of reach either way (see **System disk protection** below).
 
 ### Selecting drives
 
@@ -56,18 +55,18 @@ The drive(s) Home Assistant runs from are excluded from spin-down by three indep
 
 ### Hotplug behavior
 
-Drives are granted device access dynamically by the supervisor – including when re-attached later, without an app
-restart. A drive that is detached when the app starts is passed to hd-idle for runtime resolution (by-id symlinks are
-re-resolved once the drive appears) – and hd-idle applies its configured idle time to it immediately upon resolution,
-without waiting for a configuration restart. The app also periodically re-resolves its configured drives: after moving
-drives between ports or machines – which changes their kernel names (`/dev/sda`, `/dev/sdb`, ...) – hd-idle is restarted
-automatically with the updated configuration (within about half a minute); no manual restart is needed.
+Device access follows the configured drive list dynamically (the **Device** field description in the options UI
+describes the access model). A drive that is detached when the app starts is passed to hd-idle for runtime resolution
+(by-id symlinks are re-resolved once the drive appears) – and hd-idle applies its configured idle time to it immediately
+upon resolution, without waiting for a configuration restart. The app also periodically re-resolves its configured
+drives: after moving drives between ports or machines – which changes their kernel names (`/dev/sda`, `/dev/sdb`, ...) –
+hd-idle is restarted automatically with the updated configuration (within about half a minute); no manual restart is
+needed.
 
 ## Activity log and debugging
 
-Spin-down/spin-up events always appear in the app log. **Debug mode** adds a per-monitoring-cycle state dump for every
-disk (useful when drives refuse to spin down); **Activity log** persists a per-drive activity record – both field
-descriptions in the options UI have the details.
+Spin-down/spin-up events always appear in the app log. **Debug mode** adds verbose per-cycle logging and **Activity
+log** a persistent per-drive record – both field descriptions in the options UI have the details.
 
 ## Limitations
 
@@ -75,12 +74,12 @@ descriptions in the options UI have the details.
   device-mapper devices attributed to them; NVMe, SD/eMMC and loop devices are never touched, and NVMe drives cannot be
   managed.
 - **Do not run SMART-polling tools alongside** (smartmontools and apps built on it): their polling keeps waking drives
-  and their activities are invisible to hd-idle. The upstream hd-idle documentation says the same about disk monitoring
-  tools generally.
-- **Spin-up wear**: frequent spin-down/spin-up cycles stress the spindle motor and bearings; keep idle times at 3–5
-  minutes minimum (hd-idle's default is 10).
-- **Ignore spin-down detection** is a global hd-idle setting and cannot be set per drive (upstream limitation) – the
-  wear caveat is in its field description in the options UI.
+  and their activities are invisible to hd-idle. The same caveat may apply to other kinds of disk monitoring tools.
+- **Spin-up wear**: frequent spin-down/spin-up cycles stress the spindle motor and bearings; keep idle times
+  conservative (hd-idle's default is 10 minutes) – the **Idle time** field description's tip has the manufacturers'
+  guidance.
+- **Ignore spin-down detection** is a global hd-idle setting and cannot be set per drive (upstream limitation) – its
+  field description in the options UI has the details and the wear caveat.
 
 ## Security notes
 

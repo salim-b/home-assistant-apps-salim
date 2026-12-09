@@ -25,8 +25,7 @@ Spins down idle USB and SATA hard disk drives automatically.
 
 ![Supports aarch64 Architecture][aarch64-shield] ![Supports amd64 Architecture][amd64-shield]
 
-Turn your Home Assistant instance into a secure DNS server with encrypted upstream resolution (DNS-over-TLS/HTTPS/QUIC)
-and DNSSEC validation.
+Turn your Home Assistant instance into a secure DNS server with encrypted upstream resolution and DNSSEC validation.
 
 ## Development
 
