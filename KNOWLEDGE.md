@@ -750,11 +750,14 @@ itself.
   only on Renovate branches and would block every human PR); merges spread mid-week instead of clustering in the Monday
   strip.
 - The soak holds for every automerged class: Renovate arms GitHub's platform automerge only after its own checks –
-  including the stability check – pass. Digest- and pin-typed updates are exempt by design (`minimumReleaseAge` never
-  applies to them). The classes that occur here: base-image tag repoints (digest-only – human-reviewed, never
-  automerged, §"Base image version policy"); version bumps carry their new digest along; and the one-time `pinDigest`
-  update that digest-pins the devcontainer image (top-level `pinDigests`; manual – no automerge rule matches the
-  devcontainer manager).
+  including the stability check – pass. Digest- and pin-typed updates are not exempt from the floor: Renovate ages them
+  explicitly against the newest matching release's timestamp (source-verified 2026-12-09, Renovate `lookup/digest.ts`
+  `applyMinimumReleaseAgeToDigestUpdate`; only an unversioned ref's `pinDigest` skips it) – with ghcr.io reporting no
+  release timestamps they would pend exactly like version updates, so it is the floor override below, not an exemption,
+  that keeps these updates out of the soak. The classes that occur here: base-image tag repoints (digest-only –
+  human-reviewed, never automerged, §"Base image version policy"); version bumps carry their new digest along; and the
+  one-time `pinDigest` update that digest-pins the devcontainer image (top-level `pinDigests`; manual – no automerge
+  rule matches the devcontainer manager).
 - The ghcr-image managers (dockerfile: base-image ARG defaults + apk pins; devcontainer: the devcontainer image)
   override the floor to `0 days`: rationale in renovate.jsonc's floor rule – in short, ghcr.io reports no release
   timestamps and the apk datasource's support is only partial, so under `timestamp-required` a nonzero floor holds these

@@ -30,7 +30,7 @@
   // merge time), which requires the repository setting "Allow rebase merging" to stay enabled.
   // Facts: root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge".
   "automergeStrategy": "rebase",
-  // The schema default is 2/hour – lifted here for the apk fast lane and the weekly batch.
+  // The schema default is 2/hour – lifted here for the fast lanes (apk pins, base image) and the weekly batch.
   "prHourlyLimit": 0,
   "prConcurrentLimit": 50,
   "rebaseWhen": "conflicted",
