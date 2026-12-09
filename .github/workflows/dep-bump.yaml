@@ -13,7 +13,9 @@ name: Dependency pin bump
 # the lagging arch). Rebases such PRs daily (@renovate rebase – fresh check runs; re-running failed
 # runs can still count as red) once ALL arch indexes serve the pin; while an index lags it does
 # nothing. Base-image PRs need no nudge: a released digest resolves the moment upstream publishes it.
-# workflow_dispatch accepts dry_run for log-only verification runs.
+# workflow_dispatch accepts dry_run for log-only nudge verification and pr_number to replay the
+# changelog fill for an already-merged dependency-pin PR (its guards are re-verified; the nudge
+# job skips replay dispatches).
 #
 # Cron offset: 01:30 Europe/Zurich – away from the lint cron (00:00) and publish-reconcile (03:15).
 
@@ -33,6 +35,11 @@ on:
         required: false
         type: boolean
         default: false
+      pr_number:
+        description: Replay the changelog fill for an already-merged dependency-pin PR (number)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -43,12 +50,13 @@ jobs:
     # 29139614 = renovate[bot]
     if: >-
       github.repository == 'salim-b/home-assistant-apps-salim' &&
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.merged == true &&
-      github.event.pull_request.base.ref == 'main' &&
-      github.event.pull_request.user.id == 29139614 &&
-      (contains(github.event.pull_request.labels.*.name, 'apk_pin') ||
-        contains(github.event.pull_request.labels.*.name, 'base_image'))
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.merged == true &&
+        github.event.pull_request.base.ref == 'main' &&
+        github.event.pull_request.user.id == 29139614 &&
+        (contains(github.event.pull_request.labels.*.name, 'apk_pin') ||
+          contains(github.event.pull_request.labels.*.name, 'base_image'))) ||
+        (github.event_name == 'workflow_dispatch' && inputs.pr_number != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -74,7 +82,9 @@ jobs:
         id: bumps
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # workflow_dispatch replay carries no pull_request context – the input PR number is
+          # resolved and guard-checked in the script below.
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -97,6 +107,25 @@ jobs:
           PR = int(os.environ["PR_NUMBER"])
           BASE_SHA = os.environ["PR_BASE_SHA"]
           HEAD_SHA = os.environ["PR_HEAD_SHA"]
+          if not BASE_SHA or not HEAD_SHA:
+              # workflow_dispatch replay: the dispatched event carries no pull_request context –
+              # resolve the PR and re-verify the guards the pull_request trigger enforces at job
+              # level (same renovate[bot] id, 29139614), so a dispatch can never replay an
+              # ineligible PR.
+              pr = gh.api(f"pulls/{PR}")
+              if not (
+                  pr["merged"]
+                  and pr["base"]["ref"] == "main"
+                  and pr["user"]["id"] == 29139614
+                  and any(
+                      label["name"] in ("apk_pin", "base_image") for label in pr["labels"]
+                  )
+              ):
+                  sys.exit(
+                      f"PR #{PR}: not a merged renovate[bot] apk_pin/base_image PR against "
+                      f"main – refusing to replay the changelog fill"
+                  )
+              BASE_SHA, HEAD_SHA = pr["base"]["sha"], pr["head"]["sha"]
 
           def parse_version(patch):
               """The app version bumpVersions wrote in the same PR (added
@@ -274,11 +303,16 @@ jobs:
 
           # merge races with Renovate's own merges are possible: rebase before pushing, and
           # retry – a merge landing between the rebase and the push would fail the job and
-          # lose the changelog (the changelog path is gated on the pull_request event, so a
-          # failed run cannot be replayed via workflow_dispatch).
+          # lose the changelog (replayable via workflow_dispatch's pr_number input; a rebase
+          # conflict aborts cleanly instead of leaving half-rebased state behind).
           for attempt in 1 2 3; do
             git fetch origin main
-            git rebase origin/main
+            if ! git rebase origin/main; then
+              git rebase --abort
+              echo "::error::changelog rebase onto origin/main conflicted" \
+                "– replay the fill via workflow_dispatch (pr_number input)"
+              exit 1
+            fi
             # GITHUB_TOKEN push: workflow suppression intended (docs-only; see the workflow header)
             if git push origin HEAD:main; then
               break
@@ -294,7 +328,8 @@ jobs:
     name: Rebase ready apk pin PRs
     if: >-
       github.repository == 'salim-b/home-assistant-apps-salim' &&
-      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'schedule' ||
+        (github.event_name == 'workflow_dispatch' && !inputs.pr_number))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
