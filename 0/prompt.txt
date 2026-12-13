@@ -1,0 +1,30 @@
+Our conda-forge `recipe/recipe.yaml` fails with
+
+```
+ Error: nu::shell::io::not_found
+   × Not found
+    ╭─[$SRC_DIR/conda_build_script.nu:6:4]
+  5 │ let out_dir = glob target/*/release/build/rig/*/out | first
+  6 │ cp ($out_dir)/rig.bash ($prefix)/share/bash-completion/completions/rig
+    ·    ─────────┬─────────
+    ·             ╰── Not found
+  7 │ cp ($out_dir)/rig.fish ($prefix)/share/fish/vendor_completions.d/rig.fish
+    ╰────
+   help: '/var/home/salim/Code/other/conda-forge/rig-feedstock/output/bld/
+         rattler-build_rig_hde3ec73_1797111902/work/target/x86_64-unknown-
+         linux-gnu/release/build/rig/8d26eda92c2bdd8e/out/rig.bash' does not
+         exist
+```
+
+I tried fixing it in the last commit, but the fix is insufficient. Apparently there are multiple subdirs where the glob expects only one (thus ` | first`). Can you fix this clean and elegantly?
+
+---
+
+<turn-context>
+<current-time>2026-12-12 23:00:00 +01:00</current-time>
+<working-directory>/var/home/salim/Code/other/conda-forge/rig-feedstock</working-directory>
+
+Current tasks and notes:
+(none)
+
+</turn-context>
