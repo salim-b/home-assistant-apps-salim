@@ -15,7 +15,6 @@ workflows:
     '.github/workflows/builder.yaml':
         - 'actions/checkout@v7.0.1'
         - 'home-assistant/actions@2026.11.0'
-        - 'tj-actions/changed-files@v47.0.6'
     '.github/workflows/dep-bump.yaml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.5.0'
@@ -109,8 +108,3 @@ dependencies:
         commit: 'sha1-6f9f17788090df1f26f669e9d70d6ae9567deba6'
         owner_id: 71096353
         repo_id: 351211695
-    'tj-actions/changed-files@v47.0.6':
-        ref: 'v47.0.6'
-        commit: 'sha1-9426d40962ed5378910ee2e21d5f8c6fcbf2dd96'
-        owner_id: 67116787
-        repo_id: 344672439

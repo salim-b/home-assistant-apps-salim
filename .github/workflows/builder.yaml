@@ -41,9 +41,17 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # The helper resolves the diff base from the event (pull request merge base or the push's previous tip)
+      # and prints the changed paths as a JSON array.
       - name: Get changed files
         id: changed_files
-        uses: tj-actions/changed-files@v47.0.6
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          changed_files=$(python3 .github/scripts/changed_files.py)
+          echo "changed_files=${changed_files}" >> "$GITHUB_OUTPUT"
 
       - name: Find app directories
         id: apps
@@ -53,18 +61,24 @@ jobs:
         id: filter
         env:
           APPS: ${{ steps.apps.outputs.addons }}
-          CHANGED_FILES: ${{ steps.changed_files.outputs.all_changed_files }}
+          CHANGED_FILES: ${{ steps.changed_files.outputs.changed_files }}
         run: |
           changed_apps=()
 
+          # The payload is the helper's JSON array; a malformed one fails the step instead of building nothing.
+          jq -e 'type == "array"' <<< "${CHANGED_FILES}" > /dev/null
+
           # If the workflow file itself changed, rebuild all apps
-          if [[ "${CHANGED_FILES}" =~ \.github/workflows/(builder|build-app)\.yaml ]]; then
+          if jq -e 'any(.[]; . == ".github/workflows/builder.yaml" or . == ".github/workflows/build-app.yaml")' \
+            <<< "${CHANGED_FILES}" > /dev/null; then
             # shellcheck disable=SC2206  # APPS is a space-separated list
             changed_apps=(${APPS})
           else
             for app in ${APPS}; do
               for file in ${MONITORED_FILES}; do
-                if [[ "${CHANGED_FILES}" =~ ${app}/${file} ]]; then
+                if jq -e --arg entry "${app}/${file}" \
+                  'any(.[]; . == $entry or startswith($entry + "/"))' \
+                  <<< "${CHANGED_FILES}" > /dev/null; then
                   changed_apps+=("${app}")
                   break
                 fi
