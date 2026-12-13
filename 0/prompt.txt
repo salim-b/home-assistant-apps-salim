@@ -1,0 +1,51 @@
+Renovate's hosted app shows the following warnings in its [most recent run](https://developer.mend.io/github/salim-b/home-assistant-apps-salim/-/job/4f80fc72-28ec-4170-9527-d9d7af9bbcd4):
+
+```
+...
+WARN: Unexpected downgrade detected: skipping
+{
+  "packageName": "golang/go",
+  "currentValue": "1.26",
+  "compareValue": "1.26.11",
+  "update": {
+    "bucket": "non-major",
+    "newVersion": "1.26.12",
+    "newValue": "1.26",
+    "newDigest": "2bab7dd73239631ce4e03c3bc847163ac9c931e9",
+    "releaseTimestamp": "2026-12-08T16:43:40.000Z",
+    "newVersionAgeInDays": 4,
+    "newMajor": 1,
+    "newMinor": 26,
+    "newPatch": 12,
+    "updateType": "patch",
+    "isBreaking": false,
+    "isLockfileUpdate": true
+  },
+  "allVersionsLength": 392,
+  "filteredReleaseVersions": [
+    "1.26.12"
+  ],
+  "shrinkedViaVulnerability": false
+}
+...
+WARN: Package lookup failures
+{
+  "warnings": [
+    "Failed to look up conda package xee-rust: no-result"
+  ],
+  "files": [
+    "mise.toml"
+  ]
+}
+...
+DEBUG: repository problems
+{
+  "repoProblems": [
+    "⚠️ WARN: Unexpected downgrade detected: skipping",
+    "⚠️ WARN: Package lookup failures"
+  ]
+}
+...
+```
+
+Please assess and propose the most elegant fixes.
