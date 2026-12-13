@@ -395,19 +395,6 @@
       "automerge": true
     },
     {
-      "description": "Never automerge tj-actions/changed-files: its March 2025 tag-repoint compromise (CVE-2025-30066) dumped runner secrets into public workflow logs, and green CI cannot certify a new action version's integrity – the malicious payload executed without failing the run. The lockfile pins the commit every tag resolves to (a repointed tag cannot change what runs), human review of every lockfile-entry change for this action stays the mitigation, and a tag moved without a release surfaces via the scheduled lockfile-drift workflow. Redundant with the automerge rules above on purpose: it keeps the rationale explicit as the automerge set broadens. Every update type carries the needs-review label (repository-root KNOWLEDGE.md §\"CI: needs-review label\").",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "matchPackageNames": [
-        "tj-actions/changed-files"
-      ],
-      "addLabels": [
-        "needs-review"
-      ],
-      "automerge": false
-    },
-    {
       "description": "GitHub Actions major updates keep human review: a major can switch the action's runtime or behavior the workflows were verified against (node20 → node24 rides major bumps) – the kind of semantic change the minor/patch automerge rule's cooldown-only gate deliberately does not cover. Digest updates cannot arise today (the pinDigests:false rule below keeps actions tag-pinned) but stay review-gated if an action is ever digest-pinned. The needs-review label marks the lane manual (repository-root KNOWLEDGE.md §\"CI: needs-review label\"); explicit automerge:false keeps the rule independent of other rules' scoping – the automerge rule above never matches these update types.",
       "matchManagers": [
         "github-actions"
