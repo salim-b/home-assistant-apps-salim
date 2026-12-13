@@ -67,7 +67,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   output = "interleave"
 
 [tools]
-  copilot = { version = "v1.0.124", lazy = true }
+  copilot = { version = "v1.0.125", lazy = true }
   "github:immanuwell/dockerfile-roast" = "1.8.0"
   "github:reteps/dockerfmt" = "1.0.0"
   editorconfig-checker = "4.0.2"
