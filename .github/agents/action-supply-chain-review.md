@@ -57,8 +57,8 @@ filesystem), not just about keyword matches. Flag, with evidence:
    fetched at run time where the old version vendored it. A `dist/` bundle that changed without a corresponding source
    change is the prime injection shape – the reconstructed bundle diff makes it visible; treat it with corresponding
    suspicion.
-5. **Behavioral drift** – changed defaults of documented inputs or renamed outputs that this repository consumes (e.g.
-   changed-files semantics that would silently alter which apps CI rebuilds).
+5. **Behavioral drift** – changed defaults of documented inputs or renamed outputs that this repository consumes (e.g. a
+   renamed `addons` output of `find-addons`, which would silently alter which apps CI builds).
 6. **Unreviewable or truncated hunks** – a reconstructed bundle diff that is absent or truncated leaves the executed
    code (partially) unassessed: fail closed on what you could not see. A fully provided reconstructed diff is assessable
    even though it is minified – scan its changed hunks for the primitives above instead of failing closed merely because

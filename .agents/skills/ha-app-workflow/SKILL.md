@@ -48,8 +48,10 @@ Run `mise run check` – lint plus validate; it is the same gate CI runs. Lint-s
 
 - Pushes to `main` build and publish images (`.github/workflows/builder.yaml`). If CI fails, fix the repo, not CI config
   – unless the CI config itself is wrong.
-- Builder caveats: the init job needs `fetch-depth: 0` – the changed-files filter otherwise only sees the tip commit and
-  silently skips multi-commit merges, so use regular merges instead of squash merges.
+- Builder caveats: the init job reads its changed paths from the checkout's git history
+  (`.github/scripts/changed_files.py`), so it needs `fetch-depth: 0` – without it the pull request merge base is missing
+  and the job fails. A push whose previous tip is unavailable (first push, force push) falls back to every tracked path
+  and rebuilds every app.
 - The app `Dockerfile` must not pull from Docker Hub at build time (rule and rationale: skill `ha-app-scaffolding`).
 - The lint workflow runs frenck's app linter natively (pinned source plus pypi requirements), not via its Docker action
   (its Docker Hub-hosted builds proved unreliable).
