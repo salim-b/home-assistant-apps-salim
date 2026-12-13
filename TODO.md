@@ -155,6 +155,19 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   `codex exec` invocations plus `ENTIRE_PLUGIN_ENV = "CODEX_HOME,CODEX_SQLITE_HOME,OPENROUTER_API_KEY"` in `mise.toml`
   `[env]`. Drop this item – and the shim with it – once both upstream changes land.
 
+- Upstream: file an issue against [renovatebot/renovate](https://github.com/renovatebot/renovate) – a mise manager pin
+  with a partial selector (`node = "22"`, `go = "1.26"`) plus a mise.lock never gets its updates. The manager turns the
+  selector into a lockfile-only dependency (`rangeStrategy: update-lockfile`, `isLockfileOnly`, `lockedVersion`,
+  `allowedVersions` narrowed to the selector's line; `dist/modules/manager/mise/extract.js`), and lookup's downgrade
+  guard then compares the locked version (1.26.11) against the generated update's unchanged `newValue` (1.26) and drops
+  it with `Unexpected downgrade detected: skipping` (`dist/workers/repository/process/lookup/index.js`; source-read
+  2026-12-13 in Renovate 45.17.1, still present in 45.32.0). Result: no patch PR, the downgrade warning sits on the
+  repository dashboard, and newer minors of the line stay filtered out – while the guard itself is deliberate (#29921,
+  broken-lookup protection), so the fix must compare `newVersion` or exempt lockfile-only deps, not drop the guard. No
+  existing issue found searching `Unexpected downgrade`/`isLockfileOnly`/mise combinations the same day. Until then this
+  repo pins exact versions (root `KNOWLEDGE.md` §"CI: Renovate mise manager"); once fixed, partial selectors become
+  usable again.
+
 - CLAUDE.md shim: remove the repo-root `CLAUDE.md → AGENTS.md` symlink at the end of 2026 – the grace period for Claude
   Code users to update their harness. Decisive fact: Claude Code v2.1.277 (2026-09-18) reads `AGENTS.md` as its project
   instructions natively whenever no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working
