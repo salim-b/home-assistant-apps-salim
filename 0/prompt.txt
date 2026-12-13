@@ -1,0 +1,3 @@
+Good. Regarding commit `54a4a6a81c278443f920f7f0af9dbe93d1aa835a`: can we make the fix generic, so any mise dependency from the `conda:` backend is looked up in the **conda-forge** channel (which would match [mise's default](https://mise.jdx.dev/dev-tools/backends/conda.html#channel))?
+
+Furthermore I think this should ideally be fixed upstream in Renovate (since conda-forge is the default conda channel used for mise's `conda:` backend), correct? If so, please add a suitable item to our `TODO.md`.
