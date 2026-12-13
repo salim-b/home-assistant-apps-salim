@@ -41,8 +41,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # The helper resolves the diff base from the event (pull request merge base or the push's previous tip)
-      # and prints the changed paths as a JSON array.
+      # Diff-base rules and output shape: .github/scripts/changed_files.py.
       - name: Get changed files
         id: changed_files
         env:
