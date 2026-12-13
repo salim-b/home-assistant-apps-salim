@@ -265,6 +265,18 @@
       ]
     },
     {
+      "description": "The mise-managed conda pin (mise.toml `conda:xee-rust`): the conda datasource's default registry is anaconda.org's unqualified package namespace (`https://api.anaconda.org/package/<name>`), where this channel-scoped package does not exist – the lookup 404s and the pin stays unmanaged. The mise manager carries only the tool name into the packageName (mise's own `channel` tool option is not translated to a datasource registry), so the conda-forge channel is pinned here; the resolved registryUrl then carries the channel into the dashboard/PR context. Facts: repository-root KNOWLEDGE.md §\"CI: Renovate mise manager\".",
+      "matchDatasources": [
+        "conda"
+      ],
+      "matchPackageNames": [
+        "xee-rust"
+      ],
+      "registryUrls": [
+        "https://api.anaconda.org/package/conda-forge/"
+      ]
+    },
+    {
       "description": "hk pkl-package manager (custom.regex): the `mise_tools` label mirrors the mise [tools] rule so BOTH hk deps of the pair (mise manager owns mise.toml + mise.lock, this one hk.pkl) carry it; the cadence comes from the schedule-strip rule. Matched by the resolved packageName jdx/hk (the packageNameTemplate expansion) – matchPackageNames matches packageName only, never the depName hk that PR titles show; facts: repository-root KNOWLEDGE.md §\"CI: Renovate package-rule matching\".",
       "matchManagers": [
         "custom.regex"
