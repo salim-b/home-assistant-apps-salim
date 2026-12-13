@@ -839,12 +839,16 @@ through the conda datasource, `github:` through github-releases) and updates mis
   the locked version against that `newValue`) drops it with `Unexpected downgrade detected: skipping`: no patch PR is
   ever opened, and the line's newer minors are filtered out by `allowedVersions` too. Verified 2026-12-13 against this
   repo: `go = "1.26"` with mise.lock at 1.26.11 dropped the 1.26.12 update (upstream item: `TODO.md`).
-- **conda pins need a channel-scoped registry**: the conda datasource's default registry is anaconda.org's unqualified
-  package namespace (`https://api.anaconda.org/package/`), so a channel-scoped package such as `conda:xee-rust`
-  (conda-forge) 404s and fails the whole lookup. The manager derives the packageName from the tool name only – mise's
-  `channel` tool option does not reach the datasource – so the channel is pinned by a packageRule's `registryUrls`
-  (`https://api.anaconda.org/package/conda-forge/`); the datasource also accepts channel-qualified packageNames
-  (`conda-forge/numpy`, its docs' form). Verified 2026-12-13 in Renovate 45.17.1 by local dry-run lookup.
+- **conda pins are looked up in conda-forge**: the conda datasource's default registry is anaconda.org's unqualified
+  package endpoint (`https://api.anaconda.org/package/`), which expects a channel/owner segment rather than a bare
+  package name (unqualified `numpy` 404s; `conda-forge/numpy` and `anaconda/numpy` resolve), while mise's conda backend
+  takes every package from a channel, `conda.channel` defaulting to conda-forge. The manager carries only the tool name
+  into the packageName – mise's `channel` tool option never reaches the datasource (source-verified 2026-12-13 in
+  Renovate 45.17.1, still true on `main`) – so one manager-wide packageRule routes every `mise`+`conda` lookup to
+  `registryUrls: https://api.anaconda.org/package/conda-forge/`. A pin with an explicit non-default channel needs a
+  later packageRule overriding `registryUrls`, since the manager cannot see the option (upstream item: `TODO.md`); the
+  datasource also accepts channel-qualified packageNames (`conda-forge/numpy`, its docs' form). Verified 2026-12-13 in
+  Renovate 45.17.1 by local dry-run lookup.
 
 ## CI: GitHub Actions workflow lockfiles
 
