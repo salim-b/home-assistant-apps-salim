@@ -168,6 +168,21 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   repo pins exact versions (root `KNOWLEDGE.md` §"CI: Renovate mise manager"); once fixed, partial selectors become
   usable again.
 
+- Upstream: file an issue against [renovatebot/renovate](https://github.com/renovatebot/renovate) – the mise manager's
+  `conda:` backend never looks up the channel mise installs from. `createCondaToolConfig(name)`
+  (`lib/modules/manager/mise/backends.ts`) carries only the tool name into the packageName and drops the mise `channel`
+  tool option (object `channel = "…"` or inline `[channel=…]`), which mise documents as defaulting to the conda-forge
+  channel (`conda.channel` setting) – every mise conda install is channel-scoped by construction. The conda datasource's
+  default registry is anaconda.org's unqualified `https://api.anaconda.org/package/<name>` endpoint, which expects a
+  channel/owner segment, so unqualified lookups miss every real package (unqualified `numpy` 404s; `conda-forge/numpy`
+  and `anaconda/numpy` resolve) and each `conda:` pin fails with `no-result` until a packageRule pins `registryUrls`
+  (source-read 2026-12-13 on `main` and in 45.32.0). Desired: translate the pin's channel into the datasource –
+  channel-qualified packageName (`conda-forge/foo`, the datasource docs' form) or `registryUrls` – defaulting to
+  conda-forge like mise does; the option's value is currently invisible to Renovate, so an explicit non-default channel
+  cannot be tracked either. No existing issue found searching conda/mise/`createCondaToolConfig` the same day. Until
+  then this repo routes all mise conda lookups to conda-forge (root `KNOWLEDGE.md` §"CI: Renovate mise manager"), and a
+  non-default channel needs its own override rule.
+
 - CLAUDE.md shim: remove the repo-root `CLAUDE.md → AGENTS.md` symlink at the end of 2026 – the grace period for Claude
   Code users to update their harness. Decisive fact: Claude Code v2.1.277 (2026-09-18) reads `AGENTS.md` as its project
   instructions natively whenever no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working
