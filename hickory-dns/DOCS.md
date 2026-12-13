@@ -84,7 +84,7 @@ Everything else is forwarded to the configured upstream resolvers.
   failed (check the app log).
 - **Upstream problems**: enable **Debug mode** and restart, then read the app log (its field description says what it
   logs). Also test the upstream itself from the HAOS host perspective with the packaged query tool:
-  `docker exec -it addon_<slug> dns -n 9.9.9.9:53 query quad9.net A` is a plaintext check, while the app itself uses TLS
-  (a failed TLS handshake to the upstream appears in the app log on debug).
+  `docker exec -it app_f8b2d53d_hickory-dns dns -n 9.9.9.9:53 query quad9.net A` is a plaintext check, while the app
+  itself uses TLS (a failed TLS handshake to the upstream appears in the app log on debug).
 - **Port conflict**: if the log shows the daemon failing to bind port 53, another app on the host owns the port – see
   the caveat above.
