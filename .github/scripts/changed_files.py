@@ -32,7 +32,8 @@ def _run(*args: str, check: bool = True) -> subprocess.CompletedProcess[bytes]:
             capture_output=True,
         )
     except subprocess.CalledProcessError as exc:
-        sys.exit(f"git {args[0]} failed: {exc.stderr.decode(errors='replace').strip()}")
+        stderr = exc.stderr.decode(errors="replace").strip()
+        sys.exit(f"git {args[0]} failed: {stderr or str(exc)}")
 
 
 def _commit_exists(rev: str) -> bool:
