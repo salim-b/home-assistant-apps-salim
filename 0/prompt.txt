@@ -1,0 +1,5 @@
+Please review the current branch's changes for robustness, correctness, possible bugs, consistency as well as possible simplifications/streamlinings. Ensure all our docs hygiene rules are fully respected (within reason; do not prune user docs (DOCS, translations)).
+
+---
+
+Yes, please fix all issues.
