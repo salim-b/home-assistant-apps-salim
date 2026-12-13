@@ -163,6 +163,16 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   updates again, while newer minors stay filtered by `allowedVersions`. Re-verify in this repo, rewrite the paragraph,
   and delete this item.
 
+- `jdx/mise`: report that a `v`-prefixed exact request defeats the `minimum_release_age` exemption. Repro (clean `HOME`,
+  no system config, mise 2026.12.7): with `MISE_SAFE=1 MISE_MINIMUM_RELEASE_AGE=24h`, `mise lock` refuses a release
+  younger than the cutoff when the pin spells it `v2.7.2`, while the same pin as `2.7.2` is exempt – packslip's
+  `ends_at_exact` (`src/backend/packslip.rs`) compares the raw request against the bare version list, and the github
+  backend refuses the prefixed spelling as well ("install it by naming the version exactly"), although the docs say
+  exact versions are not filtered. Worked around by unprefixing the release-aware pins (root `KNOWLEDGE.md` §"CI:
+  Renovate mise manager", which the `mise.toml` comments cite); drop that convention once mise matches requests
+  prefix-insensitively. Adjacent: [jdx/mise#16733](https://github.com/jdx/mise/issues/16733) (safe mode ignores project
+  `[settings]`, so the Renovate lock step cannot set `minimum_release_age` via mise.toml today either).
+
 - Drop the custom Renovate rule that routes mise `conda:` lookups to conda-forge once
   [renovatebot/renovate#46974](https://github.com/renovatebot/renovate/discussions/46974) is fixed and our Renovate pin
   carries the fix: the mise manager's `createCondaToolConfig(name)` drops the pin's `channel` tool option, and the conda

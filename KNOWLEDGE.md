@@ -849,6 +849,17 @@ through the conda datasource, `github:` through github-releases) and updates mis
   later packageRule overriding `registryUrls`, since the manager cannot see the option (upstream item: `TODO.md`); the
   datasource also accepts channel-qualified packageNames (`conda-forge/numpy`, its docs' form). Verified 2026-12-13 in
   Renovate 45.17.1 by local dry-run lookup.
+- **Release-aware pins are unprefixed**: `mise lock` runs in the Renovate sandbox under safe mode with the sandbox's
+  default settings, so mise's built-in `minimum_release_age` (default `24h`) applies and project `[settings]` cannot
+  override it – safe mode ignores them (upstream item: `TODO.md`). Release-date-aware backends (`packslip:`, `github:`)
+  exempt an exact request from the cutoff only when the request string equals the release's bare version: packslip's
+  `ends_at_exact` compares it against the packslip version list, and the github backend refuses a prefixed spelling with
+  "install it by naming the version exactly" (source-verified 2026-12-13 in mise 2026.12.7, `src/backend/packslip.rs`,
+  plus behavior probes of both backends under `MISE_SAFE=1 MISE_MINIMUM_RELEASE_AGE=24h`). A `v`-prefixed pin (`v2.7.2`)
+  therefore misses the exemption, and `mise lock` fails with `no release … matching v2.7.2 can be installed` whenever
+  the bumped release is younger than the cutoff. Such pins stay bare, and Renovate preserves the prefix style of the
+  current value (verified 2026-12-13 in Renovate 45.30.1: `2.7.1` → `2.7.2`, `v2.7.1` → `v2.7.2`), so its bumps keep
+  them bare. Aqua pins are date-blind and unaffected.
 
 ## CI: GitHub Actions workflow lockfiles
 
