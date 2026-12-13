@@ -80,7 +80,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
       when = "always",
     },
   }
-  fnox = "1.51.0"
+  fnox = "v1.52.0"
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.
