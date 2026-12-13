@@ -103,7 +103,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # `matching_regex` hardens against `goose-acp` mismatch (when main release artifacts are missing due to broken
   # release pipeline)
   "github:aaif-goose/goose" = {
-    version = "v1.62.0",
+    version = "v1.63.0",
     matching_regex = "^goose-(aarch64|x86_64)",
     lazy = true,
     lazy_bins = [ "goose" ],
