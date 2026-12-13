@@ -220,9 +220,9 @@ conda_deps = [
 ]
 
 [[tools.copilot]]
-version = "v1.0.125"
+version = "1.0.125"
 backend = "aqua:github/copilot-cli"
-specifiers = ["v1.0.125"]
+specifiers = ["1.0.125"]
 
 [tools.copilot."platforms.linux-arm64"]
 checksum = "sha256:8d5dd92fcebe4c68a49683710bd212fc156a791efdf2087cb07c901bc2385781"
@@ -314,9 +314,9 @@ url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checke
 provenance = "github-attestations"
 
 [[tools.entireio-cli]]
-version = "v0.13.7"
+version = "0.13.7"
 backend = "aqua:entireio/cli"
-specifiers = ["v0.13.7"]
+specifiers = ["0.13.7"]
 
 [tools.entireio-cli."platforms.linux-arm64"]
 checksum = "sha256:b3c3a9e12ec637b513f70d6733b9fde2e4ef58e21b41be7061c9ada319adfa7f"
@@ -1030,9 +1030,9 @@ url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768307328
 provenance = "github-attestations"
 
 [[tools.rumdl]]
-version = "v0.3.11"
+version = "0.3.11"
 backend = "aqua:rvben/rumdl"
-specifiers = ["v0.3.11"]
+specifiers = ["0.3.11"]
 
 [tools.rumdl."platforms.linux-arm64"]
 checksum = "sha256:a785d3541031cda8deda474c757ca04ae5d21ea1011a56379317adc4c7278811"
