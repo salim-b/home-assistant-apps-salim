@@ -1,0 +1,36 @@
+The hosted Renovate app runs into the following [error](https://developer.mend.io/github/salim-b/home-assistant-apps-salim/-/job/c35068b4-49d2-4813-a618-84587c0efdea):
+
+```
+WARN: Error updating mise lock file (branch="renovate/jactionlint-2.x")
+{
+  "err": {
+    "cmd": "mise lock jactionlint",
+    "stderr": "\u001b[33mmise\u001b[0m \u001b[33mWARN\u001b[0m  Failed to resolve tool version list for jactionlint: [/tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.toml] jactionlint@v2.7.2: no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m failed to resolve jactionlint@v2.7.2 for lockfile /tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.lock\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m Version: 2026.12.7 linux-x64 (2026-12-12)\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mRun with --verbose or MISE_VERBOSE=1 for more information\u001b[0m\n",
+    "stdout": "",
+    "options": {
+      "cwd": "/tmp/renovate/repos/github/salim-b/home-assistant-apps-salim",
+      "env": [
+        "GITHUB_TOKEN",
+        "HOME",
+        "PATH",
+        "LC_ALL",
+        "LANG",
+        "CI",
+        "CONTAINERBASE_CACHE_DIR"
+      ],
+      "maxBuffer": 10485760,
+      "timeout": 900000,
+      "stdin": "pipe",
+      "stdout": "pipe",
+      "stderr": "pipe"
+    },
+    "exitCode": 1,
+    "name": "ExecError",
+    "message": "Command failed: mise lock jactionlint\n\u001b[33mmise\u001b[0m \u001b[33mWARN\u001b[0m  Failed to resolve tool version list for jactionlint: [/tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.toml] jactionlint@v2.7.2: no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m failed to resolve jactionlint@v2.7.2 for lockfile /tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.lock\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m Version: 2026.12.7 linux-x64 (2026-12-12)\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mRun with --verbose or MISE_VERBOSE=1 for more information\u001b[0m\n",
+    "stack": "ExecError: Command failed: mise lock jactionlint\n\u001b[33mmise\u001b[0m \u001b[33mWARN\u001b[0m  Failed to resolve tool version list for jactionlint: [/tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.toml] jactionlint@v2.7.2: no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m failed to resolve jactionlint@v2.7.2 for lockfile /tmp/renovate/repos/github/salim-b/home-assistant-apps-salim/mise.lock\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m no release of packslip:github.com/jdx/jactionlint matching v2.7.2 can be installed; the warnings above, or MISE_DEBUG=1 output, say why each was skipped\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m Version: 2026.12.7 linux-x64 (2026-12-12)\n\u001b[31mmise\u001b[0m \u001b[31mERROR\u001b[0m \u001b[2mRun with --verbose or MISE_VERBOSE=1 for more information\u001b[0m\n\n    at ChildProcess.<anonymous> (file:///usr/local/renovate/lib/util/exec/common.ts:191:13)\n    at ChildProcess.emit (node:events:526:24)\n    at ChildProcess.emit (node:domain:473:12)\n    at Process.ChildProcess._handle.onexit (node:internal/child_process:324:12)"
+  },
+  "lockFileName": "mise.lock"
+}
+```
+
+What's the issue and how can we fix it most cleanly?
