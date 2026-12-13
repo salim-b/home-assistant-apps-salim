@@ -1,0 +1,22 @@
+I'd like you to tackle the following `TODO.md` item:
+
+```
+- Upstream: file an issue against [renovatebot/renovate](https://github.com/renovatebot/renovate) – a mise manager pin
+  with a partial selector (`node = "22"`, `go = "1.26"`) plus a mise.lock never gets its updates. The manager turns the
+  selector into a lockfile-only dependency (`rangeStrategy: update-lockfile`, `isLockfileOnly`, `lockedVersion`,
+  `allowedVersions` narrowed to the selector's line; `dist/modules/manager/mise/extract.js`), and lookup's downgrade
+  guard then compares the locked version (1.26.11) against the generated update's unchanged `newValue` (1.26) and drops
+  it with `Unexpected downgrade detected: skipping` (`dist/workers/repository/process/lookup/index.js`; source-read
+  2026-12-13 in Renovate 45.17.1, still present in 45.32.0). Result: no patch PR, the downgrade warning sits on the
+  repository dashboard, and newer minors of the line stay filtered out – while the guard itself is deliberate (#29921,
+  broken-lookup protection), so the fix must compare `newVersion` or exempt lockfile-only deps, not drop the guard. No
+  existing issue found searching `Unexpected downgrade`/`isLockfileOnly`/mise combinations the same day. Until then this
+  repo pins exact versions (root `KNOWLEDGE.md` §"CI: Renovate mise manager"); once fixed, partial selectors become
+  usable again.
+```
+
+Please confirm this isn't already known (or even being worked on) upstream. If so, draft me a concise, clear and to-the-point issue text I can copy-paste. Adhere to a possible issue template and other upstream expectations. Omit any non-essential info. Do not change any files.
+
+---
+
+Good findings. Please change the TODO item to *update our KNOWLEDGE accordingly once [Discussion #48593](https://github.com/renovatebot/renovate/discussions/48593) is fixed (e.g. by merging [PR #48598](https://github.com/renovatebot/renovate/pull/48598))*.
