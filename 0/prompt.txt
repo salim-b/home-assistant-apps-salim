@@ -1,0 +1,28 @@
+I'd like you to tackle the following `TODO.md` item:
+
+```
+- Upstream: file an issue against [renovatebot/renovate](https://github.com/renovatebot/renovate) – the mise manager's
+  `conda:` backend never looks up the channel mise installs from. `createCondaToolConfig(name)`
+  (`lib/modules/manager/mise/backends.ts`) carries only the tool name into the packageName and drops the mise `channel`
+  tool option (object `channel = "…"` or inline `[channel=…]`), which mise documents as defaulting to the conda-forge
+  channel (`conda.channel` setting) – every mise conda install is channel-scoped by construction. The conda datasource's
+  default registry is anaconda.org's unqualified `https://api.anaconda.org/package/<name>` endpoint, which expects a
+  channel/owner segment, so unqualified lookups miss every real package (unqualified `numpy` 404s; `conda-forge/numpy`
+  and `anaconda/numpy` resolve) and each `conda:` pin fails with `no-result` until a packageRule pins `registryUrls`
+  (source-read 2026-12-13 on `main` and in 45.32.0). Desired: translate the pin's channel into the datasource –
+  channel-qualified packageName (`conda-forge/foo`, the datasource docs' form) or `registryUrls` – defaulting to
+  conda-forge like mise does; the option's value is currently invisible to Renovate, so an explicit non-default channel
+  cannot be tracked either. No existing issue found searching conda/mise/`createCondaToolConfig` the same day. Until
+  then this repo routes all mise conda lookups to conda-forge (root `KNOWLEDGE.md` §"CI: Renovate mise manager"), and a
+  non-default channel needs its own override rule.
+```
+
+Please confirm this isn't already known (or even being worked on) upstream. If so, draft me a concise, clear and to-the-point issue text I can copy-paste. Adhere to a possible issue template and other upstream expectations. Omit any non-essential info. Do not change any files.
+
+---
+
+Does https://github.com/renovatebot/renovate/ welcome submitting PRs to fix issues like this (discussions that maintainers didn't (yet) reply to)?
+
+---
+
+Ok, I see. I've [commented](https://github.com/renovatebot/renovate/discussions/46974#discussioncomment-20367231) on the discussion. Please update our TODO item with reference to the upstream discussion (i.e. new TODO is to drop our custom Renovate rule once the issue is fixed upstream).
