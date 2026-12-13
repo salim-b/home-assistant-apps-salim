@@ -795,12 +795,11 @@ The `needs-review` GitHub label marks an automated change whose merge-readiness 
 review it before merge. It is a disposition label, orthogonal to the Renovate category labels (`apk_pin`, `base_image`,
 `github_actions`, `mise_tools`, `supervisor_pin`), and both directions of its invariant hold by construction: every
 Renovate lane without a matching automerge rule carries the label (apk pin minor/major, base-image Alpine branch bumps,
-devcontainer image updates, GitHub Actions majors and digest updates, the always-manual actions
-`tj-actions/changed-files`, `home-assistant/{/,}**` and `nick-fields/retry`, mise and hk majors, and the
-release-notes-only reviews `gh-actions-lock` and the entire-plugin set), and nothing labeled `needs-review` automerges.
-If a lane gains automerge, removing the label from its packageRule is part of that change. `addLabels` from multiple
-matching rules union (the gh-actions-lock rule's three labels prove it), so a package scoped into several rules is
-labeled once. The label's GitHub description states the same semantics.
+devcontainer image updates, GitHub Actions majors and digest updates, the always-manual actions `home-assistant/{/,}**`
+and `nick-fields/retry`, mise and hk majors, and the release-notes-only reviews `gh-actions-lock` and the entire-plugin
+set), and nothing labeled `needs-review` automerges. If a lane gains automerge, removing the label from its packageRule
+is part of that change. `addLabels` from multiple matching rules union (the gh-actions-lock rule's three labels prove
+it), so a package scoped into several rules is labeled once. The label's GitHub description states the same semantics.
 
 ## CI: Renovate post-upgrade command execution
 
@@ -893,8 +892,7 @@ Actions](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/copilot-
   new git blobs (one `git/trees/{old}?recursive=1` call maps the old-side blob SHAs; `files[].sha` is the new side's)
   and `review_input.py` inserts capped unified diffs into the diff phase – per-file cap 128 KiB with an explicit
   truncation marker, NUL-sniff binary detection, `*.map` skipped as derivative of the `src/` patches, at most 4 files.
-  Verified against tj-actions/changed-files v47.0.1→v47.0.2 (the dist bundle reconstructs to ~107 KiB across 97 hunks –
-  fits the budget) and nick-fields/retry v2.9.0→v3.0.0 (~1 MiB – truncates at the cap), 2026-11-17.
+  Verified against nick-fields/retry v2.9.0→v3.0.0 (~1 MiB – truncates at the cap), 2026-11-17.
 - Digest-to-tag matching uses `repos/{owner}/{repo}/tags?per_page=100`; its `commit.sha` is the commit the tag points
   to, so annotated tags match too (verified for both tag styles against jdx/mise-action and git/git v2.44.0, 2026-11-16;
   source: [list repository tags](https://docs.github.com/en/rest/repos/repos#list-repository-tags)).
