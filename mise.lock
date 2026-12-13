@@ -67,50 +67,50 @@ url = "https://conda.anaconda.org/conda-forge/win-64/vcomp14-14.52.37029-h54d7a3
 checksum = "sha256:8307d1893da5f6b56bac3c8068e775c08875f3569a97ab9219d33eb3c4015d36"
 
 [[tools."aqua:jolars/panache"]]
-version = "3.20.0"
+version = "3.20.1"
 backend = "aqua:jolars/panache"
-specifiers = ["3.20.0"]
+specifiers = ["3.20.1"]
 
 [tools."aqua:jolars/panache"."platforms.linux-arm64"]
-checksum = "sha256:274785203d8f51a0a61f1dbcb1c206a0fa2829db930a080e045f7e94f57c71cb"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794927416"
+checksum = "sha256:bd9e3de27869aec28f49192e53d08a865260d7ba45dbab3554ebc015836d3548"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852433845"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-arm64-musl"]
-checksum = "sha256:4d8cd018a2b4f01521706ff6e35fefc6ea56468dcb567ec4694ba2808efcf202"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794926590"
+checksum = "sha256:bf2755880c686d6545d4323135fc74fa5339dcb298bb4460256177d64b988ad5"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852440898"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-x64"]
-checksum = "sha256:27169068dcb21e88b850629bb8d4014ad3fc848b2f6bc88cdd098f7d4390b4db"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794929786"
+checksum = "sha256:a0405a208de1ff3693415486b1051d6ebb5af1b2b17d62a47a0fb28d27157dba"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852448549"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.linux-x64-musl"]
-checksum = "sha256:9bcfa7d0a49306193405f8d686280555aee81c79748fca5ab488edef4ad7a4fa"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794926437"
+checksum = "sha256:69644058764f6aabbf8a49698d10d0e59cfba41cae64bd9e7be29748cec92f07"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852444899"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.macos-arm64"]
-checksum = "sha256:cf7ddcac2ad1a7f7c98be1cc29951b6799abfa26283f984f213bd28ee392e396"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794954302"
+checksum = "sha256:472808cadb25b8e4ed44ecd5afd104f4f3e0431216e26d131ce28931eb080e80"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852422551"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.macos-x64"]
-checksum = "sha256:1469e5e76b8414a4dc0941bc836e7aceec8cc65d3bbc65491074d4bc62fd3841"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794937048"
+checksum = "sha256:9412093f2a6e3a4da5598393bfb08927320d8f35a453e3ac67494fd4cea10d9a"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852471944"
 provenance = "github-attestations"
 
 [tools."aqua:jolars/panache"."platforms.windows-x64"]
-checksum = "sha256:823ccee268020ac053b838e37d09e8a4881e89b619f3e8f96be1a8001c9a5046"
-url = "https://github.com/jolars/panache/releases/download/v3.20.0/panache-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/jolars/panache/releases/assets/794937351"
+checksum = "sha256:820da4ed4f79334619f3660e1218638ac03a5413f2d53e1900cd575026087103"
+url = "https://github.com/jolars/panache/releases/download/v3.20.1/panache-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/jolars/panache/releases/assets/852446853"
 provenance = "github-attestations"
 
 [[tools."aqua:owenlamont/ryl"]]
