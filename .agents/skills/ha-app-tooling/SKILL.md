@@ -213,8 +213,9 @@ Non-idempotent requests (`GhApi.post`) stay single-shot; device/supervisor calls
   update set exactly.
 - Renovate also manages the mise.toml `[tools]` pins (manager `mise`; weekly, Monday, like the other managers) and keeps
   `mise.lock` in sync. Pin exact versions, never partial selectors (`1.26` → `1.26.12`): with a lockfile, a selector
-  turns into a lockfile-only dep whose updates Renovate drops as a downgrade, and release-aware backend pins
-  (`packslip:`, `github:`) stay bare – a `v` tag prefix breaks Renovate's `mise lock` step (whys: root `KNOWLEDGE.md`
+  turns into a lockfile-only dep whose updates Renovate drops as a downgrade, and deps whose upstream tags carry a `v`
+  stay bare – the `extractVersion` packageRule strips the prefix at the datasource, because with a mise.lock Renovate
+  otherwise rewrites even a bare pin with the raw tag, which then breaks the `mise lock` step (whys: root `KNOWLEDGE.md`
   §"CI: Renovate mise manager"). `conda:` pins are looked up in conda-forge (mise's default channel) by a manager-wide
   packageRule; an explicit non-default channel needs its own override rule, since the manager does not translate mise's
   `channel` option (upstream: root `TODO.md`). The `hk` pin is the pair case: a custom regex manager

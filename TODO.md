@@ -168,10 +168,18 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   younger than the cutoff when the pin spells it `v2.7.2`, while the same pin as `2.7.2` is exempt – packslip's
   `ends_at_exact` (`src/backend/packslip.rs`) compares the raw request against the bare version list, and the github
   backend refuses the prefixed spelling as well ("install it by naming the version exactly"), although the docs say
-  exact versions are not filtered. Worked around by unprefixing the release-aware pins (root `KNOWLEDGE.md` §"CI:
-  Renovate mise manager", which the `mise.toml` comments cite); drop that convention once mise matches requests
-  prefix-insensitively. Adjacent: [jdx/mise#16733](https://github.com/jdx/mise/issues/16733) (safe mode ignores project
-  `[settings]`, so the Renovate lock step cannot set `minimum_release_age` via mise.toml today either).
+  exact versions are not filtered. Worked around by keeping the affected pins bare and stripping their tag prefix at
+  Renovate's datasource (the `mise` `extractVersion` packageRule, root `KNOWLEDGE.md` §"CI: Renovate mise manager");
+  drop the bare-pin convention once mise matches requests prefix-insensitively. Adjacent:
+  [jdx/mise#16733](https://github.com/jdx/mise/issues/16733) (safe mode ignores project `[settings]`, so the Renovate
+  lock step cannot set `minimum_release_age` via mise.toml today either).
+
+- `renovatebot/renovate`: report that `semver-coerced`'s `getNewValue` decides whether to strip a release tag's `v` from
+  `currentVersion === "v" + currentValue`; a manager that reports a bare `lockedVersion` (the mise manager with a
+  mise.lock) breaks that assumption, so Renovate rewrites even a bare pin with the raw tag (`2.7.1` → `v2.7.2`, verified
+  2026-12-14 in 45.30.1: identical config and pin, with vs without mise.lock). Desired: decide from the file's
+  `currentValue` style (or the lock's specifiers). Worked around by the `mise` `extractVersion` packageRule
+  (`.github/renovate.jsonc`); drop that rule once the lookup keeps bare spellings on its own.
 
 - Drop the custom Renovate rule that routes mise `conda:` lookups to conda-forge once
   [renovatebot/renovate#46974](https://github.com/renovatebot/renovate/discussions/46974) is fixed and our Renovate pin

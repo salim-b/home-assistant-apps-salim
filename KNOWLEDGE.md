@@ -857,9 +857,16 @@ through the conda datasource, `github:` through github-releases) and updates mis
   "install it by naming the version exactly" (source-verified 2026-12-13 in mise 2026.12.7, `src/backend/packslip.rs`,
   plus behavior probes of both backends under `MISE_SAFE=1 MISE_MINIMUM_RELEASE_AGE=24h`). A `v`-prefixed pin (`v2.7.2`)
   therefore misses the exemption, and `mise lock` fails with `no release … matching v2.7.2 can be installed` whenever
-  the bumped release is younger than the cutoff. Such pins stay bare, and Renovate preserves the prefix style of the
-  current value (verified 2026-12-13 in Renovate 45.30.1: `2.7.1` → `2.7.2`, `v2.7.1` → `v2.7.2`), so its bumps keep
-  them bare. Aqua pins are date-blind and unaffected.
+  the bumped release is younger than the cutoff. Keeping the pins bare takes a packageRule, not just a bare pin:
+  `semver-coerced`'s `getNewValue` strips a tag's `v` only when the reported current version is the `v` form of the pin,
+  and with a mise.lock the manager reports the lock's bare version as the current one – so Renovate rewrites even a bare
+  pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with jactionlint: identical config and
+  pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). The `mise` `extractVersion` rule for the affected packages
+  (`jactionlint`, `fnox`, `goose`, `htmd-cli`, `dockerfmt`, `entireio-cli`, `rumdl`; the manager already strips the
+  prefix for most registry tools and for explicit `aqua:` pins) normalizes the datasource versions instead, keeping the
+  lock step's pins bare (verified: `2.7.2` with the lock in place). `entireio-cli` and `rumdl` install through aqua, so
+  a `v` pin cannot break their lock step (aqua is date-blind) – they are in the rule for the spelling alone. Upstream
+  item: `TODO.md`.
 
 ## CI: GitHub Actions workflow lockfiles
 
