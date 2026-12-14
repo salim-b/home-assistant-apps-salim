@@ -74,13 +74,13 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
   # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
   entireio-cli = {
-    version = "v0.14.0",
+    version = "0.14.0",
     postinstall = {
       run = '[ -n "${CI:-}" ] || { mise run entire:install-plugins || echo "entire:install-plugins failed – run it manually in the repo"; }',
       when = "always",
     },
   }
-  fnox = "v1.52.0"
+  fnox = "1.52.0"
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.
@@ -103,13 +103,13 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   # `matching_regex` hardens against `goose-acp` mismatch (when main release artifacts are missing due to broken
   # release pipeline)
   "github:aaif-goose/goose" = {
-    version = "v1.63.0",
+    version = "1.63.0",
     matching_regex = "^goose-(aarch64|x86_64)",
     lazy = true,
     lazy_bins = [ "goose" ],
   }
   "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true, lazy_bins = [ "htmd" ] }
-  jactionlint = { version = "v2.7.1", workflow = "release.yaml" }
+  jactionlint = { version = "2.7.1", workflow = "release.yaml" }
   jq = "1.8.2"
   # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
   hk = { version = "2.16.0", workflow = "release.yml" }
@@ -118,7 +118,7 @@ f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
   python = "3.15.3"
   ripgrep = "16.0.0"
   ruff = "0.17.7"
-  rumdl = "v0.4.2"
+  rumdl = "0.4.2"
   "aqua:owenlamont/ryl" = "0.30.1"
   shellcheck = "0.12.0"
   shellharden = "4.3.2"
