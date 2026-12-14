@@ -712,9 +712,9 @@ checksum = "sha256:d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1
 url = "https://dl.google.com/go/go1.27.5.windows-amd64.zip"
 
 [[tools."go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose"]]
-version = "0.0.0-20260912195008-9b268b339e17"
+version = "0.0.0-20261120132539-709c2a4e1801"
 backend = "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose"
-specifiers = ["v0.0.0-20260912195008-9b268b339e17"]
+specifiers = ["v0.0.0-20261120132539-709c2a4e1801"]
 
 [[tools.hk]]
 version = "2.16.0"
