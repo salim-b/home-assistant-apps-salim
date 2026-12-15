@@ -20,7 +20,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
   # user's provider instead of the built-in OpenAI fallback.
   _.path = [ ".mise/shims" ]
 
-# fnox as the secrets source (fnox.toml) – docs: README §"Secrets".
+# fnox as the secrets source (.fnox.toml) – docs: README §"Secrets".
 [secrets.fnox]
 
 [settings]
