@@ -257,18 +257,12 @@ the mirror rebind ordering are procedures – skill `nfs-server-runtime`.
   records it to `/var/lib/nfs/app.ip`; the Docker HEALTHCHECK reads that record instead of re-running its own detection
   pipeline per probe – and probes the address the server actually bound, which only diverges from the live pipeline in
   exotic interface-ordering corner cases (where the recorded value is the correct one to probe).
-- **Device-verified 2026-12-07 and 2026-12-08** (`salimlossless` USB drive, HAOS device): the nfsd-watch cycle works end
-  to end on real hardware in both directions. Unplug: detection within one poll tick, rebind + kernel-server restart in
-  ~2 s, the export goes empty, the server stays up, other shares unaffected. Replug: the automount remount propagates
-  into the running container within seconds of the host-side mount and the next poll tick cycles (~2 s), so a replugged
-  share serves again within about half a minute of the mount. The 2026-12-08 session covered six remount events across
-  every controllable variable – container born with the drive present and absent, mount unit fresh and previously
-  failed, two drives/peer groups – plus HA Core's independent rslave copy; all propagated. The one propagation failure
-  on record is 2026-12-07: a container rebuilt and started with the drive absent never saw the later automount mount
-  across 10+ minutes of ticks; both of its distinguishing conditions were reproduced in isolation on 2026-12-08 and
-  propagated fine, so the failure's trigger is unidentified and treated as a one-off. Practical rule: if a replugged
-  drive has not reappeared under NFS within about three minutes (the wake cadence's worst case), restart the app – the
-  start-time subtree copy always includes the current mounts.
+- **Device-verified 2026-12-07 and 2026-12-08** (HAOS, USB drive): the nfsd-watch cycle works end to end in both
+  directions – unplug detection within one poll tick and a ~2 s rebind plus kernel-server restart that leaves the export
+  empty, the server up and other shares unaffected; a replug propagates into the running container within seconds of the
+  host-side mount and serves again within about half a minute. Six remount events across differing container starts,
+  mount-unit states and drives all propagated; the one propagation failure on record (2026-12-07, a container started
+  with the drive absent) was never reproduced and is treated as a one-off.
 
 ## AppArmor profile – app-specific grants
 
