@@ -187,6 +187,9 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
 - Rename `droast.toml` to `.droast.toml` once
   [immanuwell/dockerfile-roast#71](https://github.com/immanuwell/dockerfile-roast/pull/71) is merged and released.
 
+- Rename `ty.toml` to `.ty.toml` once [astral-sh/ty#1044](https://github.com/astral-sh/ty/issues/1044) is fixed and
+  released.
+
 - CLAUDE.md shim: remove the repo-root `CLAUDE.md → AGENTS.md` symlink at the end of 2026 – the grace period for Claude
   Code users to update their harness. Decisive fact: Claude Code v2.1.277 (2026-09-18) reads `AGENTS.md` as its project
   instructions natively whenever no `CLAUDE.md`, `.claude/CLAUDE.md` or `CLAUDE.local.md` exists in the working
