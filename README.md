@@ -145,12 +145,13 @@ conflicts"](KNOWLEDGE.md#deploy-tasks-local-builds-and-store-copy-conflicts).
 
 ## CI
 
-On every push to `main`, the [Builder](./.github/workflows/builder.yaml) workflow builds each app whose relevant files
-changed and publishes its container images to GHCR via the [Build app](./.github/workflows/build-app.yaml) workflow:
-per-arch images (e.g. `ghcr.io/salim-b/amd64-app-nfs-server`) plus a multi-arch manifest (e.g.
-`ghcr.io/salim-b/app-nfs-server`), tagged with the app's `version` and `latest`. Each app's `image:` key in
-`config.yaml` is the generic manifest name – the Builder derives the per-arch image names (`{arch}-app-<slug>`) from it
-and the app's `arch:` list, so the key needs no per-arch maintenance. Pull requests only build without publishing.
+A push to `main` that changes an app's monitored files (or either Builder workflow) runs the
+[Builder](./.github/workflows/builder.yaml) workflow, which builds each app whose relevant files changed and publishes
+its container images to GHCR via the [Build app](./.github/workflows/build-app.yaml) workflow: per-arch images (e.g.
+`ghcr.io/salim-b/amd64-app-nfs-server`) plus a multi-arch manifest (e.g. `ghcr.io/salim-b/app-nfs-server`), tagged with
+the app's `version` and `latest`. Each app's `image:` key in `config.yaml` is the generic manifest name – the Builder
+derives the per-arch image names (`{arch}-app-<slug>`) from it and the app's `arch:` list, so the key needs no per-arch
+maintenance. Pull requests only build without publishing.
 
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-green.svg
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-green.svg
