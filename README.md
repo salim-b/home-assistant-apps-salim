@@ -59,15 +59,20 @@ shell redisplays its prompt, so `mise run fmt` is rarely needed by hand.
 ### Secrets
 
 Secrets for maintainer tasks live in the OS keychain, managed by [fnox](https://fnox.jdx.dev/):
-[`.fnox.toml`](./.fnox.toml) commits only names – the keychain provider, the two secret references and the `fnox push`
+[`.fnox.toml`](./.fnox.toml) commits only names – the keychain provider, the secret references and the `fnox push`
 target that syncs the values into this repo's GitHub Actions secrets (one-way: GitHub never returns them, so a rotated
 key means one `fnox push`). One-time local setup:
 
 ```sh
 fnox set OPENROUTER_API_KEY   # stores the value in the OS keychain (needs a desktop keyring / Secret Service)
 fnox set KEENABLE_API_KEY
-fnox push                     # syncs both repo secrets (needs a token with Secrets write permission)
+fnox set HAOS_APPS_COMMITTER_CLIENT_ID
+fnox set HAOS_APPS_COMMITTER_PRIVATE_KEY --from-file path/to/haos-apps-committer.private-key.pem
+fnox push                     # syncs the repo secrets (needs a token with Secrets write permission)
 ```
+
+Multi-line values such as the app private key must be stored verbatim with `--from-file` – stdin and value arguments
+trim surrounding line breaks, and a PEM key is invalid without them.
 
 Values never reach the interactive shell: mise grants each secret only to the tasks that declare it
 (`#MISE secrets = [...]` in the task header), and fnox's own shell integration stays off (`env = "exec"` in

@@ -16,5 +16,7 @@ default_provider = "keychain"
   repo = "salim-b/home-assistant-apps-salim"
 
 [secrets]
-  OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY", push = [ "gh" ] }
+  HAOS_APPS_COMMITTER_CLIENT_ID = { value = "HAOS_APPS_COMMITTER_CLIENT_ID", push = [ "gh" ] }
+  HAOS_APPS_COMMITTER_PRIVATE_KEY = { value = "HAOS_APPS_COMMITTER_PRIVATE_KEY", push = [ "gh" ] }
   KEENABLE_API_KEY = { value = "KEENABLE_API_KEY", push = [ "gh" ] }
+  OPENROUTER_API_KEY = { value = "OPENROUTER_API_KEY", push = [ "gh" ] }

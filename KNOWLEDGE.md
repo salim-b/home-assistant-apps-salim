@@ -689,15 +689,20 @@ every sync). hk passes staged files explicitly, bypassing the tools' own config 
 ## CI: Branch protection and platform-native automerge
 
 `main` is protected by two repository rulesets, both granting the repository admin role bypass (always).
-`main-required-checks` carries the status gate: required status checks with no review requirement, every context pinned
-to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules` carries the
-integrity rules – deletion, non-fast-forward and linear-history enforcement. Dependency-bump PRs merge via GitHub's
-**native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
-auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green
-on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only*
-merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own
-warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
-`Lint app <name>` leg), or dropping a check needs the same change in the `main-required-checks` ruleset.
+`main-required-checks` also grants bypass (always) to the GitHub App `haos-apps-committer` (`Integration` id `6254037`)
+– deliberately not to `main-basic-rules`, so the app still cannot delete, force-push or create merge commits. The app
+exists for bot pushes that cannot satisfy the status gate: `GITHUB_TOKEN` pushes are not associated with any bypass
+actor and suppress push-triggered workflows, so their commits never receive the required check runs (§"CI: HA
+contributors blog watch"). `main-required-checks` carries the status gate: required status checks with no review
+requirement, every context pinned to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it.
+`main-basic-rules` carries the integrity rules – deletion, non-fast-forward and linear-history enforcement.
+Dependency-bump PRs merge via GitHub's **native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`,
+the repository setting "Allow auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment
+every required check is green on the PR head – merging does not wait for the hosted Renovate app's run cadence. The
+required checks are the *only* merge gate in this configuration – with none set, GitHub merges auto-merge PRs without
+waiting for CI (GitHub docs' own warning) – so the required set below must stay in sync with the workflows: renaming a
+job, adding an app (its `Lint app <name>` leg), or dropping a check needs the same change in the `main-required-checks`
+ruleset.
 
 Required set (contexts are the job `name:` strings):
 
@@ -988,8 +993,14 @@ the live feed and goose 1.61.1:
   and in the job summary with per-post reports; the job itself stays green – a red scheduled run is reserved for
   infrastructure failure.
 - Two-job split: the review job runs the agent with `persist-credentials: false`, so the agent never holds repo-write
-  credentials; only the state-commit job (gated on `state_changed`, partial state included) holds `contents: write` and
-  commits `chore: record processed HA contributors blog posts` to main (push races retried via rebase).
+  credentials; only the state-commit job (gated on `state_changed`, partial state included), whose `GITHUB_TOKEN` stays
+  read-only, commits `chore: record processed HA contributors blog posts` to main (push races retried via rebase). It
+  authenticates the push with a short-lived `haos-apps-committer` GitHub App installation token
+  (`actions/create-github-app-token`; repo secrets `HAOS_APPS_COMMITTER_CLIENT_ID` and
+  `HAOS_APPS_COMMITTER_PRIVATE_KEY`, synced via `fnox`): a plain `GITHUB_TOKEN` push is rejected by
+  `main-required-checks` (`8 of 8 required status checks are expected`) because `GITHUB_TOKEN` is not a bypass actor and
+  its push triggers no workflows to report the checks; the app is a `main-required-checks` bypass actor (§"CI: Branch
+  protection and platform-native automerge"), and its push triggers the regular main-push CI.
 - The recipe pins provider/model in its `settings` (openrouter, `z-ai/glm-5.3-flash`); the task exports them as
   `GOOSE_PROVIDER`/`GOOSE_MODEL` read back from the recipe file (single source of truth), and CI supplies the
   `OPENROUTER_API_KEY` repo secret. The recipe's keenable web-search extension authenticates via the `KEENABLE_API_KEY`
