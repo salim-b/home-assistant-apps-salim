@@ -6,7 +6,8 @@ name: HA contributors blog watch
 # to the job summary (reports) and `::error`/`::warning` annotations (actionable/relevant); the
 # updated state file is committed to `main` by a separate job using a dedicated GitHub App
 # installation token (`haos-apps-committer`, a `main-required-checks` bypass actor) – mechanics in
-# root KNOWLEDGE.md §"CI: HA contributors blog watch". Two-job split: the recipe agent runs
+# root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge" and
+# §"CI: HA contributors blog watch". Two-job split: the recipe agent runs
 # WITHOUT repo-write credentials – only the state-commit job holds them.
 #
 # The recipe needs the OPENROUTER_API_KEY and KEENABLE_API_KEY repo secrets (provider/model are
@@ -113,7 +114,18 @@ jobs:
           name: blog-watch
           path: blog-watch
 
+      - name: 🔍 Check whether the state changed
+        id: state
+        run: |
+          if cmp -s blog-watch/ha-blog-watch.json .github/ha-blog-watch.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "state unchanged after restore – nothing to commit"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 🔐 Mint state-publisher token
+        if: steps.state.outputs.changed == 'true'
         id: publisher
         uses: actions/create-github-app-token@v3.4.0
         with:
@@ -122,17 +134,15 @@ jobs:
           permission-contents: write
 
       - name: 📝 Commit the state file
+        if: steps.state.outputs.changed == 'true'
         env:
           APP_TOKEN: ${{ steps.publisher.outputs.token }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 369991586 = haos-apps-committer[bot]
+          git config user.name "haos-apps-committer[bot]"
+          git config user.email "369991586+haos-apps-committer[bot]@users.noreply.github.com"
           cp blog-watch/ha-blog-watch.json .github/ha-blog-watch.json
-          if git diff --quiet -- .github/ha-blog-watch.json; then
-            echo "state unchanged after restore – nothing to commit"
-            exit 0
-          fi
           git add .github/ha-blog-watch.json
           git commit --message "chore: record processed HA contributors blog posts" \
             --message "Automated state update from the ha-blog-watch workflow."

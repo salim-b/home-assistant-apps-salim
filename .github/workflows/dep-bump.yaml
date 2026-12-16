@@ -255,8 +255,19 @@ jobs:
           mise run fmt
           mise run lint
 
-      - name: Mint changelog-publisher token
+      - name: Check for changelog changes
+        id: changes
         if: steps.bumps.outputs.has_bumps == 'true'
+        run: |
+          if git diff --quiet -- '*/CHANGELOG.md'; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing to commit – no changelog sections were inserted."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Mint changelog-publisher token
+        if: steps.bumps.outputs.has_bumps == 'true' && steps.changes.outputs.changed == 'true'
         id: publisher
         uses: actions/create-github-app-token@v3.4.0
         with:
@@ -265,15 +276,16 @@ jobs:
           permission-contents: write
 
       - name: Commit and push changelog entries
-        if: steps.bumps.outputs.has_bumps == 'true'
+        if: steps.bumps.outputs.has_bumps == 'true' && steps.changes.outputs.changed == 'true'
         env:
           APP_TOKEN: ${{ steps.publisher.outputs.token }}
           BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 369991586 = haos-apps-committer[bot]
+          git config user.name "haos-apps-committer[bot]"
+          git config user.email "369991586+haos-apps-committer[bot]@users.noreply.github.com"
 
           committed=0
           while IFS= read -r group; do
