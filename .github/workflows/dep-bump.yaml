@@ -225,7 +225,7 @@ jobs:
         if: steps.bumps.outputs.has_bumps == 'true'
         env:
           BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           set -euo pipefail
           jq -c '.[]' <<<"${BUMPS_JSON}" | while read -r bump; do
@@ -280,7 +280,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.publisher.outputs.token }}
           BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           set -euo pipefail
           # 369991586 = haos-apps-committer[bot]
