@@ -15,6 +15,10 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      # Docs-only bot commits; why: root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge".
+      - '**/CHANGELOG.md'
+      - .github/ha-blog-watch.json
 
 permissions:
   contents: read
@@ -22,9 +26,12 @@ permissions:
 concurrency:
   # Per-PR/ref cancellation; the -caller suffix keeps this group distinct from build-app.yaml's
   # own group (a called workflow sees the caller's name in github.workflow, so an unmodified
-  # ${{ github.workflow }} prefix would put both in one group and cancel each other).
+  # ${{ github.workflow }} prefix would put both in one group and cancel each other). Push runs
+  # are never cancelled: a post-merge bot push would abort the merge's in-flight build while its
+  # own before..HEAD diff is docs-only and skips the build (root KNOWLEDGE.md §"CI: Branch
+  # protection and platform-native automerge").
   group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   init:

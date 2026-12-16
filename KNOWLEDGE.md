@@ -694,11 +694,14 @@ every sync). hk passes staged files explicitly, bypassing the tools' own config 
 exists for the bot direct pushes that cannot satisfy the status gate (the `ha-blog-watch` state commit and the
 `dep-bump` changelog commit): `GITHUB_TOKEN` pushes are not associated with any bypass actor and suppress push-triggered
 workflows, so their commits never receive the required check runs (§"CI: HA contributors blog watch", §"apk package
-version policy"). App-token pushes are not suppressed – the bot commits trigger the lint workflow on `main`.
-`main-required-checks` carries the status gate: required status checks with no review requirement, every context pinned
-to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules` carries the
-integrity rules – deletion, non-fast-forward and linear-history enforcement. Dependency-bump PRs merge via GitHub's
-**native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
+version policy"). App-token pushes are not suppressed – the bot commits trigger the main-push workflows (`lint`,
+`version-guard`, `builder`). `builder.yaml` path-ignores pushes changing only `**/CHANGELOG.md` or
+`.github/ha-blog-watch.json` and never cancels in-flight push runs, so the post-merge changelog/state pushes cannot
+cancel a merge's release build whose replacement run's `before..HEAD` diff would be docs-only (§"apk package version
+policy"). `main-required-checks` carries the status gate: required status checks with no review requirement, every
+context pinned to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules`
+carries the integrity rules – deletion, non-fast-forward and linear-history enforcement. Dependency-bump PRs merge via
+GitHub's **native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
 auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green
 on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only*
 merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own
