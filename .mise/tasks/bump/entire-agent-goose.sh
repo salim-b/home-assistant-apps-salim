@@ -14,10 +14,11 @@ target_sha="${usage_commit:-}"
 dry_run="${usage_dry_run:-false}"
 
 ## Retirement guard: with upstream tags for the module, go resolves it to real semver and the pseudo-version
-## shape below is no longer canonical – Renovate's go datasource takes over (skill ha-app-tooling, Renovate section).
+## shape below is no longer canonical – switch the pin to real semver, drop the Renovate enabled:false packageRule
+## and drop this task (skill ha-app-tooling, Renovate section).
 if eag_module_has_tags; then
-  echo "ERROR: upstream $EAG_REPO has tags for the module now – switch the pin to real semver and drop this task" >&2
-  echo "       (Renovate's go datasource manages a tagged module; the pseudo-version shape is obsolete)" >&2
+  echo "ERROR: upstream $EAG_REPO has tags for the module now – switch the pin to real semver, drop this task and" >&2
+  echo "       the Renovate enabled:false packageRule (Renovate's go datasource manages a tagged module)" >&2
   exit 1
 fi
 

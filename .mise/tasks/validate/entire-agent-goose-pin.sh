@@ -7,10 +7,11 @@ set -euo pipefail
 
 source "$MISE_PROJECT_ROOT/.mise/tasks/lib/entire-agent-goose.sh"
 
-## Retirement guard: with upstream tags for the module, go resolves it to real semver (Renovate's go datasource
-## takes over via the go-import delegation) and the pseudo-version model below is obsolete.
+## Retirement guard: with upstream tags for the module, go resolves it to real semver (after the Renovate
+## enabled:false packageRule is dropped) and the pseudo-version model below is obsolete.
 if eag_module_has_tags; then
-  echo "ERROR: upstream $EAG_REPO has tags for the module now – switch the pin to real semver and drop this task (and the bump task)" >&2
+  echo "ERROR: upstream $EAG_REPO has tags for the module now – switch the pin to real semver, drop this task" >&2
+  echo "       (and the bump task) and the Renovate enabled:false packageRule" >&2
   exit 1
 elif ! eag_resolve_commit ""; then
   echo "ERROR: cannot query GitHub for the latest $EAG_PATH commit" >&2

@@ -49,8 +49,8 @@ eag_pseudo_version() { # eag_pseudo_version <sha> <committer-time>: print the ps
 }
 
 # Whether the module has version tags: go versions a nested module only from tags named <module-path>/vX.Y.Z
-# (repo-level tags don't version it) – with any such tag, go resolves the module to real semver and Renovate's
-# go datasource takes over; the pseudo-version tasks refuse from then on.
+# (repo-level tags don't version it) – with any such tag, go resolves the module to real semver, the pin switches
+# to real semver, the Renovate enabled:false packageRule is dropped, and these pseudo-version tasks refuse.
 eag_module_has_tags() { # eag_module_has_tags: exit 0 when the upstream repo has tags at the module path
   local refs
   refs=$(eag_gh_api "repos/$EAG_REPO/git/matching-refs/tags/$EAG_PATH/v") || return 1

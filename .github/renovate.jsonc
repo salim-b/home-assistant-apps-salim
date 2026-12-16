@@ -265,6 +265,16 @@
       ]
     },
     {
+      "description": "The entireio/external-agents goose tool is a `go:` package path inside a nested, untagged Go module (`agents/entire-agent-goose`). Renovate's go datasource resolves the package path to that module and, because the module has no tags, takes the proxy's `@latest` pseudo-version – the repository default-branch HEAD commit, which need not touch the module subtree (verified 2026-12-16: `v0.0.0-20261120132539-709c2a4e1801` is a merge touching only `agents/entire-agent-sarvam`). The pin must track the latest commit touching `agents/entire-agent-goose`, so it is disabled here and owned by `mise run bump:entire-agent-goose` / `mise run validate:entire-agent-goose-pin` (facts: repository-root KNOWLEDGE.md §\"CI: Renovate mise manager\"). Drop this rule once upstream tags the module.",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchPackageNames": [
+        "/^github\\.com/entireio/external-agents/agents/entire-agent-goose(?:/|$)/"
+      ],
+      "enabled": false
+    },
+    {
       "description": "mise deps whose upstream tags carry a `v` prefix and whose mise registry entry supplies no `extractVersion` (the manager strips it for most registry tools and for `aqua:` pins). `semver-coerced` strips a tag's `v` only when the reported current version is the `v` form of the pin; with a mise.lock the manager reports the lock's bare version, so Renovate rewrites even a bare pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with jactionlint: identical config and pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). A `v` pin then misses mise's exact-request `minimum_release_age` exemption, and `mise lock` fails for releases younger than the sandbox's 24h cutoff; `entireio/cli` and `rvben/rumdl` install through aqua and are style-only. Normalize the datasource versions to bare; drop a package once its mise registry entry (or Renovate itself) preserves the bare spelling (facts: repository-root KNOWLEDGE.md §\"CI: Renovate mise manager\"; upstream item: root TODO.md).",
       "matchManagers": [
         "mise"

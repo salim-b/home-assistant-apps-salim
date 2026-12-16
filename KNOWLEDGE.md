@@ -849,6 +849,19 @@ through the conda datasource, `github:` through github-releases) and updates mis
   later packageRule overriding `registryUrls`, since the manager cannot see the option (upstream item: `TODO.md`); the
   datasource also accepts channel-qualified packageNames (`conda-forge/numpy`, its docs' form). Verified 2026-12-13 in
   Renovate 45.17.1 by local dry-run lookup.
+- **`go:` pins inside untagged nested modules stay outside Renovate**: the mise manager turns a `go:` tool into a
+  dependency whose `packageName` is the package path without the `go:` prefix (PR titles show the prefixed `depName`)
+  and sets `isGoPackagePath`; the go datasource then tries the package path followed by each candidate module prefix
+  (`getModulePathCandidates`), longest first. Upstream `entireio/external-agents` has no tags for
+  `agents/entire-agent-goose`: its `@v/list` is empty and the proxy's `@latest` is a pseudo-version for the repository
+  default-branch HEAD commit, which need not touch the module subtree (verified 2026-12-16: `@latest` returned
+  `v0.0.0-20261120132539-709c2a4e1801`, a merge touching only `agents/entire-agent-sarvam`). When `@v/list` is empty,
+  Renovate adds that `@latest` pseudo-version as the sole release (`getVersionsWithInfo`); its semver ordering makes it
+  a patch update the mise automerge rule accepts. One packageRule disables the dependency (`enabled: false`, matching
+  the module-path prefix as `packageName`), keeping the pin under `bump:entire-agent-goose` /
+  `validate:entire-agent-goose-pin`; delete that rule together with the tasks once upstream tags the module (the tasks'
+  retirement guard). The candidate-module fallback ships in Renovate 45.30.1 (`renovatebot/renovate#48659`). Package
+  paths themselves are not Go modules and return 404 from the proxy.
 - **Release-aware pins are unprefixed**: `mise lock` runs in the Renovate sandbox under safe mode with the sandbox's
   default settings, so mise's built-in `minimum_release_age` (default `24h`) applies and project `[settings]` cannot
   override it – safe mode ignores them (upstream item: `TODO.md`). Release-date-aware backends (`packslip:`, `github:`)
