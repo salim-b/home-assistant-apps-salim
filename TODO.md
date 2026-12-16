@@ -163,17 +163,6 @@ facts live in the repository-root `KNOWLEDGE.md`; procedures in the skills under
   updates again, while newer minors stay filtered by `allowedVersions`. Re-verify in this repo, rewrite the paragraph,
   and delete this item.
 
-- `jdx/mise`: report that a `v`-prefixed exact request defeats the `minimum_release_age` exemption. Repro (clean `HOME`,
-  no system config, mise 2026.12.7): with `MISE_SAFE=1 MISE_MINIMUM_RELEASE_AGE=24h`, `mise lock` refuses a release
-  younger than the cutoff when the pin spells it `v2.7.2`, while the same pin as `2.7.2` is exempt – packslip's
-  `ends_at_exact` (`src/backend/packslip.rs`) compares the raw request against the bare version list, and the github
-  backend refuses the prefixed spelling as well ("install it by naming the version exactly"), although the docs say
-  exact versions are not filtered. Worked around by keeping the affected pins bare and stripping their tag prefix at
-  Renovate's datasource (the `mise` `extractVersion` packageRule, root `KNOWLEDGE.md` §"CI: Renovate mise manager");
-  drop the bare-pin convention once mise matches requests prefix-insensitively. Adjacent:
-  [jdx/mise#16733](https://github.com/jdx/mise/issues/16733) (safe mode ignores project `[settings]`, so the Renovate
-  lock step cannot set `minimum_release_age` via mise.toml today either).
-
 - Drop the `mise` `extractVersion` packageRule (`.github/renovate.jsonc`) once
   [renovatebot/renovate#48961](https://github.com/renovatebot/renovate/discussions/48961) is resolved.
 
