@@ -63,10 +63,13 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    # Serialize changelog jobs – merge races with Renovate's own merges are possible
+    # Serialize changelog jobs; queue max keeps a pending job from being replaced by a later
+    # merge (each job carries its own PR's changelog) – merge races with Renovate's own merges
+    # are possible
     concurrency:
       group: dep-bump-changelog
       cancel-in-progress: false
+      queue: max
     steps:
       - name: Check out main
         # Runs first and unconditionally: the parse step below imports the shared pin parser
@@ -333,7 +336,7 @@ jobs:
           for attempt in 1 2 3; do
             git fetch origin main
             if ! git rebase origin/main; then
-              git rebase --abort
+              git rebase --abort || echo "::warning::could not abort the failed rebase" >&2
               echo "::error::changelog rebase onto origin/main conflicted" \
                 "– replay the fill via workflow_dispatch (pr_number input)"
               exit 1
@@ -342,7 +345,9 @@ jobs:
               break
             fi
             if [ "$attempt" -eq 3 ]; then
-              echo "::error::changelog push failed after 3 attempts – merge race persisted"
+              echo "::error::changelog push failed after 3 attempts – check the git error" \
+                "above (merge race, permissions or ruleset); replay the fill via" \
+                "workflow_dispatch (pr_number input)"
               exit 1
             fi
             sleep 5

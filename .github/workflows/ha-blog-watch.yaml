@@ -153,14 +153,15 @@ jobs:
               exit 0
             fi
             if [ "$attempt" -eq 3 ]; then
-              echo "::error::state-file push failed after 3 attempts – merge race persisted"
+              echo "::error::state-file push failed after 3 attempts – check the git error above" \
+                "(merge race, permissions or ruleset)"
               exit 1
             fi
             echo "push failed (attempt $attempt of 3) – rebasing onto origin/main" >&2
             sleep 5
             git fetch origin main
             if ! git rebase origin/main; then
-              git rebase --abort
+              git rebase --abort || echo "::warning::could not abort the failed rebase" >&2
               echo "::error::state-file rebase onto origin/main conflicted"
               exit 1
             fi
