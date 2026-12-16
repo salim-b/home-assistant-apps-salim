@@ -30,7 +30,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
 # Task docs: https://mise.jdx.dev/tasks/ – file tasks live in `.mise/tasks/`
 [tasks.check]
   description = "Run all pre-commit checks (lint + validate)"
-  depends = [ "lint", "validate:apps", "validate:apk-pin-parser", "validate:watch-blog" ]
+  depends = [ "lint", "validate:apps", "validate:apk-pin-parser", "validate:watch-blog", "validate:workflow-paths" ]
   output = "keep-order"
 
 [tasks.fmt]

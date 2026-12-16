@@ -16,13 +16,15 @@ on:
     branches:
       - main
     paths:
-      # Mirrors MONITORED_FILES plus the workflow files that trigger a full rebuild below; keep
-      # in sync (why: root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge").
+      # Mirrors MONITORED_FILES plus the workflow files that trigger a full rebuild below
+      # (drift alarm: mise run validate:workflow-paths; why: root KNOWLEDGE.md §"CI: Branch
+      # protection and platform-native automerge").
       - '*/config.json'
       - '*/config.yaml'
       - '*/config.yml'
       - '*/Dockerfile'
       - '*/.dockerignore'
+      - '*/rootfs'
       - '*/rootfs/**'
       - .github/workflows/builder.yaml
       - .github/workflows/build-app.yaml
@@ -31,13 +33,15 @@ permissions:
   contents: read
 
 concurrency:
-  # Per-PR/ref cancellation; the -caller suffix keeps this group distinct from build-app.yaml's
+  # Per-PR cancellation; the -caller suffix keeps this group distinct from build-app.yaml's
   # own group (a called workflow sees the caller's name in github.workflow, so an unmodified
-  # ${{ github.workflow }} prefix would put both in one group and cancel each other). Running
-  # push runs are not cancelled: a later push would abort the merge's in-flight build, and its
-  # own before..HEAD diff would not include the earlier push's app changes (root KNOWLEDGE.md
-  # §"CI: Branch protection and platform-native automerge").
-  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
+  # ${{ github.workflow }} prefix would put both in one group and cancel each other). Push
+  # runs are keyed by the pushed commit instead of the ref: GitHub replaces a pending run in
+  # the same group, and a skipped push's commits would fall outside the next push's
+  # before..HEAD diff. build-app.yaml's per-app cancellation still makes the newest push
+  # touching an app win; build-gate accepts a cancelled matrix on push as superseded
+  # (root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge").
+  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -128,7 +132,8 @@ jobs:
     # Branch protection requires a static check name (see repository-root KNOWLEDGE.md §"CI:
     # Branch protection and platform-native automerge"), but the build matrix only exists when init
     # finds changed app files. This job folds the matrix result into one always-present context:
-    # a skipped matrix (no monitored files changed) passes by design, every other non-success
+    # a skipped matrix (no monitored files changed) passes by design, and a cancelled matrix on
+    # push (superseded by a newer push's same-app build) passes too; every other non-success
     # result fails the gate. It also re-gates the multi-arch build for apk-pin PRs at platform
     # level: the per-arch Alpine index race can fail one arch while the other passes.
     name: Build gate
@@ -139,9 +144,18 @@ jobs:
     env:
       NEEDS_INIT: ${{ needs.init.result }}
       NEEDS_BUILD: ${{ needs.build-app.result }}
+      EVENT_NAME: ${{ github.event_name }}
     steps:
       - name: Fold the conditional build matrix into a static check
         run: |
           set -euo pipefail
           echo "Initialize builds: ${NEEDS_INIT}, build matrix: ${NEEDS_BUILD}"
+          # A cancelled matrix on push is expected: build-app.yaml's per-app concurrency cancels
+          # an older build when a newer push changes the same app, and that push rebuilds the app
+          # at a superset commit. Workflow cancellation skips this job via !cancelled().
+          if [[ "${NEEDS_BUILD}" == 'cancelled' && "${EVENT_NAME}" == 'push' \
+            && "${NEEDS_INIT}" == 'success' ]]; then
+            echo "Build matrix superseded by a newer push – ok"
+            exit 0
+          fi
           [[ "${NEEDS_BUILD}" == 'success' || "${NEEDS_BUILD}" == 'skipped' ]]

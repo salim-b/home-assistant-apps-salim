@@ -57,6 +57,13 @@ task (args, flags, choices). This skill covers only the conventions and gotchas 
   the hk `tombi-lint` step instead (section below); `.github/renovate.jsonc` is gated by the official
   renovate-config-validator hk step (see the linting section below).
 
+## validate:workflow-paths (`.mise/tasks/validate/workflow-paths.py`, part of `mise run check`)
+
+Compares the `on.push.paths` filters of `builder.yaml` and `version-guard.yaml` against the lists they mirror
+in-workflow – `MONITORED_FILES` plus the init filter's workflow files, and the `is_device_visible()` case tokens – so a
+path change on either side cannot silently stop triggering push builds or version checks. Update the workflow `paths`
+and the in-workflow list together (facts: root `KNOWLEDGE.md` §"CI: Branch protection and platform-native automerge").
+
 ## Network fetch retries
 
 Unattended network fetches retry transient failures instead of failing on a single blip. Python stdlib fetches use a

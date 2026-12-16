@@ -15,11 +15,14 @@ on:
     branches:
       - main
     paths:
-      # Mirrors is_device_visible() below; keep in sync.
+      # Mirrors is_device_visible() below – one pattern per case token (drift alarm:
+      # mise run validate:workflow-paths).
+      - '*/rootfs'
       - '*/rootfs/**'
       - '*/Dockerfile'
       - '*/Dockerfile.*'
       - '*/apparmor.txt'
+      - '*/translations'
       - '*/translations/**'
       - '*/config.yaml'
       - '*/config.yml'
@@ -29,9 +32,11 @@ permissions:
   contents: read
 
 concurrency:
-  # Per-PR cancellation; running push runs are not cancelled so a later push cannot abort a
-  # direct-push version check still in flight.
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Per-PR cancellation; push runs are keyed by the pushed commit so every push's before..HEAD
+  # version check runs (a pending run in a shared ref group would be replaced by a later push,
+  # whose own diff starts at the replaced push's commit; root KNOWLEDGE.md §"CI: Branch
+  # protection and platform-native automerge").
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
