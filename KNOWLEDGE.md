@@ -691,10 +691,11 @@ every sync). hk passes staged files explicitly, bypassing the tools' own config 
 `main` is protected by two repository rulesets, both granting the repository admin role bypass (always).
 `main-required-checks` also grants bypass (always) to the GitHub App `haos-apps-committer` (`Integration` id `6254037`)
 – deliberately not to `main-basic-rules`, so the app still cannot delete, force-push or create merge commits. The app
-exists for bot pushes that cannot satisfy the status gate: `GITHUB_TOKEN` pushes are not associated with any bypass
-actor and suppress push-triggered workflows, so their commits never receive the required check runs (§"CI: HA
-contributors blog watch"). `main-required-checks` carries the status gate: required status checks with no review
-requirement, every context pinned to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it.
+exists for the bot direct pushes that cannot satisfy the status gate (the `ha-blog-watch` state commit and the
+`dep-bump` changelog commit): `GITHUB_TOKEN` pushes are not associated with any bypass actor and suppress push-triggered
+workflows, so their commits never receive the required check runs (§"CI: HA contributors blog watch", §"apk package
+version policy"). `main-required-checks` carries the status gate: required status checks with no review requirement,
+every context pinned to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it.
 `main-basic-rules` carries the integrity rules – deletion, non-fast-forward and linear-history enforcement.
 Dependency-bump PRs merge via GitHub's **native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`,
 the repository setting "Allow auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment

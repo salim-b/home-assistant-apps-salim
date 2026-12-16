@@ -17,6 +17,7 @@ workflows:
         - 'home-assistant/actions@2026.11.0'
     '.github/workflows/dep-bump.yaml':
         - 'actions/checkout@v7.0.1'
+        - 'actions/create-github-app-token@v3.4.0'
         - 'jdx/mise-action@v5.6.1'
     '.github/workflows/ha-blog-watch.yaml':
         - 'actions/checkout@v7.0.1'
