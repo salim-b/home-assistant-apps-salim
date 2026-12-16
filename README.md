@@ -72,8 +72,8 @@ fnox push                     # syncs the repo secrets (needs a token with Secre
 ```
 
 The `HAOS_APPS_COMMITTER_*` values come from the private `haos-apps-committer` GitHub App settings (Client ID and a
-generated private key); the app must be installed on this repository with `Contents: Read and write` repository
-permission (facts and ruleset bypass: [`KNOWLEDGE.md` §"CI: Branch protection and platform-native
+generated private key); the app needs the `Contents: Read and write` repository permission and must be installed on this
+repository (facts and ruleset bypass: [`KNOWLEDGE.md` §"CI: Branch protection and platform-native
 automerge"](./KNOWLEDGE.md#ci-branch-protection-and-platform-native-automerge)). Piped stdin trims surrounding
 whitespace and the interactive prompt is single-line, so store multi-line values such as the app private key verbatim
 with `--from-file` – a PEM key requires its line breaks.
