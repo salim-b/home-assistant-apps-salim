@@ -255,30 +255,10 @@ jobs:
           mise run fmt
           mise run lint
 
-      - name: Check for changelog changes
-        id: changes
+      - name: Commit changelog entries
+        id: commit
         if: steps.bumps.outputs.has_bumps == 'true'
-        run: |
-          if git diff --quiet -- '*/CHANGELOG.md'; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing to commit – no changelog sections were inserted."
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Mint changelog-publisher token
-        if: steps.bumps.outputs.has_bumps == 'true' && steps.changes.outputs.changed == 'true'
-        id: publisher
-        uses: actions/create-github-app-token@v3.4.0
-        with:
-          client-id: ${{ secrets.HAOS_APPS_COMMITTER_CLIENT_ID }}
-          private-key: ${{ secrets.HAOS_APPS_COMMITTER_PRIVATE_KEY }}
-          permission-contents: write
-
-      - name: Commit and push changelog entries
-        if: steps.bumps.outputs.has_bumps == 'true' && steps.changes.outputs.changed == 'true'
         env:
-          APP_TOKEN: ${{ steps.publisher.outputs.token }}
           BUMPS_JSON: ${{ steps.bumps.outputs.bumps }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
@@ -287,7 +267,7 @@ jobs:
           git config user.name "haos-apps-committer[bot]"
           git config user.email "369991586+haos-apps-committer[bot]@users.noreply.github.com"
 
-          committed=0
+          committed=false
           while IFS= read -r group; do
             [ -n "$group" ] || continue
             app=$(jq -r '.[0].app' <<<"$group")
@@ -318,16 +298,31 @@ jobs:
               printf '\n%s\n' "$body"
             } > "$RUNNER_TEMP/commitmsg"
             git commit -F "$RUNNER_TEMP/commitmsg"
-            committed=1
+            committed=true
           done < <(jq -c '
             [.[] | select(.version != null)]
             | group_by(.app) | .[]' <<<"${BUMPS_JSON}")
 
-          if [ "$committed" -eq 0 ]; then
+          if [ "$committed" = false ]; then
             echo "Nothing to commit – no changelog sections were inserted."
-            exit 0
           fi
+          echo "committed=$committed" >> "$GITHUB_OUTPUT"
 
+      - name: Mint changelog-publisher token
+        if: steps.commit.outputs.committed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ secrets.HAOS_APPS_COMMITTER_CLIENT_ID }}
+          private-key: ${{ secrets.HAOS_APPS_COMMITTER_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Push changelog entries
+        if: steps.commit.outputs.committed == 'true'
+        env:
+          APP_TOKEN: ${{ steps.publisher.outputs.token }}
+        run: |
+          set -euo pipefail
           git remote set-url origin \
             "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 
