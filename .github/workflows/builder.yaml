@@ -39,8 +39,8 @@ concurrency:
   # runs are keyed by the pushed commit instead of the ref: GitHub replaces a pending run in
   # the same group, and a skipped push's commits would fall outside the next push's
   # before..HEAD diff. build-app.yaml's per-app cancellation still makes the newest push
-  # touching an app win; build-gate accepts a cancelled matrix on push as superseded
-  # (root KNOWLEDGE.md §"CI: Branch protection and platform-native automerge").
+  # touching an app win (join-order exception: root KNOWLEDGE.md §"CI: Branch protection and
+  # platform-native automerge"); build-gate accepts a cancelled matrix on push as superseded.
   group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -133,9 +133,9 @@ jobs:
     # Branch protection and platform-native automerge"), but the build matrix only exists when init
     # finds changed app files. This job folds the matrix result into one always-present context:
     # a skipped matrix (no monitored files changed) passes by design, and a cancelled matrix on
-    # push (superseded by a newer push's same-app build) passes too; every other non-success
-    # result fails the gate. It also re-gates the multi-arch build for apk-pin PRs at platform
-    # level: the per-arch Alpine index race can fail one arch while the other passes.
+    # push (superseded by a newer push's same-app build) passes too; a failed init and every other
+    # non-success result fail the gate. It also re-gates the multi-arch build for apk-pin PRs at
+    # platform level: the per-arch Alpine index race can fail one arch while the other passes.
     name: Build gate
     needs: [init, build-app]
     if: ${{ !cancelled() }}
@@ -158,4 +158,7 @@ jobs:
             echo "Build matrix superseded by a newer push – ok"
             exit 0
           fi
+          # A skipped matrix is only meaningful on a successful init – a failed init leaves the
+          # changed-app set unknown and must fail the gate like a failed matrix.
+          [[ "${NEEDS_INIT}" == 'success' ]]
           [[ "${NEEDS_BUILD}" == 'success' || "${NEEDS_BUILD}" == 'skipped' ]]

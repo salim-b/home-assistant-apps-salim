@@ -720,7 +720,7 @@ Required set (contexts are the job `name:` strings):
   one static context: required checks must report on every PR, the matrix only runs when init finds changed app files,
   and the multi-arch build is a real gate for apk-pin PRs – the per-arch Alpine index race can fail one arch while the
   other passes (§"apk package version policy"). It passes on `skipped` (and on a `cancelled` matrix on push, superseded
-  by a newer push's same-app build), fails on any other non-success matrix result.
+  by a newer push's same-app build) and fails on a failed init or any other non-success matrix result.
 - `Lint app hd-idle`, `Lint app hickory-dns`, `Lint app nfs-server` – the find-addons matrix is repo-static (three
   apps).
 - Deliberately not required: `Action supply-chain review (shadow)` (path-filtered, shadow phase – see §"CI: AI
