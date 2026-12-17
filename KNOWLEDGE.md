@@ -705,12 +705,15 @@ fails `mise run check` on drift. Push runs of `builder` and `version-guard` use 
 (`github.sha`), so no push run is cancelled or replaced by a later push: a skipped push's commits would fall outside the
 next push's `before..HEAD` diff (GitHub replaces a pending run in a shared concurrency group). `builder`'s per-app
 builds still cancel a superseded build for the same app via `build-app.yaml`'s concurrency, so the newest push touching
-an app wins; `Build gate` accepts that `cancelled` matrix on push (§"apk package version policy"). Dependency-bump PRs
-merge via GitHub's **native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository
-setting "Allow auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required
-check is green on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are
-the *only* merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub
-docs' own warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
+an app wins and `Build gate` accepts that `cancelled` matrix on push (the `Build gate` bullet below). The winner is the
+build that joins the per-app group last – normally the newest push, but a delayed older run can join late, cancel the
+newer push's build and win at the older commit; the newer push's version tag is then unpublished until
+publish-reconcile's daily self-heal dispatch (§"apk package version policy"). Dependency-bump PRs merge via GitHub's
+**native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
+auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green
+on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only*
+merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own
+warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
 `Lint app <name>` leg), or dropping a check needs the same change in the `main-required-checks` ruleset.
 
 Required set (contexts are the job `name:` strings):
