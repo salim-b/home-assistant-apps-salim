@@ -10,8 +10,10 @@ description: Markdown formatting conventions for this repository – panache own
 
 - panache (`.panache.toml`) owns ALL formatting: `mise run fmt` reflows prose to the 120-char width. Never hand-wrap
   prose – write naturally and let `fmt` shape it.
-- The lint gate runs `panache format --check` and `panache lint` over tracked `.md` files – the lint adds semantic
-  checks (references, heading hierarchy, …).
+- The lint gate runs `panache format --check --force-exclude` and `panache lint --force-exclude` over tracked `.md`
+  files – `--force-exclude` makes `.panache.toml`'s exclude list apply to hk's explicit file arguments, so that list is
+  the single source of truth (never duplicate it in `hk.pkl`); the lint adds semantic checks (references, heading
+  hierarchy, …).
 
 ## rumdl
 

@@ -17,8 +17,8 @@ local s6Globs = List(
 local appBinGlobs = List("**/rootfs/usr/bin/*")
 local mdGlobs = List("**/*.md", "**/*.markdown")
 // The entire-* skills are vendored upstream-verbatim (root `KNOWLEDGE.md` §"Vendored agent skills"), so every
-// linter that could touch them excludes them. hk passes staged files explicitly, bypassing the tools' own
-// config excludes – hence this list (skill ha-app-markdown).
+// linter that could touch them excludes them. The panache steps take `.panache.toml`'s excludes via
+// `--force-exclude` (skill ha-app-markdown); steps without config-level excludes use vendoredExcludes.
 local vendoredSkills = List(
   "entire-address-findings",
   "entire-explain",
@@ -35,8 +35,6 @@ local vendoredSkills = List(
 // Same verbatim rationale for the vendored bats test tooling (vendir.yml).
 local vendoredExcludes = vendoredSkills.map((s) -> ".agents/skills/\(s)/**")
   + List(".mise/tasks/test/unit/vendor/**")
-// Files kept verbatim for upstream syncs
-local mdExcludes = List("AI_POLICY.md", ".entire/agent-guide.md") + vendoredExcludes
 
 local linters = new Mapping<String, Step> {
   ["editorconfig-checker"] = (Builtins.editorconfig_checker) {
@@ -162,19 +160,17 @@ local linters = new Mapping<String, Step> {
   ["ruff-lint"] = Builtins.ruff
   // ty (Python type checker; config: ty.toml)
   ["ty"] = Builtins.ty
-  // Panache owns ALL Markdown formatting (.agents/skills/ha-app-markdown, .panache.toml); explicit
-  // paths bypass panache's config excludes, hence mdExcludes.
+  // Panache owns ALL Markdown formatting (.agents/skills/ha-app-markdown, .panache.toml); --force-exclude
+  // applies `.panache.toml`'s excludes to hk's explicit file arguments.
   ["panache-format"] {
     glob = mdGlobs
-    exclude = mdExcludes
-    check = "panache format --check {{files}}"
-    fix = "panache format {{files}}"
+    check = "panache format --check --force-exclude {{files}}"
+    fix = "panache format --force-exclude {{files}}"
   }
   // Semantic lint (references, heading hierarchy, ...); not auto-fixable.
   ["panache-lint"] {
     glob = mdGlobs
-    exclude = mdExcludes
-    check = "panache lint {{files}}"
+    check = "panache lint --force-exclude {{files}}"
   }
   // rumdl stays a check-only second linter (repo policy): never a fix step.
   ["rumdl"] = Builtins.rumdl

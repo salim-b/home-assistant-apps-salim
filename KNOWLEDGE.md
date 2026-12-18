@@ -671,10 +671,10 @@ weekly and opens a rolling PR when upstream moves; it also refreshes the vendore
 are the mechanical post-sync `entire-` prefix on the frontmatter `name:` fields and yq's re-rendering of a rewritten
 frontmatter, which unfolds multi-line `description: >` scalars to single lines (string values unchanged; task
 `skills:prefix-names`, never a manual edit). Every lint step that could touch them excludes them, so a local fix can't
-be reverted by the next sync (churn): hk's panache/editorconfig-checker/final-newline steps and
-`.panache.toml`/`.rumdl.toml` carry per-skill excludes; `vendir.lock.yml` is excluded from ryl (vendir rewrites it on
-every sync). hk passes staged files explicitly, bypassing the tools' own config excludes – hence the duplicate lists
-(skill ha-app-markdown). Repo-owned skills in `.agents/skills/` stay linted.
+be reverted by the next sync (churn): `.panache.toml`/`.rumdl.toml` carry the per-skill excludes (the hk panache steps
+pass `--force-exclude` so `.panache.toml`'s list applies to hk's explicit file arguments – skill ha-app-markdown), hk's
+editorconfig-checker, final-newline and shell steps use `hk.pkl`'s `vendoredExcludes`, and `vendir.lock.yml` is excluded
+from ryl (vendir rewrites it on every sync). Repo-owned skills in `.agents/skills/` stay linted.
 
 **Design facts** (vendir 0.46.3; source: [vendir sync docs](https://carvel.dev/vendir/docs/latest/sync/), vendir.yml
 `minimumRequiredVersion`):
