@@ -45,7 +45,7 @@ min_version = "2026.10.4"  # task `secrets` grants (below) – older mise reject
   ]
 
 [tasks.install-git-hooks]
-  description = "Install **hk** git hooks user-wide via `~/.gitconfig` (needs Git 2.54+)"
+  description = "Install **hk** Git hooks user-wide in the global Git config (needs Git 2.54+)"
   run = """
 need=2.54
 have=$(git --version | sed 's/^git version //;s/ .*$//')
@@ -55,11 +55,7 @@ if [ "$(printf '%s\\n%s\\n' "$need" "$have" | sort -V | head -n1)" != "$need" ];
 fi
 exec hk install --global --mise
 """
-  skip_if = """
-f="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
-[[ -f "$f" ]] || f="$HOME/.gitconfig"
-[[ -f "$f" ]] && rg -q '^\\s*\\[\\s*hook\\s+"hk-[\\w-]+"\\s*\\]' "$f"
-"""
+  skip_if = "git config --global --get-regexp '^hook[.]hk-' >/dev/null 2>&1"
 
 [tasks.lint]
   description = "Lint all tracked files via **hk** (same checks as the pre-commit hook)"
