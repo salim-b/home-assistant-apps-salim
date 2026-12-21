@@ -85,15 +85,19 @@ fi
 
 echo "Rewriting hk pin: $old -> $target"
 sed -i "s|releases/download/v$old/hk@$old#|releases/download/v$target/hk@$target#|g" hk.pkl
-sed -i "s|^hk = { version = \"$old\", workflow = \"release.yml\" }\$|hk = { version = \"$target\", workflow = \"release.yml\" }|" mise.toml
+sed -i "s|^\([[:space:]]*\)hk = { version = \"$old\", workflow = \"release.yml\" }\$|\1hk = { version = \"$target\", workflow = \"release.yml\" }|" mise.toml
 
-## Post-conditions: both package lines moved, nothing stale left behind.
+## Post-conditions: the pins moved, nothing stale left behind.
 if [ "$(rg -F -c "hk@$target#" hk.pkl || true)" != "2" ]; then
   echo "ERROR: hk.pkl does not pin the package exactly twice after the rewrite - inspect manually" >&2
   exit 1
 fi
 if rg -F -q "hk@$old#" hk.pkl; then
   echo "ERROR: hk.pkl still references the old package after the rewrite - inspect manually" >&2
+  exit 1
+fi
+if [ "$(rg -F -c "hk = { version = \"$target\", workflow = \"release.yml\" }" mise.toml || true)" != "1" ]; then
+  echo "ERROR: mise.toml was not updated to $target - inspect manually" >&2
   exit 1
 fi
 
