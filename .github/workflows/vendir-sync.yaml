@@ -6,7 +6,9 @@ name: Vendir sync
 # change). The skills:prefix-names task re-applies the `entire-` prefix to the vendored skills'
 # frontmatter `name:` fields (upstream names are unprefixed, so a resync without it would read as
 # drift on every run). On drift the refreshed tree is pushed to the `vendir-sync` branch and a rolling
-# PR is opened or updated – the branch is force-pushed on every refresh, so the PR rolls until merged.
+# PR is opened or updated with the `haos-apps-committer` GitHub App token – a `GITHUB_TOKEN` PR's
+# pull_request runs wait for approval (root KNOWLEDGE.md §"CI: Branch protection and platform-native
+# automerge") – the branch is force-pushed on every refresh, so the PR rolls until merged.
 # No drift means no PR; workflow_dispatch is safe for manual verification runs.
 #
 # Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, dep-bump 01:30,
@@ -27,10 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
-      contents: write
-      pull-requests: write
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      contents: read
     # Serialize sync runs – schedule and manual dispatch could overlap, and the rolling PR branch
     # is force-pushed.
     concurrency:
@@ -38,13 +37,11 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Check out main
-        # zizmor: ignore[artipacked] – the "Open rolling pull request" step below pushes with the
-        # persisted GITHUB_TOKEN, so credentials must survive the checkout (bot-only rolling PR
-        # branch; the workflow header records the resulting suppression as intended).
         uses: actions/checkout@v7.0.1
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up mise
         uses: jdx/mise-action@v5.6.2
@@ -63,21 +60,42 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Run repository checks
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: mise run check
+
+      - name: Mint PR-publisher token
+        if: steps.sync.outputs.changed == 'true'
+        id: publisher
+        uses: actions/create-github-app-token@v3.5.0
+        with:
+          client-id: ${{ secrets.HAOS_APPS_COMMITTER_CLIENT_ID }}
+          private-key: ${{ secrets.HAOS_APPS_COMMITTER_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Open rolling pull request
         if: steps.sync.outputs.changed == 'true'
+        env:
+          APP_TOKEN: ${{ steps.publisher.outputs.token }}
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
         run: |
           set -euo pipefail
-          mise run check
           mapfile -t vendored < <(yq -r '.directories[].path' vendir.yml)
           [ "${#vendored[@]}" -gt 0 ] || { echo "vendir.yml: no directory paths parsed" >&2; exit 1; }
           sources="$(yq -r '.directories[].contents[].git.url | select(. != null) | "- " + .' vendir.yml | sort -u)"
           branch="vendir-sync"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 369991586 = haos-apps-committer[bot]
+          git config user.name "haos-apps-committer[bot]"
+          git config user.email "369991586+haos-apps-committer[bot]@users.noreply.github.com"
           git switch --create "$branch"
           git add --all -- vendir.lock.yml "${vendored[@]}"
           git commit --message "chore: refresh vendored files" \
             --message "Pins the vendored files at their newly resolved upstream commits."
+          git remote set-url origin \
+            "https://x-access-token:${APP_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git push --force origin "$branch"
           body="Automated weekly vendir sync of the vendored files (vendir.yml). The vendir.lock.yml diff
           names the newly pinned upstream commits.

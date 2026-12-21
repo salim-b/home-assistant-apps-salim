@@ -693,27 +693,34 @@ from ryl (vendir rewrites it on every sync). Repo-owned skills in `.agents/skill
 to the GitHub Actions app (`integration_id`) so no foreign integration can satisfy it. `main-basic-rules` carries the
 integrity rules – deletion, non-fast-forward and linear-history enforcement. `main-required-checks` also grants bypass
 (always) to the GitHub App `haos-apps-committer` (`Integration` id `6254037`) – deliberately not to `main-basic-rules`,
-so the app still cannot delete, force-push or create merge commits. The app exists for the bot direct pushes that cannot
-satisfy the status gate (the `ha-blog-watch` state commit and the `dep-bump` changelog commit): `GITHUB_TOKEN` pushes
-are not associated with any bypass actor and suppress push-triggered workflows, so their commits never receive the
-required check runs (§"CI: HA contributors blog watch", §"apk package version policy"). App-token pushes are not
-suppressed: the bot commits trigger `lint` (no path filter), while `builder` and `version-guard` path-filter their
-`push` triggers to their inputs – `builder.yaml` to its monitored app paths (`MONITORED_FILES`) plus its workflow files,
-`version-guard.yaml` to the device-visible app paths (`is_device_visible`) – so the docs-only changelog/state pushes
-trigger only `lint`; `mise run validate:workflow-paths` compares both filters against those in-workflow sources and
-fails `mise run check` on drift. Push runs of `builder` and `version-guard` use a commit-unique concurrency group
-(`github.sha`), so no push run is cancelled or replaced by a later push: a skipped push's commits would fall outside the
-next push's `before..HEAD` diff (GitHub replaces a pending run in a shared concurrency group). `builder`'s per-app
-builds still cancel a superseded build for the same app via `build-app.yaml`'s concurrency, so the newest push touching
-an app wins and `Build gate` accepts that `cancelled` matrix on push (the `Build gate` bullet below). The winner is the
-build that joins the per-app group last – normally the newest push, but a delayed older run can join late, cancel the
-newer push's build and win at the older commit; the newer push's version tag is then unpublished until
-publish-reconcile's daily self-heal dispatch (§"apk package version policy"). Dependency-bump PRs merge via GitHub's
-**native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository setting "Allow
-auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required check is green
-on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are the *only*
-merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub docs' own
-warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
+so the app still cannot delete, force-push or create merge commits. The app mints short-lived installation tokens for
+the bot writes `GITHUB_TOKEN` cannot do: the direct pushes that cannot satisfy the status gate (the `ha-blog-watch`
+state commit and the `dep-bump` changelog commit), and the rolling-PR branches of `vendir-sync` and
+`refresh-entire-managed-files`. `GITHUB_TOKEN` pushes are not associated with any bypass actor and suppress
+push-triggered workflows, so their commits never receive the required check runs (§"CI: HA contributors blog watch",
+§"apk package version policy"); and a PR created or updated by `GITHUB_TOKEN` has its `pull_request` (`opened`,
+`synchronize`, `reopened`) workflow runs parked in the approval-required state (`status: completed`,
+`conclusion: action_required`, no jobs and no check runs), so the required contexts never report and the PR stays
+blocked forever – GitHub's documented way past that gate is a GitHub App installation token (or PAT) for the PR branch
+push and PR API call (GitHub docs: GITHUB_TOKEN, verified 2026-12-21). The rolling-PR workflows request
+`permission-contents: write` and `permission-pull-requests: write`; the app installation carries both. App-token pushes
+are not suppressed: the bot commits on `main` trigger `lint` (no path filter), while `builder` and `version-guard`
+path-filter their `push` triggers to their inputs – `builder.yaml` to its monitored app paths (`MONITORED_FILES`) plus
+its workflow files, `version-guard.yaml` to the device-visible app paths (`is_device_visible`) – so the docs-only
+changelog/state pushes trigger only `lint`; `mise run validate:workflow-paths` compares both filters against those
+in-workflow sources and fails `mise run check` on drift. Push runs of `builder` and `version-guard` use a commit-unique
+concurrency group (`github.sha`), so no push run is cancelled or replaced by a later push: a skipped push's commits
+would fall outside the next push's `before..HEAD` diff (GitHub replaces a pending run in a shared concurrency group).
+`builder`'s per-app builds still cancel a superseded build for the same app via `build-app.yaml`'s concurrency, so the
+newest push touching an app wins and `Build gate` accepts that `cancelled` matrix on push (the `Build gate` bullet
+below). The winner is the build that joins the per-app group last – normally the newest push, but a delayed older run
+can join late, cancel the newer push's build and win at the older commit; the newer push's version tag is then
+unpublished until publish-reconcile's daily self-heal dispatch (§"apk package version policy"). Dependency-bump PRs
+merge via GitHub's **native auto-merge**: `.github/renovate.jsonc` sets `platformAutomerge: true`, the repository
+setting "Allow auto-merge" is on. Renovate enables auto-merge on the PR and GitHub merges it the moment every required
+check is green on the PR head – merging does not wait for the hosted Renovate app's run cadence. The required checks are
+the *only* merge gate in this configuration – with none set, GitHub merges auto-merge PRs without waiting for CI (GitHub
+docs' own warning) – so the required set below must stay in sync with the workflows: renaming a job, adding an app (its
 `Lint app <name>` leg), or dropping a check needs the same change in the `main-required-checks` ruleset.
 
 Required set (contexts are the job `name:` strings):
