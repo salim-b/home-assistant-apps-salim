@@ -106,7 +106,7 @@ exec hk install --global --mise
     lazy_bins = [ "goose" ],
   }
   "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true, lazy_bins = [ "htmd" ] }
-  jactionlint = { version = "2.7.2", workflow = "release.yaml" }
+  jactionlint = { version = "3.0.0", workflow = "release.yaml" }
   jq = "1.8.2"
   # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
   hk = { version = "2.16.0", workflow = "release.yml" }
