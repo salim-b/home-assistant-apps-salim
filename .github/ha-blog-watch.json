@@ -77,6 +77,14 @@
         "hd-idle",
         "nfs-server"
       ]
+    },
+    "https://contributors.home-assistant.io/blog/2026/12/09/ingress-path-deprecation/": {
+      "title": "X-Ingress-Path is deprecated in favor of X-Forwarded-Prefix",
+      "published": "2026-12-09T00:00:00Z",
+      "processed_at": "2026-12-21T04:13:29Z",
+      "is_relevant": false,
+      "is_actionable": false,
+      "apps": []
     }
   }
 }
