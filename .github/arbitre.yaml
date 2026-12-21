@@ -1,9 +1,9 @@
-# jactionlint (https://jactionlint.jdx.dev/) configuration – read by the hk `jactionlint` step
+# arbitre (https://arbitre.jdx.dev/) configuration – read by the hk `arbitre` step
 # (pre-commit + `mise run lint`) and by editors; picked up automatically from this location.
 #
 # Profile: default (= actionlint's correctness checks + zizmor-parity regular-persona rules).
 # `pedantic` would add auditor-persona noise; revisit after a settle-in period (baseline:
-# `jactionlint --baseline-write`).
+# `arbitre --baseline-write`).
 
 rules:
   dependabot-cooldown:

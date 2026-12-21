@@ -83,8 +83,8 @@ local linters = new Mapping<String, Step> {
     )
     exclude = vendoredExcludes
   }
-  // jactionlint (maintained actionlint fork, hk builtin); profile/per-rule policy: .github/jactionlint.yaml.
-  ["jactionlint"] = Builtins.jactionlint
+  // arbitre (maintained actionlint fork, hk builtin); profile/per-rule policy: .github/arbitre.yaml.
+  ["arbitre"] = Builtins.arbitre
   // droast (Dockerfile linter, hk builtin); project-level skips: droast.toml.
   ["droast"] = Builtins.droast
   // dockerfmt (Dockerfile formatter; no hk builtin yet – upstream item: root TODO.md); style comes

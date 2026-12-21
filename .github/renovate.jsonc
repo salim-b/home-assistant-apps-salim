@@ -275,12 +275,12 @@
       "enabled": false
     },
     {
-      "description": "mise deps whose upstream tags carry a `v` prefix and whose mise registry entry supplies no `extractVersion` (the manager strips it for most registry tools and for `aqua:` pins). `semver-coerced` strips a tag's `v` only when the reported current version is the `v` form of the pin; with a mise.lock the manager reports the lock's bare version, so Renovate rewrites even a bare pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with jactionlint: identical config and pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). A `v` pin then misses mise's exact-request `minimum_release_age` exemption, and `mise lock` fails for releases younger than the sandbox's 24h cutoff; `entireio/cli` and `rvben/rumdl` install through aqua and are style-only. Normalize the datasource versions to bare; drop a package once its mise registry entry (or Renovate itself) preserves the bare spelling (facts: repository-root KNOWLEDGE.md §\"CI: Renovate mise manager\"; upstream item: root TODO.md).",
+      "description": "mise deps whose upstream tags carry a `v` prefix and whose mise registry entry supplies no `extractVersion` (the manager strips it for most registry tools and for `aqua:` pins). `semver-coerced` strips a tag's `v` only when the reported current version is the `v` form of the pin; with a mise.lock the manager reports the lock's bare version, so Renovate rewrites even a bare pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with a v-prefixed mise pin: identical config and pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). A `v` pin then misses mise's exact-request `minimum_release_age` exemption, and `mise lock` fails for releases younger than the sandbox's 24h cutoff; `entireio/cli` and `rvben/rumdl` install through aqua and are style-only. Normalize the datasource versions to bare; drop a package once its mise registry entry (or Renovate itself) preserves the bare spelling (facts: repository-root KNOWLEDGE.md §\"CI: Renovate mise manager\"; upstream item: root TODO.md).",
       "matchManagers": [
         "mise"
       ],
       "matchPackageNames": [
-        "jdx/jactionlint",
+        "jdx/arbitre",
         "jdx/fnox",
         "aaif-goose/goose",
         "letmutex/htmd-cli",

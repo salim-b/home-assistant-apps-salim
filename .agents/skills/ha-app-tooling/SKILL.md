@@ -179,13 +179,13 @@ Non-idempotent requests (`GhApi.post`) stay single-shot; device/supervisor calls
 
 ## Workflow, Dockerfile and Renovate config linting
 
-- GitHub workflows, composite actions and Dependabot config: jactionlint (hk builtin; the maintained actionlint fork,
-  <https://jactionlint.jdx.dev/>) plus zizmor's security audits. jactionlint auto-reads `.github/jactionlint.yaml` –
-  profile `default` = actionlint's correctness checks plus the zizmor-parity regular-persona rules (`pedantic` adds
+- GitHub workflows, composite actions and Dependabot config: arbitre (hk builtin; the maintained actionlint fork,
+  <https://arbitre.jdx.dev/>) plus zizmor's security audits. arbitre auto-reads `.github/arbitre.yaml` – profile
+  `default` = actionlint's correctness checks plus the zizmor-parity regular-persona rules (`pedantic` adds
   auditor-persona noise); it replicates every zizmor audit as a same-ID rule, so the gate runs both deliberately: zizmor
-  keeps what jactionlint lacks (confidence grading, pre-commit/repo-slug auditing, LSP mode, its own zizmor.yml config)
-  and jactionlint's parity target lags zizmor releases. Its `unpinned-uses` policy and `.github/zizmor.yml` agree on the
-  pin invariant: every remote `uses:` must be hash-pinned or covered by `.github/workflows/actions.lock` (jactionlint's
+  keeps what arbitre lacks (confidence grading, pre-commit/repo-slug auditing, LSP mode, its own zizmor.yml config) and
+  arbitre's parity target lags zizmor releases. Its `unpinned-uses` policy and `.github/zizmor.yml` agree on the pin
+  invariant: every remote `uses:` must be hash-pinned or covered by `.github/workflows/actions.lock` (arbitre's
   `actions-lock` option, default on; zizmor is lockfile-aware since v1.32.0) – keep both configs in sync when changing
   the policy.
 - The hk `zizmor` step runs `zizmor -qq --no-progress`; `-qq` trims zizmor's tracing noise (version banner, per-file

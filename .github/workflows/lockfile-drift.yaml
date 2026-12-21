@@ -1,6 +1,6 @@
 name: Actions lockfile drift
 
-# Online jactionlint check of the Actions lockfile against upstream state:
+# Online arbitre check of the Actions lockfile against upstream state:
 # the actions-lock rule (lockfile-to-workflow sync, offline) plus
 # actions-lock-drift (replaced repositories, moved version tags, commits on
 # no branch or tag). The lint gate runs the offline rules on every PR and
@@ -41,4 +41,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mise exec -- jactionlint --online --select actions-lock,actions-lock-drift
+          mise exec -- arbitre --online --select actions-lock,actions-lock-drift

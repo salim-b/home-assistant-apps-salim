@@ -901,9 +901,9 @@ through the conda datasource, `github:` through github-releases) and updates mis
   the bumped release is younger than the cutoff. Keeping the pins bare takes a packageRule, not just a bare pin:
   `semver-coerced`'s `getNewValue` strips a tag's `v` only when the reported current version is the `v` form of the pin,
   and with a mise.lock the manager reports the lock's bare version as the current one – so Renovate rewrites even a bare
-  pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with jactionlint: identical config and
-  pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). The `mise` `extractVersion` rule for the affected packages
-  (`jactionlint`, `fnox`, `goose`, `htmd-cli`, `dockerfmt`, `entireio-cli`, `rumdl`; the manager already strips the
+  pin with the raw tag on every bump (verified 2026-12-14 in Renovate 45.30.1 with a v-prefixed mise pin: identical
+  config and pin, with vs without mise.lock → `v2.7.2` vs `2.7.2`). The `mise` `extractVersion` rule for the affected
+  packages (`arbitre`, `fnox`, `goose`, `htmd-cli`, `dockerfmt`, `entireio-cli`, `rumdl`; the manager already strips the
   prefix for most registry tools and for explicit `aqua:` pins) normalizes the datasource versions instead, keeping the
   lock step's pins bare (verified: `2.7.2` with the lock in place). `entireio-cli` and `rumdl` install through aqua, so
   a `v` pin cannot break their lock step (aqua is date-blind) – they are in the rule for the spelling alone. Upstream
@@ -931,8 +931,8 @@ reusable-workflow calls are not lockable (upstream: github/gh-actions-lock#179).
   fail a branch ref without a lockfile entry, so a floating ref is a gate error rather than a policy exception; and once
   onboarded, a branch ref would freeze at its recorded commit at runtime anyway.
 - Upstream drift (a moved tag, a replaced repository, a commit on no branch or tag) produces no Renovate PR – no version
-  change, no update. `.github/workflows/lockfile-drift.yaml` runs jactionlint's online `actions-lock-drift` rule (plus
-  the offline `actions-lock` sync rule) daily on main; the offline rules also run in the hk lint gate on every PR.
+  change, no update. `.github/workflows/lockfile-drift.yaml` runs arbitre's online `actions-lock-drift` rule (plus the
+  offline `actions-lock` sync rule) daily on main; the offline rules also run in the hk lint gate on every PR.
 - The AI supply-chain review (§ below) reads its bump units from the lockfile entries, not from workflow `uses:` pins.
 
 ## CI: AI supply-chain review of action bumps
