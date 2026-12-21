@@ -222,7 +222,7 @@ jobs:
 
       - name: Set up mise
         if: steps.bumps.outputs.has_bumps == 'true'
-        uses: jdx/mise-action@v5.6.1
+        uses: jdx/mise-action@v5.6.2
 
       - name: Insert changelog sections
         if: steps.bumps.outputs.has_bumps == 'true'
