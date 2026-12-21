@@ -314,7 +314,7 @@ jobs:
       - name: Mint changelog-publisher token
         if: steps.commit.outputs.committed == 'true'
         id: publisher
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           client-id: ${{ secrets.HAOS_APPS_COMMITTER_CLIENT_ID }}
           private-key: ${{ secrets.HAOS_APPS_COMMITTER_PRIVATE_KEY }}
