@@ -70,7 +70,7 @@ exec hk install --global --mise
   # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
   # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
   entireio-cli = {
-    version = "0.14.0",
+    version = "0.14.1",
     postinstall = {
       run = '[ -n "${CI:-}" ] || { mise run entire:install-plugins || echo "entire:install-plugins failed – run it manually in the repo"; }',
       when = "always",
