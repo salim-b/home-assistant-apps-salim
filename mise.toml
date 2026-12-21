@@ -130,10 +130,9 @@ exec hk install --global --mise
     lazy_bins = [ "entire-agent-goose" ],
   }
   "npm:renovate" = {
-    version = "45.41.3",
-    # aube policy exemptions for renovate's tool tree (whys: .agents/skills/ha-app-tooling, Renovate section).
+    version = "45.47.1",
     trust_policy_excludes = [ "@yarnpkg/libzip@3.2.2" ],
-    allow_builds = [ "re2" ],
+    allow_builds = [ "re2" ]
   }
 
 [vars]
