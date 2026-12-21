@@ -105,7 +105,7 @@ exec hk install --global --mise
   vendir = { version = "0.47.0", lazy = true }
   yq = "4.55.1"
   zizmor = "1.33.1"
-  "aqua:jolars/panache" = "3.20.1"
+  "aqua:jolars/panache" = "3.21.0"
   "aqua:owenlamont/ryl" = "0.30.1"
   # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
   "conda:xee-rust" = { version = "0.1.6", lazy = true, lazy_bins = [ "xee" ] }
