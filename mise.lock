@@ -314,51 +314,51 @@ url_api = "https://api.github.com/repos/editorconfig-checker/editorconfig-checke
 provenance = "github-attestations"
 
 [[tools.entireio-cli]]
-version = "0.14.0"
+version = "0.14.1"
 backend = "aqua:entireio/cli"
-specifiers = ["0.14.0"]
+specifiers = ["0.14.1"]
 
 [tools.entireio-cli."platforms.linux-arm64"]
-checksum = "sha256:ada8d57d9b43bcafac50c7e2f6bbe43d3500fcd7ef925c7afd5effac6bcc3e15"
+checksum = "sha256:4942283bcaa6886fec754696786362c1d67b2b376417bc5d9bc96bf76895d407"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088499"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884393855"
 
 [tools.entireio-cli."platforms.linux-arm64-musl"]
-checksum = "sha256:ada8d57d9b43bcafac50c7e2f6bbe43d3500fcd7ef925c7afd5effac6bcc3e15"
+checksum = "sha256:4942283bcaa6886fec754696786362c1d67b2b376417bc5d9bc96bf76895d407"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088499"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884393855"
 
 [tools.entireio-cli."platforms.linux-x64"]
-checksum = "sha256:8d17978673bc6e48dc35a8d826c97e3216ed68f44cc830d410e59c8067e95ec3"
+checksum = "sha256:c34d70b69a1ac4b4dfbf8122582f4f788b5dd35dda5c2da8b521fb122804eb73"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088506"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884393848"
 
 [tools.entireio-cli."platforms.linux-x64-musl"]
-checksum = "sha256:8d17978673bc6e48dc35a8d826c97e3216ed68f44cc830d410e59c8067e95ec3"
+checksum = "sha256:c34d70b69a1ac4b4dfbf8122582f4f788b5dd35dda5c2da8b521fb122804eb73"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088506"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884393848"
 
 [tools.entireio-cli."platforms.macos-arm64"]
-checksum = "sha256:654d0b45f051afb774b78ede7e0eb5ec9a2b4c256cbf8d22c15bd2c4c04d9191"
+checksum = "sha256:fa2508148b53ef7c6639999b9fb39bde593fdcec03792e7cb6887b2a1622c751"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088503"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884394181"
 
 [tools.entireio-cli."platforms.macos-x64"]
-checksum = "sha256:364b8a28bbacdf4e32e93b5c6a05a5509d28f97322296dfcad6fcbc432da2895"
+checksum = "sha256:766a189ab8e04fff5c9723b372d5c5f0806bf72e84be75d02ed8e661c9ee0aa0"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_darwin_amd64.tar.gz"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088497"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_darwin_amd64.tar.gz"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884393851"
 
 [tools.entireio-cli."platforms.windows-x64"]
-checksum = "sha256:a8ba0682116877b8b567de574732517022ad90d20b99cf4e313cbd682d90fb73"
+checksum = "sha256:0f665115f6c94baea2b0bcfa91a8d9caec6bfd72fd6e6d6f4c8695a5dfe71bd7"
 checksum_source = "mise-versions"
-url = "https://github.com/entireio/cli/releases/download/v0.14.0/entire_windows_amd64.zip"
-url_api = "https://api.github.com/repos/entireio/cli/releases/assets/874088723"
+url = "https://github.com/entireio/cli/releases/download/v0.14.1/entire_windows_amd64.zip"
+url_api = "https://api.github.com/repos/entireio/cli/releases/assets/884394183"
 
 [[tools.fnox]]
 version = "1.52.0"
