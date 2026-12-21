@@ -100,7 +100,7 @@ exec hk install --global --mise
   # `matching_regex` hardens against `goose-acp` mismatch (when main release artifacts are missing due to broken
   # release pipeline)
   "github:aaif-goose/goose" = {
-    version = "1.63.0",
+    version = "1.64.0",
     matching_regex = "^goose-(aarch64|x86_64)",
     lazy = true,
     lazy_bins = [ "goose" ],
