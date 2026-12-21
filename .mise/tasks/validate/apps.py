@@ -13,7 +13,7 @@ supervisor's voluptuous schemas (AST-extracted from the pinned ref - no drifting
 AppArmor profile against the supervisor's profile-name regex (exactly one top-level profile);
 cross-checks translation 'configuration' keys vs schema keys (incl. nested 'fields') and
 'network' keys (lowercase!) vs config.yaml 'ports'; canary-checks that rumdl's
-autofix stays disabled (panache owns formatting; see .rumdl.toml `fixable`).
+autofix stays disabled (panache owns formatting; see .rumdl.toml `unfixable`).
 TOML config schemas (.rumdl.toml, .panache.toml, mise.toml) are validated by the hk `tombi`
 step instead, via the files' `#:schema` directives (.agents/skills/ha-app-tooling).
 """
@@ -156,7 +156,7 @@ def validate_rumdl_no_autofix() -> None:
     """Behavioral canary: rumdl must not rewrite ANY file (panache owns all markdown formatting).
 
     Runs `rumdl fmt` on a scratch violation file with the repo config and fails if it changed - a
-    rumdl upgrade that flips the inert-`all` fixable semantics (see the comment in
+    rumdl upgrade that flips the `all` wildcard's unfixable semantics (see the comment in
     .rumdl.toml) is caught at `mise run check`. Requires rumdl on PATH (`mise run validate:apps`).
     """
     canary = "# canary\n\nSome  text with fixable issues.   \n\n- item one\n+ item two\nTab\there\n"

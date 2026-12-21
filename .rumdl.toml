@@ -20,9 +20,10 @@
     ".entire/agent-guide.md",
     ".mise/tasks/test/unit/vendor/",
   ]
-  # rumdl must never rewrite files – panache owns ALL Markdown formatting. Inert `all` sentinel canary
-  # (validate/apps.py fails loudly if a rumdl upgrade flips this): .agents/skills/ha-app-markdown
-  fixable = [ "all" ]
+  # rumdl must never rewrite files – panache owns ALL Markdown formatting. `unfixable` blocks every rule
+  # via the `all` wildcard (rumdl 0.4.3+). Canary: validate/apps.py fails loudly if a rumdl upgrade flips
+  # this (why: .agents/skills/ha-app-markdown)
+  unfixable = [ "all" ]
 
 [per-file-ignores]
   # https://rumdl.dev/global-settings/#per-file-ignores

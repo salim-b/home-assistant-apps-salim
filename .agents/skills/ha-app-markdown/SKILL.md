@@ -25,6 +25,6 @@ description: Markdown formatting conventions for this repository – panache own
 - Inline HTML is allow-listed per element, not per file (MD033), see `.rumdl.toml` for the currently allowed HTML tags;
   every other tag fails the lint, READMEs included. Reach for Markdown constructs (links, images, emphasis, code spans)
   before raw HTML. In tables, `table_allowed_elements` replaces (does not union with) `allowed_elements` (rumdl 0.3.1).
-- rumdl never rewrites files: its fix allow-list is pinned to an inert `all` sentinel (canonicalization-preserved,
-  verified through rumdl 0.3.1; behavioral canary in `validate/apps.py`). Formatting fixes go through panache
-  (`mise run fmt`); non-format rumdl findings are fixed by hand.
+- rumdl never rewrites files: `unfixable = ["all"]` blocks every rule via the `all` wildcard (verified through rumdl
+  0.4.3; behavioral canary in `validate/apps.py`). Formatting fixes go through panache (`mise run fmt`); non-format
+  rumdl findings are fixed by hand.
