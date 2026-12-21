@@ -66,7 +66,7 @@ exec hk install --global --mise
   copilot = { version = "v1.0.128", lazy = true }
   "github:immanuwell/dockerfile-roast" = "1.9.0"
   "github:reteps/dockerfmt" = "1.0.0"
-  editorconfig-checker = "4.0.2"
+  editorconfig-checker = "4.1.0"
   # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
   # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
   entireio-cli = {
