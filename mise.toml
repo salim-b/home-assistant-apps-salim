@@ -63,9 +63,9 @@ exec hk install --global --mise
   output = "interleave"
 
 [tools]
+  # arbitre v3 release assets are signed by release-v3.yaml called from release-plz on refs/heads/main (not a tag).
+  arbitre = { version = "3.1.0", workflow = "release-v3.yaml@refs/heads/main" }
   copilot = { version = "v1.0.128", lazy = true }
-  "github:immanuwell/dockerfile-roast" = "1.9.0"
-  "github:reteps/dockerfmt" = "1.0.0"
   editorconfig-checker = "4.1.0"
   # Installs `entire` plugins on every mise install/use – a no-op at pin, the careful upgrade path otherwise
   # (brain stop/backup/start). CI skips it (facts: root KNOWLEDGE.md §"Entire: plugin management")
@@ -88,15 +88,29 @@ exec hk install --global --mise
     },
   }
   go = { version = "1.27.5", lazy = true }
-  # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version of the
-  # latest commit touching agents/entire-agent-goose. Renovate is disabled for this dep (.github/renovate.jsonc) –
-  # bump via `mise run bump:entire-agent-goose`, drift alarms via `mise run validate:entire-agent-goose-pin`
-  # (main pushes and the daily cron).
-  "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
-    version = "v0.0.0-20260912195008-9b268b339e17",
-    lazy = true,
-    lazy_bins = [ "entire-agent-goose" ],
-  }
+  jq = "1.8.2"
+  # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
+  hk = { version = "2.18.0", workflow = "release.yml" }
+  node = "26.15.1"
+  python = "3.15.3"
+  ripgrep = "16.0.0"
+  ruff = "0.17.8"
+  rumdl = "0.4.3"
+  shellcheck = "0.12.0"
+  shellharden = "4.3.2"
+  shfmt = "3.15.0"
+  tombi = "1.12.1"
+  ty = "1.5.0"
+  uv = "0.14.0"
+  vendir = { version = "0.47.0", lazy = true }
+  yq = "4.55.1"
+  zizmor = "1.33.1"
+  "aqua:jolars/panache" = "3.20.1"
+  "aqua:owenlamont/ryl" = "0.30.1"
+  # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
+  "conda:xee-rust" = { version = "0.1.6", lazy = true, lazy_bins = [ "xee" ] }
+  "github:immanuwell/dockerfile-roast" = "1.9.0"
+  "github:reteps/dockerfmt" = "1.0.0"
   # `matching_regex` hardens against `goose-acp` mismatch (when main release artifacts are missing due to broken
   # release pipeline)
   "github:aaif-goose/goose" = {
@@ -106,29 +120,15 @@ exec hk install --global --mise
     lazy_bins = [ "goose" ],
   }
   "github:letmutex/htmd-cli" = { version = "0.5.6", lazy = true, lazy_bins = [ "htmd" ] }
-  # arbitre v3 release assets are signed by release-v3.yaml called from release-plz on refs/heads/main (not a tag).
-  arbitre = { version = "3.1.0", workflow = "release-v3.yaml@refs/heads/main" }
-  jq = "1.8.2"
-  # hk's binary pin and the hk@X.Y.Z package imported by hk.pkl move together (skill ha-app-tooling, Renovate section).
-  hk = { version = "2.18.0", workflow = "release.yml" }
-  node = "26.15.1"
-  "aqua:jolars/panache" = "3.20.1"
-  python = "3.15.3"
-  ripgrep = "16.0.0"
-  ruff = "0.17.8"
-  rumdl = "0.4.3"
-  "aqua:owenlamont/ryl" = "0.30.1"
-  shellcheck = "0.12.0"
-  shellharden = "4.3.2"
-  shfmt = "3.15.0"
-  tombi = "1.12.1"
-  ty = "1.5.0"
-  uv = "0.14.0"
-  vendir = { version = "0.47.0", lazy = true }
-  # From `conda:` because `github:Paligo/xee` builds from source (upstream doesn't publish prebuilt binaries anymore).
-  "conda:xee-rust" = { version = "0.1.6", lazy = true, lazy_bins = [ "xee" ] }
-  yq = "4.55.1"
-  zizmor = "1.33.1"
+  # Built from source; upstream external-agents has no tags/releases, so the pin is a commit pseudo-version of the
+  # latest commit touching agents/entire-agent-goose. Renovate is disabled for this dep (.github/renovate.jsonc) –
+  # bump via `mise run bump:entire-agent-goose`, drift alarms via `mise run validate:entire-agent-goose-pin`
+  # (main pushes and the daily cron).
+  "go:github.com/entireio/external-agents/agents/entire-agent-goose/cmd/entire-agent-goose" = {
+    version = "v0.0.0-20260912195008-9b268b339e17",
+    lazy = true,
+    lazy_bins = [ "entire-agent-goose" ],
+  }
   "npm:renovate" = {
     version = "45.41.3",
     # aube policy exemptions for renovate's tool tree (whys: .agents/skills/ha-app-tooling, Renovate section).
