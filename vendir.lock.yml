@@ -2,68 +2,68 @@ apiVersion: vendir.k14s.io/v1alpha1
 directories:
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-address-findings
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-explain
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-recall
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-replay
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-review
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-search
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-session-crosslink
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-session-handoff
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-session-to-skill
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-teach
 - contents:
   - git:
-      commitTitle: 'Merge pull request #57 from Beehtrix/fix-search-escalation-scope-53...'
-      sha: af6cd3fce1852a7214c43bbf64315900196ad4ee
+      commitTitle: 'Merge pull request #58 from entireio/peyton/add-entire-stream-plugin...'
+      sha: e0cb36e41fca79d44a1a8a4dfa5b883530be5d7a
     path: .
   path: .agents/skills/entire-what-happened
 - contents:
