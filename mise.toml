@@ -76,7 +76,7 @@ exec hk install --global --mise
       when = "always",
     },
   }
-  fnox = "1.52.0"
+  fnox = "1.53.0"
   # Installs the gh-actions-lock extension (the GitHub Actions workflow-lockfile tooling) on every
   # mise install/use, skipped in CI (facts: root KNOWLEDGE.md §"CI: GitHub Actions workflow
   # lockfiles"). The pin moves together with constraints.ghActionsLock in .github/renovate.jsonc.
