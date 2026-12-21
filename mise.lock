@@ -886,14 +886,17 @@ checksum = "sha256:879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97
 url = "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip"
 
 [[tools."npm:renovate"]]
-version = "45.32.5"
-aube = { path = ".mise/locks/npm-renovate/45.32.5~026f02c4", digest = "sha256:0dbd52a08c9e3f0970323a74f6164cbffa155d324c47ee5aaae48b0692dbb719" }
+version = "45.41.3"
+aube = { path = ".mise/locks/npm-renovate/45.41.3~026f02c4", digest = "sha256:0b31992eac95d1e3f5f63ba20331ce263ce8afd7e292356e9378effeae8b1a63" }
 backend = "npm:renovate"
-specifiers = ["45.32.5"]
+specifiers = ["45.41.3"]
 
 [tools."npm:renovate".options]
 allow_builds = '["re2"]'
 trust_policy_excludes = '["@yarnpkg/libzip@3.2.2"]'
+
+[tools."npm:renovate".provenance]
+repository = "github.com/renovatebot/renovate"
 
 [[tools.python]]
 version = "3.15.3"
