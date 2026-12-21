@@ -663,9 +663,10 @@ mise run skills:prefix-names # post-sync: prefix the vendored frontmatter `name:
 
 vendir fetches upstream-verbatim copies whose frontmatter `name:` fields are unprefixed; `skills:prefix-names` (bash +
 yq) rewrites them to the `entire-` prefixed form, matching the directory names. In-skill references to sibling skills
-keep upstream's unprefixed spellings. The [Vendir sync workflow](./.github/workflows/vendir-sync.yaml) runs the sync
+keep upstream's unprefixed spellings. The [vendir sync workflow](./.github/workflows/vendir-sync.yaml) runs the sync
 weekly and opens a rolling PR when upstream moves; it also refreshes the vendored bats unit-test tooling under
-.mise/tasks/test/unit/vendor/.
+.mise/tasks/test/unit/vendor/. A lockfile-only refresh (no vendored file changed) arms native auto-merge with a rebase
+and disables it when a refresh includes vendored-file changes.
 
 **Upstream-verbatim policy**: vendored skills are never hand-edited; the only sanctioned deviations from upstream bytes
 are the mechanical post-sync `entire-` prefix on the frontmatter `name:` fields and yq's re-rendering of a rewritten
@@ -684,6 +685,8 @@ from ryl (vendir rewrites it on every sync). Repo-owned skills in `.agents/skill
   repo-owned sibling skills (probe-verified).
 - Re-syncing at an unchanged upstream commit is byte-identical (idempotent); the post-sync `name:` prefix re-applies
   deterministically, so sync + prefix together leave the tree unchanged.
+- The lockfile pins each entry's resolved commit, so an upstream commit touching none of the vendored subtrees changes
+  only `vendir.lock.yml` while the vendored files stay byte-identical.
 - vendir fetches via the git CLI – no GitHub REST rate limits.
 
 ## CI: Branch protection and platform-native automerge

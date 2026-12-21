@@ -8,8 +8,9 @@ name: Vendir sync
 # drift on every run). On drift the refreshed tree is pushed to the `vendir-sync` branch and a rolling
 # PR is opened or updated with the `haos-apps-committer` GitHub App token – a `GITHUB_TOKEN` PR's
 # pull_request runs wait for approval (root KNOWLEDGE.md §"CI: Branch protection and platform-native
-# automerge") – the branch is force-pushed on every refresh, so the PR rolls until merged.
-# No drift means no PR; workflow_dispatch is safe for manual verification runs.
+# automerge") – the branch is force-pushed on every refresh, so the PR rolls until merged. A
+# lockfile-only refresh (no vendored file changed) arms native auto-merge; a diff with vendored-file
+# changes disables it. No drift means no PR; workflow_dispatch is safe for manual verification runs.
 #
 # Cron offset: Monday 04:30 Europe/Zurich – away from the daily crons (lint 00:00, dep-bump 01:30,
 # publish-reconcile 03:15).
@@ -58,6 +59,11 @@ jobs:
           [ "${#vendored[@]}" -gt 0 ] || { echo "vendir.yml: no directory paths parsed" >&2; exit 1; }
           if grep -q . < <(git status --porcelain -- vendir.lock.yml "${vendored[@]}"); then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            if grep -q . < <(git status --porcelain -- "${vendored[@]}"); then
+              echo "lockfile_only=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "lockfile_only=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
 
       - name: Run repository checks
@@ -81,6 +87,7 @@ jobs:
         env:
           APP_TOKEN: ${{ steps.publisher.outputs.token }}
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          LOCKFILE_ONLY: ${{ steps.sync.outputs.lockfile_only }}
         run: |
           set -euo pipefail
           mapfile -t vendored < <(yq -r '.directories[].path' vendir.yml)
@@ -103,8 +110,10 @@ jobs:
           Upstream sources:
           ${sources}
 
-          Merging refreshes the vendored copies. This branch is force-pushed on every refresh; the PR rolls
-          until merged. Facts: \`vendir.yml\`'s entry comments; root \`KNOWLEDGE.md\` §\"Vendored agent skills\"."
+          Merging refreshes the vendored copies. A lockfile-only refresh (no vendored file changed) arms
+          native auto-merge; vendored-file changes wait for review. This branch is force-pushed on every
+          refresh; the PR rolls until merged. Facts: \`vendir.yml\`'s entry comments; root \`KNOWLEDGE.md\`
+          §\"Vendored agent skills\"."
           pr="$(gh pr list --head "$branch" --state open --json number \
                 --jq '.[0].number // empty' 2>/dev/null || true)"
           if [ -n "$pr" ]; then
@@ -112,4 +121,15 @@ jobs:
           else
             gh pr create --title "chore: refresh vendored files" --body "$body" \
               --base main --head "$branch"
+            pr="$(gh pr list --head "$branch" --state open --json number \
+                  --jq '.[0].number')"
+          fi
+          armed="$(gh pr view "$pr" --json autoMergeRequest \
+                --jq 'if .autoMergeRequest then "true" else "false" end')"
+          if [ "$LOCKFILE_ONLY" = 'true' ]; then
+            if [ "$armed" = 'false' ]; then
+              gh pr merge "$pr" --auto --rebase
+            fi
+          elif [ "$armed" = 'true' ]; then
+            gh pr merge "$pr" --disable-auto
           fi
