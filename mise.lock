@@ -455,53 +455,53 @@ url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606619"
 provenance = "github-attestations"
 
 [[tools."github:aaif-goose/goose"]]
-version = "1.63.0"
+version = "1.64.0"
 backend = "github:aaif-goose/goose"
-specifiers = ["1.63.0"]
+specifiers = ["1.64.0"]
 
 [tools."github:aaif-goose/goose".options]
 matching_regex = "^goose-(aarch64|x86_64)"
 
 [tools."github:aaif-goose/goose"."platforms.linux-arm64"]
-checksum = "sha256:7b86555205552bd91c17d5e27c57adff5b4202b88194a177500ab57c5d363958"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861617701"
+checksum = "sha256:a07eded07570c758fa02942dadbdb86a2496c9361fad800a51eeae352fe657e3"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897145827"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.linux-arm64-musl"]
-checksum = "sha256:57a07d3ab07b18437fa2f85ad3a92157976564b6492f1e22bafcd494fa33bd77"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861617472"
+checksum = "sha256:be89e888a0bdf0ec098246b33a3ba35acc5dc96b09b78f109340d1f1796e0775"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897144818"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.linux-x64"]
-checksum = "sha256:8d193e48ebb5deb9fe8f1f151b49127d04c7cfa8d174beb9084ab0c7e7f0842e"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861615890"
+checksum = "sha256:a0a1f491f9adf74ed78ba81c0b75465aac3d7ff41dade4ff38c818336ad36b00"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897143122"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.linux-x64-musl"]
-checksum = "sha256:802eb4904901987f5e1729dcc71af9c40be4f4adc42c26d17b8f2551cb7d80f6"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861615735"
+checksum = "sha256:b5e60faa5ba4a90d146ecd2dd49d10a4d87155a0ef87bf12e0069ddae095e5f2"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897142887"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.macos-arm64"]
-checksum = "sha256:853313024acb9430620321b9df012bb4de7fd11d62614e1b95012a86fe5563ca"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861618054"
+checksum = "sha256:ac65eeffd92a30e0efe35bcf49455ca62335d3e3b4c0e599ed985c4ee1889568"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897146939"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.macos-x64"]
-checksum = "sha256:6219342e264140578505d8d7e4758ed310bb1a2dcd4fea8023e445ac242a05f5"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-x86_64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861616384"
+checksum = "sha256:431ab2fd814a02ea1d238618689edf884691c5e781766d627e5695f0f7bb8312"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897143713"
 provenance = "github-attestations"
 
 [tools."github:aaif-goose/goose"."platforms.windows-x64"]
-checksum = "sha256:240be9523efb0ff7464435117fe97d96858ef52731aa6b96e81c50bb61809a3f"
-url = "https://github.com/aaif-goose/goose/releases/download/v1.63.0/goose-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/861618253"
+checksum = "sha256:a02da1200886369806c601bc0772acfdd8da6814d20b936a6ff3928b6537ba60"
+url = "https://github.com/aaif-goose/goose/releases/download/v1.64.0/goose-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/aaif-goose/goose/releases/assets/897147153"
 provenance = "github-attestations"
 
 [[tools."github:aaif-goose/goose"]]
